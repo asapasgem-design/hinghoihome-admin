@@ -49,3 +49,9 @@ a:hover { color: #1e3a8a; }
   .pv-page { box-shadow: none !important; }
   @page { size: A4 landscape; margin: 10mm; }
 }
+
+/* ---------- Login (B0) ---------- */
+.lg-btn:hover { filter: brightness(1.05); }
+form input[type='email']:focus, form input[type='password']:focus {
+  outline: none; border-color: #f6c945; box-shadow: 0 0 0 3px rgba(246, 201, 69, .35);
+}

@@ -10,7 +10,6 @@ const NAMES = {
   leads: ['คำขอติดต่อ Enterprise', 'customers'],
   packages: ['จัดการแพ็คเกจ', 'packages'],
   revenue: ['รายได้', 'revenue'],
-  accounts: ['จัดการบัญชี Admin', 'accounts'],
 };
 
 export default function NotIncluded() {
