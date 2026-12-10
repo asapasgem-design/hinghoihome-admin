@@ -19,6 +19,14 @@ a:hover { color: #1e3a8a; }
 .sb-item:focus-visible { outline: 2px solid #f6c945; outline-offset: 2px; }
 .sb-item.is-active, .sb-item.is-active:hover { background: #2e3449; color: #fff; font-weight: 600; box-shadow: inset 3px 0 0 #f6c945; }
 .sb-logout:hover { background: #30364c; color: #fff; }
+.sb-icon-btn:hover { background: #2e3449; }
+.sb-mobile { display: none; }
+@media (max-width: 960px) {
+  .sb-desktop { display: none !important; }
+  .sb-mobile { display: flex !important; }
+  .r-side { flex-basis: 100% !important; }
+  .r-shell { align-content: flex-start; }
+}
 
 /* ---------- Dashboard (B1) responsive ---------- */
 .r-todo > :first-child { grid-column: 1 / -1; }
@@ -35,6 +43,7 @@ a:hover { color: #1e3a8a; }
 }
 
 /* ---------- Audit (B7) ---------- */
+@media (max-width: 720px) { .r-filter { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
 .exp-item:hover { background: #f3f4f6; }
 .print-only { display: none; }
 

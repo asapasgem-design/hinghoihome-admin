@@ -147,7 +147,7 @@ export default function Audit() {
       </div>
 
       {/* ตัวกรอง */}
-      <div className="no-print" style={sx('background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; align-items: end')}>
+      <div className="no-print r-filter" style={sx('background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 16px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: end')}>
         <label style={labelStyle}>ค้นหา
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ชื่อลูกค้า หรือรหัสลูกค้า (H…)" style={sx(fieldBase + 'padding: 0 12px; border: 1px solid #D1D5DB; background: #FFFFFF')} />
         </label>
