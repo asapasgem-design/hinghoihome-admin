@@ -1,0 +1,51 @@
+/* ---------- Base ---------- */
+body {
+  margin: 0;
+  font-family: 'Anuphan', system-ui, sans-serif;
+  background: #f4f5f7;
+  color: #1f2937;
+}
+a { color: #1d4ed8; }
+a:hover { color: #1e3a8a; }
+
+/* ---------- Sidebar ---------- */
+.sb-item {
+  display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px;
+  border-radius: 10px; text-decoration: none; font-size: 15px; font-weight: 400;
+  color: #c7ccd8; background: transparent; box-sizing: border-box;
+  transition: background-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.sb-item:hover { background: #272c41; color: #fff; box-shadow: inset 3px 0 0 rgba(246, 201, 69, .45); }
+.sb-item:focus-visible { outline: 2px solid #f6c945; outline-offset: 2px; }
+.sb-item.is-active, .sb-item.is-active:hover { background: #2e3449; color: #fff; font-weight: 600; box-shadow: inset 3px 0 0 #f6c945; }
+.sb-logout:hover { background: #30364c; color: #fff; }
+
+/* ---------- Dashboard (B1) responsive ---------- */
+.r-todo > :first-child { grid-column: 1 / -1; }
+@media (max-width: 760px) { .r-todo { grid-template-columns: minmax(0, 1fr) !important; } }
+@media (max-width: 960px) { .r-side { flex-basis: 100% !important; } .r-rev { grid-template-columns: minmax(0, 1fr) !important; } }
+@media (max-width: 720px) {
+  .r-main { padding: 20px 16px 32px !important; }
+  .r-cus { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: none !important; }
+  .r-paid { grid-template-columns: minmax(0, 1fr) !important; row-gap: 16px; }
+}
+@media (max-width: 480px) {
+  .r-pkgrow { grid-template-columns: minmax(0, 1fr) auto auto !important; }
+  .r-pkgbar { display: none !important; }
+}
+
+/* ---------- Audit (B7) ---------- */
+.exp-item:hover { background: #f3f4f6; }
+.print-only { display: none; }
+
+/* ---------- Print preview (B7.1) ---------- */
+.pv-btn:hover { filter: brightness(1.08); }
+
+@media print {
+  .no-print { display: none !important; }
+  .print-only { display: block !important; }
+  body, .pv-wrap { background: #fff !important; }
+  .pv-pad { padding: 0 !important; }
+  .pv-page { box-shadow: none !important; }
+  @page { size: A4 landscape; margin: 10mm; }
+}
