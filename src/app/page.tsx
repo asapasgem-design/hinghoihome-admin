@@ -1,43 +1,44 @@
+'use client';
+
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import AdminLayout from '../components/AdminLayout.jsx';
-import { sx } from '../lib/sx.js';
+import Link from 'next/link';
+import AdminLayout from '@/components/AdminLayout';
+import { sx } from '@/lib/sx';
 import {
   TRIAL, BASIC, GRACE, PACKAGES, PRICE_PRO, PRICE_PREM, MONTH_COUNTS, LEADS, EXPIRING,
-} from '../data/dashboard.js';
+} from '@/data/dashboard';
 
 const TMF = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน'];
 const TM = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.'];
 
-const n = (v) => v.toLocaleString('en-US');
-const dot = (c) => 'width: 10px; height: 10px; border-radius: 3px; flex: none; margin-top: 4px; background: ' + c + ';';
-const dotFlat = (c) => dot(c).replace('margin-top: 4px; ', '');
-const seg = (on) => 'font: inherit; font-size: 13px; min-height: 36px; padding: 0 14px; border-radius: 8px; border: 0; cursor: pointer; ' + (on ? 'background: #FFFFFF; color: #1F2937; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.08);' : 'background: transparent; color: #4B5563;');
-const badge = (bg, fg) => 'font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: ' + bg + '; color: ' + fg + ';';
-const pct = (v, t) => { const p = v / t * 100; return (p > 0 && p < 1 ? '<1' : Math.round(p)) + '%'; };
+const n = (v: number) => v.toLocaleString('en-US');
+const dot = (c: string) => 'width: 10px; height: 10px; border-radius: 3px; flex: none; margin-top: 4px; background: ' + c + ';';
+const dotFlat = (c: string) => dot(c).replace('margin-top: 4px; ', '');
+const seg = (on: boolean) => 'font: inherit; font-size: 13px; min-height: 36px; padding: 0 14px; border-radius: 8px; border: 0; cursor: pointer; ' + (on ? 'background: #FFFFFF; color: #1F2937; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.08);' : 'background: transparent; color: #4B5563;');
+const pct = (v: number, t: number) => { const p = v / t * 100; return (p > 0 && p < 1 ? '<1' : Math.round(p)) + '%'; };
 
 const PhoneIcon = () => (
   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" /></svg>
 );
 
-export default function Dashboard() {
-  const [done, setDone] = useState({});
-  const [last, setLast] = useState(null);
+export default function DashboardPage() {
+  const [done, setDone] = useState<Record<number, boolean>>({});
+  const [last, setLast] = useState<number | null>(null);
   const [sel, setSel] = useState(10);
-  const [mode, setMode] = useState('total');
-  const undoTimer = useRef(null);
+  const [mode, setMode] = useState<'total' | 'split'>('total');
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(undoTimer.current), []);
 
   // ---------- 1. ลูกค้า ----------
   const paid = PACKAGES.reduce((a, k) => a + k.count, 0);
   const total = TRIAL + paid + BASIC;
-  const split = [
-    ['ทดลองใช้ (หิ่งห้อยโปร ฟรี 3 เดือน)', TRIAL, '#3B82F6'],
-    ['จ่ายเงินแล้ว', paid, '#16A34A'],
-    ['เบสิค (ฟรี)', BASIC, '#9CA3AF'],
-  ].map(([label, v, c]) => ({
-    label, count: n(v) + ' บัญชี', pct: pct(v, total), dot: dotFlat(c),
-    bar: 'display: block; height: 100%; background: ' + c + '; width: ' + (v / total * 100).toFixed(1) + '%;',
+  const split = ([
+    ['ทดลองใช้', TRIAL, '#3B82F6', 'หิ่งห้อยโปร ฟรี 3 เดือน'],
+    ['จ่ายเงินแล้ว', paid, '#16A34A', ''],
+    ['เบสิค (ฟรี)', BASIC, '#9CA3AF', ''],
+  ] as const).map(([label, v, c, sub]) => ({
+    label, sub, count: n(v) + ' บัญชี', pct: pct(v, total), dot: dot(c),
+    bar: 'display: block; height: 100%; border-radius: 999px; background: ' + c + '; width: ' + Math.max(1.5, v / total * 100).toFixed(1) + '%;',
   }));
   const pkgs = PACKAGES.map((k) => ({
     name: k.name, count: n(k.count) + ' บัญชี', pct: pct(k.count, paid), dot: dotFlat(k.c),
@@ -62,12 +63,12 @@ export default function Dashboard() {
       bottom: isSplit
         ? base + ' height: ' + hPro + 'px; background: ' + (on ? '#D9A92B' : '#F2CF4E') + ';'
         : base + ' height: ' + hT + 'px; border-radius: 6px 6px 0 0; background: ' + (on ? '#A88330' : '#F2CF4E') + ';',
-      lab: 'flex: 1 1 0; min-width: 0; text-align: center; font-size: 12px; padding: 4px 0; border-radius: 6px; ' + (on ? 'background: #FEF3C7; font-weight: 700; color: #1F2937;' : 'color: #4B5563;'),
+      lab: 'flex: 1 1 0; min-width: 0; text-align: center; font-size: 12px; padding: 4px 0; border-radius: 6px; cursor: pointer; ' + (on ? 'background: #FEF3C7; font-weight: 700; color: #1F2937;' : 'color: #4B5563;'),
     };
   });
   const cur = months[sel], prev = months[sel - 1];
   const ch = prev ? (cur.total - prev.total) / prev.total * 100 : null;
-  const chgText = ch === null ? 'เดือนแรกของปี' : (ch >= 0 ? '+' : '') + ch.toFixed(1) + '% จาก' + TMF[prev.i];
+  const chgText = ch === null || !prev ? 'เดือนแรกของปี' : (ch >= 0 ? '+' : '') + ch.toFixed(1) + '% จาก' + TMF[prev.i];
   const chgStyle = 'font-size: 13px; font-weight: 600; color: ' + (ch === null ? '#4B5563' : ch >= 0 ? '#15803D' : '#B91C1C') + ';';
   const revRows = [
     { name: 'หิ่งห้อยโปร', sub: cur.pro + ' รายการ', amount: '฿' + n(cur.rPro), dot: dot('#F2CF4E') },
@@ -79,9 +80,9 @@ export default function Dashboard() {
     : 'แท่งสีเหลืองคือรายได้รวมทุกแพ็กเกจ แท่งสีเข้มคือเดือนที่เลือก · กดแท่งหรือชื่อเดือน';
 
   // ---------- 3. คำขอติดต่อ ----------
-  const leadsAll = LEADS.map((l) => (done[l.id] ? { ...l, st: 'done' } : l));
+  const leadsAll = LEADS.map((l) => (done[l.id] ? { ...l, st: 'done' as const } : l));
   const newLeads = leadsAll.filter((l) => l.st === 'new');
-  const markDone = (id) => {
+  const markDone = (id: number) => {
     clearTimeout(undoTimer.current);
     setDone((d) => ({ ...d, [id]: true }));
     setLast(id);
@@ -89,27 +90,19 @@ export default function Dashboard() {
   };
   const undo = () => {
     clearTimeout(undoTimer.current);
-    setDone((d) => { const c = { ...d }; delete c[last]; return c; });
+    setDone((d) => { const c = { ...d }; if (last !== null) delete c[last]; return c; });
     setLast(null);
   };
-  const undoName = last ? (leadsAll.find((l) => l.id === last) || {}).name : '';
+  const undoName = last !== null ? leadsAll.find((l) => l.id === last)?.name ?? '' : '';
 
-  // ---------- 4. ใกล้หมดอายุ ----------
-  // เรียง: วันที่เหลือน้อยก่อน → ถ้าเท่ากัน "รอต่ออายุ" (จ่ายเงินแล้ว) ก่อน "ทดลองใช้" → ชื่อ ก–ฮ
-  const within30 = EXPIRING.filter((f) => f.d <= 30);
-  const follow = [...within30]
+  // ---------- 4. ใกล้หมดอายุภายใน 7 วัน ----------
+  // เรียง: วันที่เหลือน้อยก่อน → ถ้าเท่ากัน ลูกค้าที่จ่ายเงินแล้วก่อนทดลองใช้ → ชื่อ ก–ฮ
+  const follow = EXPIRING.filter((f) => f.d <= 7)
     .sort((x, y) => x.d - y.d || (x.t === 'paid' ? 0 : 1) - (y.t === 'paid' ? 0 : 1) || x.name.localeCompare(y.name, 'th'))
-    .slice(0, 3)
-    .map((f) => ({
-      ...f,
-      type: f.t === 'trial' ? 'ทดลองใช้ใกล้หมด' : 'รอต่ออายุ',
-      badge: f.t === 'trial' ? badge('#DBEAFE', '#1E40AF') : badge('#FFEDD5', '#9A3412') + ' box-shadow: inset 0 0 0 1px #FED7AA;',
-      left: f.d + ' วัน',
-      leftStyle: 'font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; ' + (f.d <= 7 ? 'background: #FEE2E2; color: #B91C1C;' : 'background: #FEF3C7; color: #92400E;'),
-    }));
+    .slice(0, 5);
 
   return (
-    <AdminLayout active="overview" mainStyle="flex: 999 1 560px; min-width: 0; padding: 32px 36px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+    <AdminLayout active="overview" pad={[32, 36]} gap={24}>
       <div style={sx('display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap')}>
         <div>
           <h1 style={sx('margin: 0; font-size: 28px; font-weight: 600')}>ภาพรวม</h1>
@@ -118,7 +111,7 @@ export default function Dashboard() {
         <span style={sx('font-size: 13px; color: #4B5563; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 999px; padding: 6px 14px')}>อัปเดตล่าสุด 12 พ.ย. 2569 10:00</span>
       </div>
 
-      {/* ต้องติดตาม (เต็มหน้า) */}
+      {/* ต้องติดตาม */}
       <section aria-labelledby="todo" className="r-todo" style={sx('display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; background: #FFFBEB; border: 1px solid #F3DB8A; border-radius: 16px; padding: 18px; box-sizing: border-box')}>
         <div style={sx('display: flex; align-items: center; gap: 10px')}>
           <span aria-hidden="true" style={sx('width: 32px; height: 32px; flex: none; border-radius: 8px; background: #F6C945; color: #1E2235; display: flex; align-items: center; justify-content: center')}>
@@ -133,22 +126,25 @@ export default function Dashboard() {
         <section aria-labelledby="fol" style={sx('height: 100%; box-sizing: border-box; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px')}>
           <div style={sx('display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap')}>
             <h3 id="fol" style={sx('margin: 0; font-size: 16px; font-weight: 600')}>แพ็กเกจใกล้หมดอายุ</h3>
-            <Link to="/not-included/customers" style={sx('font-size: 13px; font-weight: 600')}>ดูทั้งหมด {within30.length} ราย →</Link>
+            <Link href="/not-included/customers" style={sx('font-size: 13px; font-weight: 600')}>ดูทั้งหมด →</Link>
           </div>
-          <p style={sx('margin: 0; font-size: 12px; color: #4B5563')}>{follow.length} รายที่ใกล้หมดอายุภายใน 30 วัน</p>
+          <p style={sx('margin: 0; font-size: 12px; color: #4B5563')}>ใกล้หมดอายุภายใน 7 วัน</p>
           <ul style={sx('list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column')}>
             {follow.map((f) => (
               <li key={f.name} style={sx('border-top: 1px solid #F3F4F6')}>
-                <Link to="/not-included/customer" style={sx('display: flex; align-items: center; gap: 12px; padding: 10px 0; text-decoration: none; color: #1F2937')}>
+                <Link href="/not-included/customer" style={sx('display: flex; align-items: center; gap: 12px; padding: 10px 0; text-decoration: none; color: #1F2937')}>
                   <span style={sx('flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px')}>
                     <b style={sx('font-size: 14px; font-weight: 600')}>{f.name}</b>
-                    <span style={sx('display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 12px; color: #4B5563')}><span>{f.pkg}</span><span style={sx(f.badge)}>{f.type}</span></span>
+                    <span style={sx('display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 12px; color: #4B5563')}>
+                      <span>{f.pkg}</span>
+                      {f.t === 'trial' && <span style={sx('font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #DBEAFE; color: #1E40AF')}>ทดลองใช้</span>}
+                    </span>
                     <span style={sx('display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: #374151; margin-top: 2px')}>
                       <span style={sx('display: inline-flex; align-items: center; gap: 4px; white-space: nowrap')}><PhoneIcon />{f.phone}</span>
                     </span>
                   </span>
                   <span style={sx('flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px')}>
-                    <span style={sx(f.leftStyle)}>{f.left}</span>
+                    <span style={sx('font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; ' + (f.d <= 7 ? 'background: #FEE2E2; color: #B91C1C;' : 'background: #FEF3C7; color: #92400E;'))}>{f.d} วัน</span>
                     <span style={sx('font-size: 11px; color: #6B7280; white-space: nowrap')}>{f.exp}</span>
                   </span>
                 </Link>
@@ -160,13 +156,20 @@ export default function Dashboard() {
         <section aria-labelledby="lead" style={sx('height: 100%; box-sizing: border-box; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px')}>
           <div style={sx('display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap')}>
             <h3 id="lead" style={sx('margin: 0; font-size: 16px; font-weight: 600')}>
-              ลงทะเบียนติดต่อมา <span style={sx('font-size: 12px; background: #FEF3C7; color: #92400E; padding: 2px 8px; border-radius: 999px; vertical-align: middle')}>ใหม่ {newLeads.length}</span>
+              ลงทะเบียนติดต่อมา{' '}
+              {newLeads.length > 0 && <span style={sx('font-size: 12px; background: #FEF3C7; color: #92400E; padding: 2px 8px; border-radius: 999px; vertical-align: middle')}>ใหม่ {newLeads.length}</span>}
             </h3>
-            <Link to="/not-included/leads" style={sx('font-size: 13px; font-weight: 600')}>ดูทั้งหมด →</Link>
+            <Link href="/not-included/leads" style={sx('font-size: 13px; font-weight: 600')}>ดูทั้งหมด →</Link>
           </div>
-          <p style={sx('margin: 0; font-size: 12px; color: #4B5563')}>จากฟอร์ม “ติดต่อฝ่ายขาย” (หิ่งห้อย Enterprise)</p>
+          <p style={sx('margin: 0; font-size: 12px; color: #4B5563')}>จากฟอร์ม “ติดต่อฝ่ายขาย”</p>
           {newLeads.length === 0 && (
-            <p role="status" style={sx('margin: 0; font-size: 13px; color: #166534; background: #F0FDF4; border-radius: 10px; padding: 12px')}>ไม่มีคำขอใหม่ ติดต่อครบแล้ว</p>
+            <div role="status" style={sx('flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; padding: 28px 16px; border: 1px dashed #D1D5DB; border-radius: 10px; background: #F9FAFB')}>
+              <span aria-hidden="true" style={sx('width: 44px; height: 44px; border-radius: 50%; background: #DCFCE7; color: #166534; display: flex; align-items: center; justify-content: center')}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
+              </span>
+              <b style={sx('font-size: 15px; font-weight: 600; color: #1F2937')}>ติดต่อครบทุกคำขอแล้ว</b>
+              <span style={sx('font-size: 13px; color: #4B5563; max-width: 300px')}>รายการที่ติดต่อไปแล้ว ดูได้จากเมนู “บัญชีลูกค้า”</span>
+            </div>
           )}
           <ul style={sx('list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column')}>
             {newLeads.slice(0, 3).map((l) => (
@@ -181,7 +184,7 @@ export default function Dashboard() {
               </li>
             ))}
           </ul>
-          {last && (
+          {last !== null && (
             <div role="status" style={sx('display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #1E2235; color: #FFFFFF; border-radius: 10px; padding: 8px 8px 8px 14px; font-size: 13px')}>
               <span style={{ minWidth: 0 }}>บันทึก “{undoName}” ว่าติดต่อแล้ว</span>
               <button type="button" onClick={undo} style={sx('font: inherit; font-size: 13px; font-weight: 600; min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #F6C945; background: transparent; color: #F6C945; cursor: pointer; white-space: nowrap')}>เลิกทำ</button>
@@ -194,49 +197,48 @@ export default function Dashboard() {
       <section aria-labelledby="cus" style={sx('display: flex; flex-direction: column; gap: 12px')}>
         <div style={sx('display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap')}>
           <h2 id="cus" style={sx('margin: 0; font-size: 18px; font-weight: 600')}>ภาพรวมลูกค้า</h2>
-          <Link to="/not-included/customers" style={sx('font-size: 14px; font-weight: 600')}>ดูบัญชีลูกค้าทั้งหมด →</Link>
+          <Link href="/not-included/customers" style={sx('font-size: 14px; font-weight: 600')}>ดูบัญชีลูกค้าทั้งหมด →</Link>
         </div>
         <div className="r-cus" style={sx('display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: stretch')}>
-          <Link to="/not-included/customers" className="r-paid" style={sx('background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 20px 22px; text-decoration: none; color: #1F2937; display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); column-gap: 28px; row-gap: 16px; align-items: start')}>
+          <Link href="/not-included/customers" className="r-paid" style={sx('background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 20px 22px; text-decoration: none; color: #1F2937; display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); column-gap: 28px; row-gap: 16px; align-items: start')}>
             <span style={sx('display: flex; flex-direction: column; gap: 10px')}>
               <span style={sx('font-size: 14px; font-weight: 500; color: #374151')}>ลูกค้าทั้งหมด</span>
               <span style={sx('font-size: 36px; font-weight: 700; line-height: 1.1')}>{n(total)} <span style={sx('font-size: 14px; font-weight: 400; color: #4B5563')}>บัญชี</span></span>
               <span style={sx('font-size: 13px; color: #374151')}>บัญชีเจ้าของหอ ทุกกลุ่มรวมกัน</span>
             </span>
-            <span style={sx('display: flex; flex-direction: column; gap: 10px; min-width: 0')}>
-              <span aria-hidden="true" style={sx('display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: #F3F4F6')}>
-                {split.map((x) => <span key={x.label} style={sx(x.bar)} />)}
-              </span>
-              <span style={sx('display: flex; flex-direction: column')}>
-                {split.map((x) => (
-                  <span key={x.label} style={sx('display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid #F3F4F6; line-height: 1.4')}>
+            <span style={sx('display: flex; flex-direction: column; min-width: 0')}>
+              {split.map((x) => (
+                <span key={x.label} className="r-pkgrow" style={sx('display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr) 90px 40px; align-items: center; column-gap: 12px; padding: 10px 0; border-top: 1px solid #F3F4F6; font-size: 14px; line-height: 1.4')}>
+                  <span style={sx('display: flex; align-items: flex-start; gap: 8px; min-width: 0')}>
                     <span style={sx(x.dot)} />
-                    <span style={sx('flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column')}>
-                      <span style={sx('font-size: 14px; color: #374151')}>{x.label}</span>
-                      <span style={sx('font-size: 12px; color: #6B7280')}>{x.pct} ของทั้งหมด</span>
+                    <span style={sx('display: flex; flex-direction: column; gap: 2px; min-width: 0')}>
+                      <span style={{ color: '#374151' }}>{x.label}</span>
+                      {x.sub && <span style={sx('font-size: 12px; line-height: 1.4; color: #6B7280')}>{x.sub}</span>}
                     </span>
-                    <b style={sx('flex: none; font-size: 14px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums')}>{x.count}</b>
                   </span>
-                ))}
-              </span>
+                  <span className="r-pkgbar" style={sx('height: 8px; border-radius: 999px; background: #F3F4F6; overflow: hidden')}><span style={sx(x.bar)} /></span>
+                  <b style={sx('font-weight: 600; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums')}>{x.count}</b>
+                  <span style={sx('text-align: right; font-size: 13px; color: #6B7280; font-variant-numeric: tabular-nums')}>{x.pct}</span>
+                </span>
+              ))}
             </span>
           </Link>
 
           <div className="r-paid" style={sx('background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 20px 22px; color: #1F2937; display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); column-gap: 28px; align-items: start')}>
             <span style={sx('display: flex; flex-direction: column; gap: 10px; align-self: start')}>
-              <Link to="/not-included/customers-active" style={sx('display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: inherit')}>
+              <Link href="/not-included/customers-active" style={sx('display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: inherit')}>
                 <span style={sx('font-size: 14px; font-weight: 500; color: #374151')}>ลูกค้าที่จ่ายเงินจริง</span>
                 <span style={sx('font-size: 36px; font-weight: 700; line-height: 1.1; color: #15803D')}>{n(paid)} <span style={sx('font-size: 14px; font-weight: 400; color: #4B5563')}>บัญชี</span></span>
               </Link>
-              <Link to="/not-included/customers-grace" aria-label={'ดูลูกค้าที่อยู่ในช่วง Grace ' + GRACE + ' ราย'} style={sx('display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid #FED7AA; background: #FFF7ED; border-radius: 10px; padding: 10px 14px; text-decoration: none')}>
+              <Link href="/not-included/customers-grace" aria-label={`ดูลูกค้าที่อยู่ในช่วง Grace ${GRACE} ราย`} style={sx('display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid #FED7AA; background: #FFF7ED; border-radius: 10px; padding: 10px 14px; text-decoration: none')}>
                 <span style={sx('display: flex; flex-direction: column; gap: 4px')}>
-                  <span style={sx('font-size: 13px; color: #9A3412')}>อยู่ในช่วง Grace รอต่ออายุ</span>
+                  <span style={sx('font-size: 13px; color: #9A3412')}>อยู่ในช่วง Grace</span>
                   <b style={sx('font-size: 22px; font-weight: 700; line-height: 1.2; color: #C2410C')}>{GRACE} <span style={sx('font-size: 13px; font-weight: 400; color: #9A3412')}>ราย</span></b>
                 </span>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C2410C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
               </Link>
             </span>
-            <Link to="/not-included/customers-active" style={sx('display: flex; flex-direction: column; text-decoration: none; color: inherit')}>
+            <Link href="/not-included/customers-active" style={sx('display: flex; flex-direction: column; text-decoration: none; color: inherit')}>
               <span style={sx('font-size: 13px; font-weight: 500; color: #374151; padding-bottom: 8px')}>แบ่งตามแพ็กเกจ</span>
               {pkgs.map((k) => (
                 <span key={k.name} className="r-pkgrow" style={sx('display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr) 80px 40px; align-items: center; column-gap: 12px; padding: 10px 0; border-top: 1px solid #F3F4F6; font-size: 14px; line-height: 1.4')}>
@@ -271,7 +273,7 @@ export default function Dashboard() {
               </span>
             ))}
             {bars.map((b) => (
-              <button key={b.i} type="button" aria-pressed={b.on} aria-label={b.month + ' ' + b.full + ' บาท'} onClick={() => setSel(b.i)} style={sx('position: relative; z-index: 1; flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border: 0; background: transparent; padding: 0; cursor: pointer; font: inherit')}>
+              <button key={b.i} type="button" aria-pressed={b.on} aria-label={`${b.month} ${b.full} บาท`} onClick={() => setSel(b.i)} style={sx('position: relative; z-index: 1; flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border: 0; background: transparent; padding: 0; cursor: pointer; font: inherit')}>
                 <span style={sx('font-size: 11px; font-weight: 600; color: #1F2937; margin-bottom: 4px')}>{b.short}</span>
                 <span style={sx(b.top)} />
                 <span style={sx(b.bottom)} />
@@ -280,7 +282,7 @@ export default function Dashboard() {
           </div>
           <div style={sx('display: flex; gap: 8px; padding-left: 40px')}>
             {bars.map((b) => (
-              <span key={b.i} role="button" tabIndex={0} onClick={() => setSel(b.i)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setSel(b.i)} style={{ ...sx(b.lab), cursor: 'pointer' }}>{b.m}</span>
+              <span key={b.i} role="button" tabIndex={0} onClick={() => setSel(b.i)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSel(b.i); }} style={sx(b.lab)}>{b.m}</span>
             ))}
           </div>
           {isSplit && (
@@ -304,7 +306,7 @@ export default function Dashboard() {
               <b style={sx('font-size: 14px; font-weight: 600; white-space: nowrap')}>{r.amount}</b>
             </span>
           ))}
-          <Link to="/not-included/revenue" style={sx('margin-top: auto; padding-top: 10px; font-size: 14px; font-weight: 600')}>ดูหน้ารายได้ →</Link>
+          <Link href="/not-included/revenue" style={sx('margin-top: auto; padding-top: 10px; font-size: 14px; font-weight: 600')}>ดูหน้ารายได้ →</Link>
         </aside>
       </section>
     </AdminLayout>

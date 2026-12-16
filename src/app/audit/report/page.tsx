@@ -1,10 +1,16 @@
-import { Link, useLocation } from 'react-router-dom';
-import { sx } from '../lib/sx.js';
-import { TM, key, rangeOf } from '../lib/thaiDate.js';
-import { AUDIT_ROWS, TYPE_TEXT, splitRow } from '../data/audit.js';
+'use client';
+
+import { Suspense, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { sx } from '@/lib/sx';
+import { TM, rangeOf, fromParam, type YMD } from '@/lib/thaiDate';
+import { AUDIT_ROWS, TYPE_TEXT, filterRows, splitRow, type AuditType } from '@/data/audit';
 
 // ตัวกรองเริ่มต้น (ใช้เมื่อเปิดหน้านี้ตรง ๆ โดยไม่ได้กดมาจากหน้าประวัติการแก้ไข)
-const DEFAULTS = { start: [2026, 10, 1], end: [2026, 10, 12], type: 'all', actor: 'all', q: '' };
+const DEF_START: YMD = [2026, 10, 1];
+const DEF_END: YMD = [2026, 10, 12];
+const TYPES: AuditType[] = ['all', 'create', 'update', 'delete'];
 
 function nowThai() {
   const d = new Date();
@@ -13,26 +19,30 @@ function nowThai() {
   return d.getDate() + ' ' + TM[d.getMonth()] + ' ' + (d.getFullYear() + 543) + ' ' + hh + ':' + mm + ' น.';
 }
 
-export default function AuditReport() {
-  const { state } = useLocation();
-  const f = { ...DEFAULTS, ...(state || {}) };
-  const qq = (f.q || '').trim().toLowerCase();
-  const rows = AUDIT_ROWS.filter((r) =>
-    (f.type === 'all' || r.k === f.type) &&
-    (f.actor === 'all' || r.by === f.actor) &&
-    (!f.start || (key(r.d) >= key(f.start) && key(r.d) <= key(f.end || f.start))) &&
-    (!qq || r.target.toLowerCase().includes(qq) || (r.acc || '').toLowerCase().includes(qq))
-  ).map(splitRow);
+function Report() {
+  const sp = useSearchParams();
+  const has = sp.has('start');
+  const start = has ? fromParam(sp.get('start')) : DEF_START;
+  const end = has ? fromParam(sp.get('end')) : DEF_END;
+  const t = sp.get('type') as AuditType | null;
+  const type: AuditType = t && TYPES.includes(t) ? t : 'all';
+  const actor = sp.get('actor') || 'all';
+  const q = sp.get('q') || '';
+  const rows = filterRows(AUDIT_ROWS, { type, actor, q, start, end }).map(splitRow);
+
+  // เวลาที่พิมพ์ คำนวณบนเบราว์เซอร์ (กัน hydration mismatch)
+  const [printedAt, setPrintedAt] = useState('');
+  useEffect(() => { setPrintedAt(nowThai()); }, []);
 
   const chip = sx('background: #F9FAFB; border-radius: 8px; padding: 10px 12px');
   const chipLabel = sx('display: block; color: #6B7280');
   const chipValue = sx('font-size: 13px; font-weight: 600');
-  const th = (w, extra = '') => sx('padding: 8px 10px; font-weight: 500; width: ' + w + ';' + extra);
+  const th = (w: string, extra = '') => sx('padding: 8px 10px; font-weight: 500; width: ' + w + ';' + extra);
 
   return (
     <div className="pv-wrap" style={sx('min-height: 100vh; background: #4B5060; display: flex; flex-direction: column')}>
       <div className="no-print" style={sx('position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 24px; height: 64px; background: #1E2235; color: #FFFFFF')}>
-        <Link to="/audit" style={sx('display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 500')}>
+        <Link href="/audit" style={sx('display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 500')}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
           กลับไปประวัติการแก้ไข
         </Link>
@@ -54,29 +64,29 @@ export default function AuditReport() {
               <p style={sx('margin: 2px 0 0; font-size: 12px; color: #4B5563')}>ระบบหลังบ้าน Admin HHH · การแก้แพ็กเกจ และแพ็กเกจของลูกค้า</p>
             </div>
             <dl style={sx('margin: 0; display: grid; grid-template-columns: auto auto; column-gap: 12px; row-gap: 2px; font-size: 12px; text-align: right')}>
-              <dt style={sx('color: #6B7280')}>พิมพ์เมื่อ</dt><dd style={sx('margin: 0; font-weight: 500')}>{nowThai()}</dd>
-              <dt style={sx('color: #6B7280')}>ผู้พิมพ์</dt><dd style={sx('margin: 0; font-weight: 500')}>แอดมินมิ้น</dd>
+              <dt style={sx('color: #6B7280')}>พิมพ์เมื่อ</dt><dd style={sx('margin: 0; font-weight: 500')}>{printedAt}</dd>
+              <dt style={sx('color: #6B7280')}>ผู้พิมพ์</dt><dd style={sx('margin: 0; font-weight: 500')}>ตรี</dd>
             </dl>
           </header>
 
           <section aria-label="ตัวกรองของรายงาน" style={sx('display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; font-size: 12px')}>
-            <div style={chip}><span style={chipLabel}>ช่วงวันที่</span><b style={chipValue}>{rangeOf(f.start, f.end)}</b></div>
-            <div style={chip}><span style={chipLabel}>ประเภท</span><b style={chipValue}>{TYPE_TEXT[f.type]}</b></div>
-            <div style={chip}><span style={chipLabel}>ผู้กระทำ</span><b style={chipValue}>{f.actor === 'all' ? 'ทั้งหมด' : f.actor}</b></div>
+            <div style={chip}><span style={chipLabel}>ช่วงวันที่</span><b style={chipValue}>{rangeOf(start, end)}</b></div>
+            <div style={chip}><span style={chipLabel}>การกระทำ</span><b style={chipValue}>{TYPE_TEXT[type]}</b></div>
+            <div style={chip}><span style={chipLabel}>ผู้กระทำ</span><b style={chipValue}>{actor === 'all' ? 'ทั้งหมด' : actor}</b></div>
             <div style={chip}><span style={chipLabel}>จำนวนรายการ</span><b style={chipValue}>{rows.length} รายการ</b></div>
           </section>
 
           <table style={sx('width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12px; line-height: 1.5')}>
             <thead>
               <tr style={sx('text-align: left; background: #1E2235; color: #FFFFFF')}>
-                <th scope="col" style={th('8.6%', ' text-align: center')}>#</th>
-                <th scope="col" style={th('11.1%')}>วันที่ / เวลา</th>
-                <th scope="col" style={th('10%')}>ผู้กระทำ</th>
-                <th scope="col" style={th('11.1%')}>การกระทำ</th>
-                <th scope="col" style={th('9.4%')}>รหัสลูกค้า</th>
-                <th scope="col" style={th('8.3%')}>ลูกค้า</th>
-                <th scope="col" style={th('22.5%')}>ก่อน → หลัง</th>
-                <th scope="col" style={th('18.9%')}>เหตุผล</th>
+                <th scope="col" style={th('4%', ' text-align: center')}>#</th>
+                <th scope="col" style={th('12%')}>วันที่ / เวลา</th>
+                <th scope="col" style={th('9%')}>ผู้กระทำ</th>
+                <th scope="col" style={th('13%')}>การกระทำ</th>
+                <th scope="col" style={th('10%')}>Account ID</th>
+                <th scope="col" style={th('9%')}>ลูกค้า</th>
+                <th scope="col" style={th('24%')}>ก่อน → หลัง</th>
+                <th scope="col" style={th('19%')}>เหตุผล</th>
               </tr>
             </thead>
             <tbody>
@@ -107,5 +117,13 @@ export default function AuditReport() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function AuditReportPage() {
+  return (
+    <Suspense fallback={null}>
+      <Report />
+    </Suspense>
   );
 }
