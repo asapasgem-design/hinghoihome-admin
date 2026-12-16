@@ -1,11 +1,14 @@
 # Dependencies
 node_modules/
 
-# Build output
-dist/
-dist-ssr/
+# Next.js build output
+.next/
+out/
 build/
-.vite/
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
 
 # Secrets / environment
 .env
@@ -19,7 +22,6 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
-*.log
 
 # OS / editor
 .DS_Store
@@ -27,5 +29,6 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
-*.swp
-*.local
+
+# Deploy
+.vercel

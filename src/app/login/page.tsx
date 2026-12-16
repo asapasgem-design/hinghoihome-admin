@@ -1,33 +1,38 @@
-import { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { sx } from '../lib/sx.js';
+'use client';
+
+import { Suspense, useEffect, useState, type FormEvent } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { sx } from '@/lib/sx';
 
 const inputStyle = sx('font: inherit; font-weight: 400; height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid #D1D5DB; border-radius: 8px; background: #FFFFFF');
 const labelStyle = sx('display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500; color: #374151');
 
 // B0 เข้าสู่ระบบ — หน้าที่มาถึงหลังกด "ออกจากระบบ"
 // ต้นแบบ: กด "เข้าสู่ระบบ" แล้วไปหน้าภาพรวมทันที ยังไม่ได้ตรวจรหัสผ่านจริง
-export default function Login() {
-  const { state } = useLocation();
-  const navigate = useNavigate();
-  const [toast, setToast] = useState(!!state?.loggedOut);
+function Login() {
+  const router = useRouter();
+  const sp = useSearchParams();
+  const [toast, setToast] = useState(false);
 
   useEffect(() => {
-    if (!toast) return undefined;
+    if (sp.get('loggedOut') !== '1') return undefined;
+    setToast(true);
     const t = setTimeout(() => setToast(false), 6000);
     return () => clearTimeout(t);
-  }, [toast]);
+  }, [sp]);
 
-  const submit = (e) => {
+  const submit = (e: FormEvent) => {
     e.preventDefault();
-    navigate('/');
+    // ต่อ API จริง: ตรวจอีเมล/รหัสผ่าน แล้วตั้ง session ตรงนี้
+    router.push('/');
   };
 
   return (
     <div style={sx('min-height: 100vh; box-sizing: border-box; background: #1E2235; display: flex; align-items: center; justify-content: center; padding: 32px 16px')}>
       <div style={sx('width: 420px; max-width: 100%; display: flex; flex-direction: column; align-items: center; gap: 24px')}>
         <div style={sx('display: flex; flex-direction: column; align-items: center; gap: 8px')}>
-          <img src="./hinghoihome-logo.svg" width="147" height="36" alt="Hinghoihome" style={sx('display: block; width: 147px; height: 36px')} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/hinghoihome-logo.svg" width={147} height={36} alt="Hinghoihome" style={sx('display: block; width: 147px; height: 36px')} />
           <span style={sx('font-size: 11px; font-weight: 600; letter-spacing: 0.12em; color: #F6C945; border: 1px solid rgba(246, 201, 69, 0.5); border-radius: 999px; padding: 1px 10px')}>ADMIN</span>
         </div>
 
@@ -53,12 +58,20 @@ export default function Login() {
             <label style={sx('display: flex; align-items: center; gap: 8px; color: #374151; cursor: pointer')}>
               <input type="checkbox" style={sx('width: 18px; height: 18px; margin: 0; accent-color: #1E2235')} />จดจำการเข้าสู่ระบบ
             </label>
-            <a href="#/login" onClick={(e) => e.preventDefault()} style={sx('font-weight: 600')}>ลืมรหัสผ่าน?</a>
+            <a href="#" onClick={(e) => e.preventDefault()} style={sx('font-weight: 600')}>ลืมรหัสผ่าน?</a>
           </div>
           <button type="submit" className="lg-btn" style={sx('font: inherit; font-size: 15px; font-weight: 600; height: 48px; border: 0; border-radius: 8px; background: #F6C945; color: #1E2235; cursor: pointer')}>เข้าสู่ระบบ</button>
         </form>
         <p style={sx('margin: 0; font-size: 12px; color: #A6ADBE; text-align: center')}>ติดปัญหาการเข้าสู่ระบบ ติดต่อผู้ดูแลสูงสุดของทีม</p>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <Login />
+    </Suspense>
   );
 }
