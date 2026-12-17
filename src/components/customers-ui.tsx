@@ -88,8 +88,8 @@ const PACKAGE_TONE: Record<string, BadgeTone> = {
   enterprise: 'purple',
 };
 
-export function PackageBadge({ packageId, name, custom }: { packageId: string; name: string; custom?: boolean }) {
-  return <Badge tone={custom ? 'blue' : (PACKAGE_TONE[packageId] ?? 'gray')}>{custom ? 'แพ็กเกจเฉพาะลูกค้า' : name}</Badge>;
+export function PackageBadge({ packageId, name }: { packageId: string; name: string }) {
+  return <Badge tone={PACKAGE_TONE[packageId] ?? 'gray'}>{name}</Badge>;
 }
 
 // ---------- Toggle (สวิตช์เปิด/ปิด) ----------
@@ -101,7 +101,7 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
       aria-checked={checked}
       aria-label={label}
       onClick={onChange}
-      style={sx(`position: relative; width: 40px; height: 24px; flex: none; border: 0; border-radius: 999px; cursor: pointer; transition: background-color .15s ease; background: ${checked ? '#1E2235' : '#D1D5DB'}`)}
+      style={sx(`position: relative; width: 40px; height: 24px; flex: none; border: 0; border-radius: 999px; cursor: pointer; transition: background-color .15s ease; background: ${checked ? '#F6C945' : '#D1D5DB'}`)}
     >
       <span
         aria-hidden="true"

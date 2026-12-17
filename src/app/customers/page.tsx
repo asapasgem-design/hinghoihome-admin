@@ -3,7 +3,11 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import AdminLayout from '@/components/AdminLayout';
+import { Button, Select } from '@/components/ui';
+import { Icon, type IconName } from '@/components/ui/Icon';
+import '@/app/admin/admin.css';
 import { sx } from '@/lib/sx';
+import { CustomersExportModal } from './ExportModal';
 import {
   CUSTOMERS, ENTERPRISE_LEADS, ENTITLEMENTS, PACKAGES, TODAY_ISO,
 } from '@/data/customers';
@@ -23,14 +27,14 @@ import { MarkLeadContactedModal } from '@/components/MarkLeadContactedModal';
 const PAGE_SIZE = 10;
 type PageTab = 'accounts' | 'leads';
 
-function KpiCard({ label, value, tone, selected, onClick }: { label: string; value: number; tone: string; selected: boolean; onClick: () => void }) {
+function KpiCard({ label, value, tone, icon, selected, onClick }: { label: string; value: number; tone: string; icon: IconName; selected: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
       style={sx(`text-align: left; font: inherit; cursor: pointer; background: #FFFFFF; border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; border: 1px solid ${selected ? '#1E2235' : '#E5E7EB'}; box-shadow: ${selected ? '0 0 0 2px rgba(30,34,53,0.12)' : 'none'}`)}
     >
-      <span style={sx(`width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; ${tone}`)}>●</span>
+      <span style={sx(`width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; ${tone}`)}><Icon name={icon} size={18} strokeWidth={2} /></span>
       <strong style={sx('font-size: 26px; font-weight: 700; line-height: 1.1')}>{value}</strong>
       <span style={sx('font-size: 13px; color: #4B5563')}>{label}</span>
     </button>
@@ -78,6 +82,7 @@ export default function CustomersPage() {
   const [changePackageTarget, setChangePackageTarget] = useState<Customer | null>(null);
   const [markLeadTarget, setMarkLeadTarget] = useState<EnterpriseLead | null>(null);
   const [toast, setToast] = useState<{ message: string; action?: ToastAction } | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
 
   const counts = useMemo(() => countCustomers(customers, TODAY_ISO), [customers]);
   const filtered = useMemo(() => filterCustomers(customers, PACKAGES, TODAY_ISO, { query, status, packageId }), [customers, query, status, packageId]);
@@ -112,10 +117,10 @@ export default function CustomersPage() {
     <AdminLayout active="customers" pad={[32, 36]} gap={20}>
       <div style={sx('display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap')}>
         <h1 style={sx('margin: 0; font-size: 24px; font-weight: 600')}>บัญชีลูกค้า</h1>
-        <button type="button" style={sx('font: inherit; font-size: 13.5px; font-weight: 600; height: 40px; padding: 0 16px; border: 1px solid #D1D5DB; border-radius: 8px; background: #FFFFFF; color: #374151; cursor: pointer; display: inline-flex; align-items: center; gap: 8px')}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="M7 10l5 5 5-5" /><path d="M12 15V3" /></svg>
+        <Button variant="primary" onClick={() => setExportOpen(true)}>
+          <Icon name="download" size={16} />
           Export รายงาน
-        </button>
+        </Button>
       </div>
 
       <div role="tablist" aria-label="มุมมองบัญชีลูกค้า" style={sx('display: flex; gap: 4px; border-bottom: 1px solid #E5E7EB')}>
@@ -138,10 +143,10 @@ export default function CustomersPage() {
       {tab === 'accounts' ? (
         <div style={sx('display: flex; flex-direction: column; gap: 16px')}>
           <div style={sx('display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px')}>
-            <KpiCard label="ลูกค้าทั้งหมด" value={counts.all} tone="background: #F3F4F6; color: #374151;" selected={status === 'all'} onClick={() => selectStatus('all')} />
-            <KpiCard label="ทดลองใช้" value={counts.trial} tone="background: #DBEAFE; color: #1E40AF;" selected={status === 'trial'} onClick={() => selectStatus('trial')} />
-            <KpiCard label="อยู่ใน Grace Period" value={counts.grace} tone="background: #FEF3C7; color: #92400E;" selected={status === 'grace'} onClick={() => selectStatus('grace')} />
-            <KpiCard label="หมดอายุ" value={counts.expired} tone="background: #FEE2E2; color: #B91C1C;" selected={status === 'expired'} onClick={() => selectStatus('expired')} />
+            <KpiCard label="ลูกค้าทั้งหมด" value={counts.all} tone="background: #F3F4F6; color: #374151;" icon="building" selected={status === 'all'} onClick={() => selectStatus('all')} />
+            <KpiCard label="ทดลองใช้" value={counts.trial} tone="background: #DBEAFE; color: #1E40AF;" icon="calendar" selected={status === 'trial'} onClick={() => selectStatus('trial')} />
+            <KpiCard label="อยู่ใน Grace Period" value={counts.grace} tone="background: #FEF3C7; color: #92400E;" icon="warning" selected={status === 'grace'} onClick={() => selectStatus('grace')} />
+            <KpiCard label="หมดอายุ" value={counts.expired} tone="background: #FEE2E2; color: #B91C1C;" icon="ban" selected={status === 'expired'} onClick={() => selectStatus('expired')} />
           </div>
 
           <div style={sx('display: flex; flex-wrap: wrap; gap: 10px')}>
@@ -150,13 +155,13 @@ export default function CustomersPage() {
               placeholder="ค้นหาชื่อหอพัก เจ้าของ อีเมล หรือรหัสลูกค้า"
               style={{ ...sx(fieldBase), flex: '1 1 320px', minWidth: 0 }}
             />
-            <select
+            <Select
+              label="แพ็กเกจ" className="w-50"
               value={packageId} onChange={(e) => { setPackageId(e.target.value); setPage(1); }}
-              aria-label="แพ็กเกจ" style={{ ...sx(fieldBase), width: 200 }}
             >
               <option value="all">ทุกแพ็กเกจ</option>
               {PACKAGES.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
+            </Select>
           </div>
 
           <div style={sx('background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; overflow: hidden')}>
@@ -185,15 +190,15 @@ export default function CustomersPage() {
                           <td style={sx('padding: 14px 12px 14px 16px; font-family: monospace; font-weight: 600; color: #374151')}>{customer.id}</td>
                           <td style={sx('padding: 14px 12px')}>
                             <Link href={`/customers/${customer.id}`} style={sx('display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit')}>
-                              <span style={sx('width: 34px; height: 34px; flex: none; border-radius: 50%; background: #EDE9FE; color: #5B21B6; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700')}>{customer.orgName.charAt(0)}</span>
+                              <span style={sx('width: 34px; height: 34px; flex: none; border-radius: 50%; background: #EDE9FE; color: #5B21B6; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700')}>{customer.ownerName.charAt(0)}</span>
                               <span style={sx('display: flex; flex-direction: column; min-width: 0')}>
-                                <b style={sx('font-size: 13.5px; font-weight: 600; color: #1F2937')}>{customer.orgName}</b>
-                                <span style={sx('font-size: 12px; color: #6B7280')}>{customer.ownerName}</span>
+                                <b style={sx('font-size: 13.5px; font-weight: 600; color: #1F2937')}>{customer.ownerName}</b>
+                                <span style={sx('font-size: 12px; color: #6B7280')}>{customer.phone}</span>
                               </span>
                             </Link>
                           </td>
                           <td style={sx('padding: 14px 12px')}>
-                            <PackageBadge packageId={customer.packageId} name={pkg?.name ?? customer.packageId} custom={Boolean(customer.customEntitlementKeys)} />
+                            <PackageBadge packageId={customer.packageId} name={pkg?.name ?? customer.packageId} />
                           </td>
                           <td style={sx('padding: 14px 12px')}><CustomerStatusBadge status={customer.status} /></td>
                           <td style={sx('padding: 14px 12px; color: #374151')}>{pkg?.yearlyPrice === 0 ? '-' : fmtDate(customer.joinedAt)}</td>
@@ -301,6 +306,9 @@ export default function CustomersPage() {
       )}
       {markLeadTarget && (
         <MarkLeadContactedModal lead={markLeadTarget} onConfirm={confirmMarkLeadContacted} onClose={() => setMarkLeadTarget(null)} />
+      )}
+      {exportOpen && (
+        <CustomersExportModal customers={customers} filteredCustomers={filtered} leads={leads} packages={PACKAGES} onClose={() => setExportOpen(false)} />
       )}
       {toast && <Toast message={toast.message} action={toast.action} onClose={() => setToast(null)} />}
     </AdminLayout>
