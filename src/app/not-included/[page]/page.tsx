@@ -2,6 +2,9 @@ import Link from 'next/link';
 import AdminLayout from '@/components/AdminLayout';
 import type { NavKey } from '@/components/Sidebar';
 import { sx } from '@/lib/sx';
+import '@/app/admin/admin.css';
+import { PackagesView } from '@/app/admin/packages/PackagesView';
+import { RevenueView } from '@/app/admin/revenue/RevenueView';
 
 const NAMES: Record<string, [string, NavKey]> = {
   customers: ['บัญชีลูกค้า', 'customers'],
@@ -20,6 +23,22 @@ export function generateStaticParams() {
 export default async function NotIncludedPage({ params }: { params: Promise<{ page: string }> }) {
   const { page } = await params;
   const [title, active] = NAMES[page] ?? ['หน้านี้', 'overview'];
+  // หน้าแพ็กเกจและสิทธิ์: แสดงในโครงหน้า (Sidebar + Topbar) เดียวกับทั้งระบบ
+  if (page === 'packages') {
+    return (
+      <AdminLayout active="packages" pad={[32, 36]} gap={16}>
+        <PackagesView />
+      </AdminLayout>
+    );
+  }
+  // หน้ารายได้: แสดงในโครงหน้าเดียวกับทั้งระบบ
+  if (page === 'revenue') {
+    return (
+      <AdminLayout active="revenue" pad={[32, 36]} gap={16}>
+        <RevenueView />
+      </AdminLayout>
+    );
+  }
   return (
     <AdminLayout active={active} pad={[32, 36]} gap={16}>
       <h1 style={sx('margin: 0; font-size: 28px; font-weight: 600')}>{title}</h1>

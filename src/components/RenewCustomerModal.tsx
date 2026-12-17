@@ -1,10 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { sx } from '@/lib/sx';
+import Image from 'next/image';
+import { Button, Select } from '@/components/ui';
+import { Modal } from '@/components/ui/Modal';
+import '@/app/admin/admin.css';
 import type { Customer, PackageTier } from '@/data/customers';
 import { addCalendarDuration, currentExpirySummary, fmtDate, validateReason } from '@/lib/customers';
-import { CloseButton, dialogBox, fieldBase, ghostBtn, infoBox, KeyValueRow, overlay, primaryBtn, primaryBtnDisabled, labelStyle, textareaBase } from './customers-ui';
 
 export type RenewalDurationUnit = 'day' | 'month' | 'year';
 
@@ -28,7 +30,18 @@ const SHORTCUTS: Array<{ value: number; unit: RenewalDurationUnit; label: string
   { value: 1, unit: 'year', label: '1 ปี' },
 ];
 
-const chipStyle = (on: boolean) => sx(`font: inherit; font-size: 13px; font-weight: 600; min-height: 36px; padding: 0 14px; border-radius: 999px; cursor: pointer; ${on ? 'background: #1E2235; color: #FFFFFF; border: 1px solid #1E2235;' : 'background: #FFFFFF; color: #374151; border: 1px solid #D1D5DB;'}`);
+function RenewIllustration() {
+  return <Image src="/customers/renew-subscription.png" alt="" width={200} height={200} className="size-18" unoptimized />;
+}
+
+function KeyValueRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-3 text-sm">
+      <span className="text-muted-strong">{label}</span>
+      <b className="text-ink">{children}</b>
+    </div>
+  );
+}
 
 export function RenewCustomerModal({ customer, packages, todayIso, onConfirm, onClose }: RenewCustomerModalProps) {
   const currentPackage = packages.find((p) => p.id === customer.packageId);
@@ -67,70 +80,82 @@ export function RenewCustomerModal({ customer, packages, todayIso, onConfirm, on
   };
 
   return (
-    <div style={sx(overlay)} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div role="dialog" aria-modal="true" aria-labelledby="rn-title" style={sx(dialogBox)}>
-        <CloseButton onClick={onClose} />
-        <div>
-          <h2 id="rn-title" style={sx('margin: 0; font-size: 20px; font-weight: 600')}>ต่ออายุ</h2>
-          <p style={sx('margin: 4px 0 0; font-size: 13.5px; color: #6B7280')}>{customer.orgName} · {customer.id}</p>
-        </div>
+    <Modal
+      open
+      onClose={onClose}
+      icon={<RenewIllustration />}
+      iconWidth="md"
+      title="ต่ออายุ"
+      description={`${customer.orgName} · ${customer.id}`}
+      footer={
+        <>
+          <Button className="flex-1" onClick={onClose}>ยกเลิก</Button>
+          <Button variant="primary" className="flex-1" disabled={!canConfirm} onClick={handleConfirm}>ยืนยันต่ออายุ</Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-2 rounded-control bg-page px-3.5 py-3">
+        <KeyValueRow label="แพ็กเกจปัจจุบัน">{currentPackage?.name ?? '-'}</KeyValueRow>
+        <KeyValueRow label="หมดอายุปัจจุบัน">
+          {currentExpiryIso ? `${fmtDate(currentExpiryIso)}${currentExpirySub ? ` (${currentExpirySub})` : ''}` : '-'}
+        </KeyValueRow>
+      </div>
 
-        <div style={sx(infoBox)}>
-          <KeyValueRow label="แพ็กเกจปัจจุบัน">{currentPackage?.name ?? '-'}</KeyValueRow>
-          <KeyValueRow label="หมดอายุปัจจุบัน">
-            {currentExpiryIso ? `${fmtDate(currentExpiryIso)}${currentExpirySub ? ` (${currentExpirySub})` : ''}` : '-'}
-          </KeyValueRow>
-        </div>
-
-        <div style={sx('display: flex; flex-wrap: wrap; gap: 8px')}>
-          {SHORTCUTS.map((s) => (
-            <button key={`${s.value}-${s.unit}`} type="button" style={chipStyle(duration === s.value && durationUnit === s.unit)} onClick={() => selectShortcut(s.value, s.unit)}>
+      <div className="flex flex-wrap gap-2">
+        {SHORTCUTS.map((s) => {
+          const on = duration === s.value && durationUnit === s.unit;
+          return (
+            <button
+              key={`${s.value}-${s.unit}`}
+              type="button"
+              onClick={() => selectShortcut(s.value, s.unit)}
+              className={`h-9 rounded-full px-4 text-[13px] font-semibold transition ${on ? 'bg-brand-yellow text-on-yellow' : 'border border-line-input bg-surface text-ink hover:bg-page'}`}
+            >
               {s.label}
             </button>
-          ))}
-        </div>
-
-        <div>
-          <span style={sx('display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500; color: #374151')}>ระยะเวลาที่ต่ออายุ <span style={{ color: '#DC2626' }}>*</span></span>
-          <div style={sx('display: grid; grid-template-columns: minmax(0,1fr) 130px; gap: 8px')}>
-            <input
-              type="number" min={1} step={1} inputMode="numeric" value={durationValue}
-              onChange={(e) => setDurationValue(e.target.value)} onBlur={() => setDurationTouched(true)}
-              aria-label="จำนวนระยะเวลาที่ต่ออายุ" placeholder="ระบุจำนวน"
-              style={{ ...sx(fieldBase), borderColor: durationError ? '#FCA5A5' : '#D1D5DB' }}
-            />
-            <select value={durationUnit} onChange={(e) => setDurationUnit(e.target.value as RenewalDurationUnit)} aria-label="หน่วยระยะเวลาที่ต่ออายุ" style={sx(fieldBase)}>
-              <option value="day">วัน</option>
-              <option value="month">เดือน</option>
-              <option value="year">ปี</option>
-            </select>
-          </div>
-        </div>
-        {durationError && <span style={sx('margin-top: -12px; font-size: 12px; color: #DC2626')}>{durationError}</span>}
-
-        <div style={sx(infoBox)}>
-          <KeyValueRow label="มีผล">ทันทีหลังยืนยัน</KeyValueRow>
-          <KeyValueRow label="วันหมดอายุใหม่">{durationValidationError ? '-' : fmtDate(renewalUntilIso)}</KeyValueRow>
-        </div>
-
-        <div style={sx('display: flex; gap: 10px; border-radius: 10px; border: 1px solid #FDE68A; background: #FFFBEB; padding: 11px 13px')}>
-          <span aria-hidden="true" style={{ color: '#B45309' }}>⚠</span>
-          <span style={sx('font-size: 12.5px; line-height: 1.5; color: #92400E')}>การต่ออายุจะเลื่อนการลดเป็นเบสิคอัตโนมัติออกไปตามระยะเวลาที่เลือก</span>
-        </div>
-
-        <label style={sx(labelStyle)}>
-          เหตุผล <span style={{ color: '#DC2626' }}>*</span>
-          <textarea value={reason} onChange={(e) => setReason(e.target.value)} onBlur={() => setReasonTouched(true)} placeholder="เช่น ลูกค้าโทรแจ้งว่ากำลังรอโอนเงิน อ้างอิงเคส #2481" style={sx(textareaBase)} />
-        </label>
-        <span style={sx(`margin-top: -10px; font-size: 12.5px; ${reasonError ? 'color: #B91C1C; font-weight: 500;' : 'color: #9CA3AF;'}`)}>
-          {reasonError ?? 'บันทึกใน Audit log พร้อมชื่อผู้ดำเนินการ'}
-        </span>
-
-        <div style={sx('display: flex; gap: 10px; margin-top: 4px')}>
-          <button type="button" onClick={onClose} style={{ ...sx(ghostBtn), flex: 1 }}>ยกเลิก</button>
-          <button type="button" disabled={!canConfirm} onClick={handleConfirm} style={{ ...sx(canConfirm ? primaryBtn : primaryBtnDisabled), flex: 1 }}>ยืนยันต่ออายุ</button>
-        </div>
+          );
+        })}
       </div>
-    </div>
+
+      <label className="flex flex-col gap-1.5 text-sm font-semibold">
+        <span>ระยะเวลาที่ต่ออายุ <span className="text-danger">*</span></span>
+        <div className="grid grid-cols-[minmax(0,1fr)_130px] gap-2">
+          <input
+            type="number" min={1} step={1} inputMode="numeric" value={durationValue}
+            onChange={(e) => setDurationValue(e.target.value)} onBlur={() => setDurationTouched(true)}
+            aria-label="จำนวนระยะเวลาที่ต่ออายุ" placeholder="ระบุจำนวน"
+            className={`h-11 rounded-control border bg-surface px-3.5 text-[15px] font-normal text-ink focus-visible:outline-brand-yellow! ${durationError ? 'border-danger' : 'border-line-input focus:border-navy-900'}`}
+          />
+          <Select label="หน่วยระยะเวลาที่ต่ออายุ" className="min-w-0" value={durationUnit} onChange={(e) => setDurationUnit(e.target.value as RenewalDurationUnit)}>
+            <option value="day">วัน</option>
+            <option value="month">เดือน</option>
+            <option value="year">ปี</option>
+          </Select>
+        </div>
+      </label>
+      {durationError && <span className="-mt-2.5 text-xs text-danger">{durationError}</span>}
+
+      <div className="flex flex-col gap-2 rounded-control bg-page px-3.5 py-3">
+        <KeyValueRow label="มีผล">ทันทีหลังยืนยัน</KeyValueRow>
+        <KeyValueRow label="Grace สิ้นสุดใหม่">{durationValidationError ? '-' : fmtDate(renewalUntilIso)}</KeyValueRow>
+      </div>
+
+      <div className="flex gap-2.5 rounded-control border border-yellow-200 bg-yellow-50 px-3.5 py-3">
+        <span aria-hidden="true" className="text-[15px] text-amber-text-strong">⚠</span>
+        <span className="text-[12.5px] leading-relaxed text-amber-text-strong">การต่ออายุจะเลื่อนการลดเป็นเบสิคอัตโนมัติออกไปตามระยะเวลาที่เลือก</span>
+      </div>
+
+      <label className="flex flex-col gap-1.5 text-sm font-semibold">
+        <span>เหตุผล <span className="text-danger">*</span></span>
+        <textarea
+          value={reason} onChange={(e) => setReason(e.target.value)} onBlur={() => setReasonTouched(true)}
+          placeholder="เช่น ลูกค้าโทรแจ้งว่ากำลังรอโอนเงิน อ้างอิงเคส #2481"
+          className="min-h-20 w-full resize-y rounded-control border border-line-input bg-surface px-3.5 py-2.5 text-[15px] font-normal text-ink focus:border-navy-900 focus-visible:outline-brand-yellow!"
+        />
+      </label>
+      <span className={`-mt-2.5 text-[12.5px] ${reasonError ? 'font-medium text-danger-strong' : 'text-muted'}`}>
+        {reasonError ?? 'บันทึกใน Audit log พร้อมชื่อผู้ดำเนินการ'}
+      </span>
+    </Modal>
   );
 }
