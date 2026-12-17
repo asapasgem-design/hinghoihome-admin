@@ -16,6 +16,7 @@ export function Modal({
   footer,
   wide,
   icon,
+  iconWidth = 'sm',
   children,
 }: {
   open: boolean;
@@ -27,6 +28,8 @@ export function Modal({
   wide?: boolean;
   /** ภาพประกอบด้านบน → หัวกล่องจัดกึ่งกลาง ไม่มีเส้นคั่น */
   icon?: ReactNode;
+  /** ความกว้างตอนมีไอคอนประกอบ — "sm" (ค่าเริ่มต้น) สำหรับ dialog ยืนยันสั้นๆ, "md" สำหรับฟอร์มที่มีเนื้อหาเยอะ */
+  iconWidth?: 'sm' | 'md';
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -59,7 +62,7 @@ export function Modal({
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
-      className={`m-auto ${wide ? "w-[min(60rem,calc(100vw-2rem))]" : icon ? "w-[min(24rem,calc(100vw-2rem))]" : "w-[min(34rem,calc(100vw-2rem))]"} rounded-card border border-line bg-surface p-0 text-ink shadow-xl backdrop:bg-navy-900/45`}
+      className={`m-auto ${wide ? "w-[min(60rem,calc(100vw-2rem))]" : icon && iconWidth === "sm" ? "w-[min(24rem,calc(100vw-2rem))]" : "w-[min(34rem,calc(100vw-2rem))]"} rounded-card border border-line bg-surface p-0 text-ink shadow-xl backdrop:bg-navy-900/45`}
     >
       <div className="flex max-h-[85vh] flex-col">
         <header

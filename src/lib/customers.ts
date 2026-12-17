@@ -191,7 +191,7 @@ export function addCalendarDuration(baseIso: string, value: number, unit: 'day' 
 
 // ---------- ทีมงานของลูกค้า (สังเคราะห์จาก userCount — ยังไม่มีข้อมูลรายที่นั่งจริง) ----------
 export type TeamMemberRole = 'เจ้าของ' | 'ผู้จัดการ' | 'บัญชี' | 'เจ้าหน้าที่' | 'แม่บ้าน';
-export type TeamMemberStatus = 'active' | 'linkExpired' | 'pendingConfirm' | 'suspended';
+export type TeamMemberStatus = 'active' | 'suspended';
 
 export interface TeamMember {
   id: string;
@@ -204,15 +204,16 @@ export interface TeamMember {
 
 export const TEAM_STATUS_LABELS: Record<TeamMemberStatus, string> = {
   active: 'ใช้งาน',
-  linkExpired: 'ลิงก์หมดอายุ',
-  pendingConfirm: 'รอยืนยัน',
-  suspended: 'ระงับการใช้งาน',
+  suspended: 'ปิดใช้งาน',
 };
 
 const STAFF_NICKNAMES = ['พี่หนึ่ง', 'น้องสอง', 'คุณสาม', 'พี่สี่', 'น้องห้า', 'ป้าหก', 'ลุงเจ็ด', 'น้าแปด'];
 const STAFF_ROLE_CYCLE: TeamMemberRole[] = ['บัญชี', 'เจ้าหน้าที่', 'แม่บ้าน'];
-const STATUS_PATTERN: TeamMemberStatus[] = ['active', 'active', 'linkExpired', 'active', 'pendingConfirm'];
-const LAST_ACTIVE_CYCLE = ['วันนี้', 'เมื่อวาน', '2 วันก่อน'];
+const LAST_ACTIVE_OFFSETS: { daysAgo: number; time: string }[] = [
+  { daysAgo: 0, time: '14:32' },
+  { daysAgo: 1, time: '09:05' },
+  { daysAgo: 2, time: '18:47' },
+];
 
 function buildingScope(index: number, role: TeamMemberRole, buildingCount: number): string {
   if (role === 'เจ้าของ' || role === 'ผู้จัดการ') return 'ทุกอาคาร';
@@ -220,18 +221,25 @@ function buildingScope(index: number, role: TeamMemberRole, buildingCount: numbe
   return Array.from({ length: count }, (_, i) => `ตึก ${String.fromCharCode(65 + i)}`).join(', ');
 }
 
-export function buildTeamMembers(customer: Customer): TeamMember[] {
+/** "2026-11-12" ย้อนไป 2 วัน -> "2026-11-10" */
+function isoMinusDays(iso: string, days: number): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - days);
+  return d.toISOString().slice(0, 10);
+}
+
+export function buildTeamMembers(customer: Customer, todayIso: string): TeamMember[] {
   const buildingCount = Math.max(customer.buildingCount, 1);
   return Array.from({ length: Math.max(customer.userCount, 1) }, (_, index) => {
     const role: TeamMemberRole = index === 0 ? 'เจ้าของ' : index === 1 ? 'ผู้จัดการ' : STAFF_ROLE_CYCLE[(index - 2) % STAFF_ROLE_CYCLE.length];
-    const status: TeamMemberStatus = index === 0 ? 'active' : STATUS_PATTERN[index % STATUS_PATTERN.length];
+    const offset = LAST_ACTIVE_OFFSETS[index % LAST_ACTIVE_OFFSETS.length];
     return {
       id: `${customer.id}-${index + 1}`,
       name: index === 0 ? customer.ownerName : STAFF_NICKNAMES[(index - 1) % STAFF_NICKNAMES.length],
       role,
       buildingScope: buildingScope(index, role, buildingCount),
-      status,
-      lastActiveLabel: status === 'active' ? LAST_ACTIVE_CYCLE[index % LAST_ACTIVE_CYCLE.length] : '-',
+      status: 'active',
+      lastActiveLabel: fmtDateTime(`${isoMinusDays(todayIso, offset.daysAgo)} ${offset.time}`),
     };
   });
 }
