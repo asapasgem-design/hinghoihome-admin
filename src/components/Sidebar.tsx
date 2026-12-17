@@ -17,7 +17,7 @@ const ICONS: Record<NavKey, string> = {
 // href: หน้าที่ไม่ได้รวมในโปรเจกต์นี้จะไปที่ /not-included/...
 const ITEMS: { key: NavKey; label: string; href: string; badge?: string; badgeTitle?: string }[] = [
   { key: 'overview', label: 'ภาพรวม', href: '/' },
-  { key: 'customers', label: 'บัญชีลูกค้า', href: '/not-included/customers', badge: '2', badgeTitle: 'คำขอติดต่อ Enterprise ใหม่ 2 รายการ' },
+  { key: 'customers', label: 'บัญชีลูกค้า', href: '/customers' },
   { key: 'packages', label: 'จัดการแพ็กเกจ', href: '/not-included/packages' },
   { key: 'revenue', label: 'รายได้', href: '/not-included/revenue' },
   { key: 'audit', label: 'ประวัติการแก้ไข', href: '/audit' },
