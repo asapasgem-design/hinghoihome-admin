@@ -88,8 +88,8 @@ const PACKAGE_TONE: Record<string, BadgeTone> = {
   enterprise: 'purple',
 };
 
-export function PackageBadge({ packageId, name, custom }: { packageId: string; name: string; custom?: boolean }) {
-  return <Badge tone={custom ? 'blue' : (PACKAGE_TONE[packageId] ?? 'gray')}>{custom ? 'แพ็กเกจเฉพาะลูกค้า' : name}</Badge>;
+export function PackageBadge({ packageId, name }: { packageId: string; name: string }) {
+  return <Badge tone={PACKAGE_TONE[packageId] ?? 'gray'}>{name}</Badge>;
 }
 
 // ---------- Toggle (สวิตช์เปิด/ปิด) ----------
@@ -101,7 +101,7 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
       aria-checked={checked}
       aria-label={label}
       onClick={onChange}
-      style={sx(`position: relative; width: 40px; height: 24px; flex: none; border: 0; border-radius: 999px; cursor: pointer; transition: background-color .15s ease; background: ${checked ? 'var(--hhh-navy)' : 'var(--neutral-300)'}`)}
+      style={sx(`position: relative; width: 40px; height: 24px; flex: none; border: 0; border-radius: 999px; cursor: pointer; transition: background-color .15s ease; background: ${checked ? 'var(--hhh-yellow)' : 'var(--neutral-300)'}`)}
     >
       <span
         aria-hidden="true"
@@ -173,7 +173,7 @@ export function Toast({ message, action, onClose }: { message: string; action?: 
   return (
     <div
       role="status"
-      style={sx('position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 200; display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 32px); background: var(--hhh-navy); color: #FFFFFF; border-radius: 12px; padding: 14px 16px; box-shadow: 0 12px 32px rgba(17, 24, 39, 0.35); font-size: 13.5px')}
+      style={sx('position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 200; display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 32px); background: var(--hhh-navy); color: #FFFFFF; border-radius: var(--card-radius); padding: 14px 16px; box-shadow: 0 12px 32px rgba(17, 24, 39, 0.35); font-size: 14px')}
     >
       <span style={{ minWidth: 0 }}>{message}</span>
       {action && (

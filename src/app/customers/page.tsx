@@ -4,7 +4,11 @@ import { Suspense, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import AdminLayout from '@/components/AdminLayout';
+import { Button, Select } from '@/components/ui';
+import { Icon, type IconName } from '@/components/ui/Icon';
+import '@/app/admin/admin.css';
 import { sx } from '@/lib/sx';
+import { CustomersExportModal } from './ExportModal';
 import {
   CUSTOMERS, ENTERPRISE_LEADS, ENTITLEMENTS, PACKAGES, TODAY_ISO,
 } from '@/data/customers';
@@ -24,14 +28,14 @@ import { MarkLeadContactedModal } from '@/components/MarkLeadContactedModal';
 const PAGE_SIZE = 10;
 type PageTab = 'accounts' | 'leads';
 
-function KpiCard({ label, value, tone, selected, onClick }: { label: string; value: number; tone: string; selected: boolean; onClick: () => void }) {
+function KpiCard({ label, value, tone, icon, selected, onClick }: { label: string; value: number; tone: string; icon: IconName; selected: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
       style={sx(`text-align: left; font: inherit; cursor: pointer; background: #FFFFFF; border-radius: var(--card-radius); padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; border: 1px solid ${selected ? 'var(--hhh-navy)' : 'var(--neutral-200)'}; box-shadow: ${selected ? '0 0 0 2px rgba(30,34,53,0.12), var(--card-shadow)' : 'var(--card-shadow)'}`)}
     >
-      <span style={sx(`width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; ${tone}`)}>●</span>
+      <span style={sx(`width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; ${tone}`)}><Icon name={icon} size={18} strokeWidth={2} /></span>
       <strong style={sx('font-size: 26px; font-weight: 700; line-height: 1.1')}>{value}</strong>
       <span style={sx('font-size: 13px; color: var(--neutral-600)')}>{label}</span>
     </button>
@@ -44,7 +48,7 @@ function ExpiryCell({ customer, pkg, left }: { customer: Customer; pkg?: Package
     return (
       <span style={sx('display: flex; flex-direction: column')}>
         <span style={sx('font-size: 13px; color: var(--neutral-700)')}>ตามสัญญา</span>
-        {customer.renewsAt && <span style={sx('font-size: 11.5px; color: var(--neutral-400)')}>{fmtDate(customer.renewsAt)}</span>}
+        {customer.renewsAt && <span style={sx('font-size: 12px; color: var(--neutral-400)')}>{fmtDate(customer.renewsAt)}</span>}
       </span>
     );
   }
@@ -58,7 +62,7 @@ function ExpiryCell({ customer, pkg, left }: { customer: Customer; pkg?: Package
   return (
     <span style={sx('display: flex; flex-direction: column')}>
       <span style={sx('font-size: 13px; color: var(--neutral-700)')}>{fmtDate(dateIso)}</span>
-      {sub && <span style={sx(`font-size: 11.5px; ${urgent ? 'color: #B91C1C; font-weight: 600;' : 'color: var(--neutral-400);'}`)}>{sub}</span>}
+      {sub && <span style={sx(`font-size: 12px; ${urgent ? 'color: var(--red-700); font-weight: 600;' : 'color: var(--neutral-400);'}`)}>{sub}</span>}
     </span>
   );
 }
@@ -91,6 +95,7 @@ function CustomersContent() {
   const [changePackageTarget, setChangePackageTarget] = useState<Customer | null>(null);
   const [markLeadTarget, setMarkLeadTarget] = useState<EnterpriseLead | null>(null);
   const [toast, setToast] = useState<{ message: string; action?: ToastAction } | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
 
   const counts = useMemo(() => countCustomers(customers, TODAY_ISO), [customers]);
   const filtered = useMemo(() => filterCustomers(customers, PACKAGES, TODAY_ISO, { query, status, packageId }), [customers, query, status, packageId]);
@@ -124,11 +129,11 @@ function CustomersContent() {
   return (
     <AdminLayout active="customers" pad={[32, 36]} gap={20}>
       <div style={sx('display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap')}>
-        <h1 style={sx('margin: 0; font-size: 24px; font-weight: 600; line-height: 1.25; color: var(--neutral-900)')}>บัญชีลูกค้า</h1>
-        <button type="button" style={sx('font: inherit; font-size: 14px; font-weight: 600; min-height: 44px; padding: 0 20px; border: 1px solid var(--neutral-200); border-radius: var(--radius-button); background: #FFFFFF; color: var(--neutral-800); cursor: pointer; display: inline-flex; align-items: center; gap: 8px')}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="M7 10l5 5 5-5" /><path d="M12 15V3" /></svg>
+        <h1 style={sx('margin: 0; font-size: 24px; font-weight: 600')}>บัญชีลูกค้า</h1>
+        <Button variant="primary" onClick={() => setExportOpen(true)}>
+          <Icon name="download" size={16} />
           Export รายงาน
-        </button>
+        </Button>
       </div>
 
       <div role="tablist" aria-label="มุมมองบัญชีลูกค้า" style={sx('display: flex; gap: 32px; border-bottom: 1px solid var(--neutral-200); overflow-x: auto')}>
@@ -151,10 +156,10 @@ function CustomersContent() {
       {tab === 'accounts' ? (
         <div style={sx('display: flex; flex-direction: column; gap: 16px')}>
           <div style={sx('display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px')}>
-            <KpiCard label="ลูกค้าทั้งหมด" value={counts.all} tone="background: var(--neutral-100); color: var(--neutral-700);" selected={status === 'all'} onClick={() => selectStatus('all')} />
-            <KpiCard label="ทดลองใช้" value={counts.trial} tone="background: var(--blue-100); color: var(--blue-800);" selected={status === 'trial'} onClick={() => selectStatus('trial')} />
-            <KpiCard label="อยู่ใน Grace Period" value={counts.grace} tone="background: var(--yellow-100); color: var(--yellow-800);" selected={status === 'grace'} onClick={() => selectStatus('grace')} />
-            <KpiCard label="หมดอายุ" value={counts.expired} tone="background: var(--red-100); color: var(--red-800);" selected={status === 'expired'} onClick={() => selectStatus('expired')} />
+            <KpiCard label="ลูกค้าทั้งหมด" value={counts.all} tone="background: var(--neutral-100); color: var(--neutral-700);" icon="building" selected={status === 'all'} onClick={() => selectStatus('all')} />
+            <KpiCard label="ทดลองใช้" value={counts.trial} tone="background: var(--blue-100); color: var(--blue-800);" icon="calendar" selected={status === 'trial'} onClick={() => selectStatus('trial')} />
+            <KpiCard label="อยู่ใน Grace Period" value={counts.grace} tone="background: var(--yellow-100); color: var(--yellow-800);" icon="warning" selected={status === 'grace'} onClick={() => selectStatus('grace')} />
+            <KpiCard label="หมดอายุ" value={counts.expired} tone="background: var(--red-100); color: var(--red-700);" icon="ban" selected={status === 'expired'} onClick={() => selectStatus('expired')} />
           </div>
 
           {status === 'expiringIn7' && (
@@ -170,21 +175,21 @@ function CustomersContent() {
               placeholder="ค้นหาชื่อหอพัก เจ้าของ อีเมล หรือรหัสลูกค้า"
               style={{ ...sx(fieldBase), flex: '1 1 320px', minWidth: 0 }}
             />
-            <select
+            <Select
+              label="แพ็กเกจ" className="w-50"
               value={packageId} onChange={(e) => { setPackageId(e.target.value); setPage(1); }}
-              aria-label="แพ็กเกจ" style={{ ...sx(fieldBase), width: 200 }}
             >
               <option value="all">ทุกแพ็กเกจ</option>
               {PACKAGES.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
+            </Select>
           </div>
 
           <div style={sx('background: #FFFFFF; border: 1px solid var(--neutral-200); border-radius: var(--card-radius); box-shadow: var(--card-shadow); overflow: hidden')}>
             <div>
               <div style={{ overflowX: 'auto' }}>
-                <table className="ds-table" style={sx('width: 100%; min-width: 1040px; border-collapse: collapse; font-size: 13.5px')}>
+                <table className="ds-table" style={sx('width: 100%; min-width: 1040px; border-collapse: collapse; font-size: 14px')}>
                   <thead>
-                    <tr style={sx('text-align: left; background: var(--neutral-50); color: var(--neutral-600); font-size: 12.5px')}>
+                    <tr style={sx('text-align: left; background: var(--neutral-50); color: var(--neutral-600); font-size: 12px')}>
                       <th scope="col" style={sx('padding: 12px 12px 12px 16px; font-weight: 600')}>Account ID</th>
                       <th scope="col" style={sx('padding: 12px; font-weight: 600')}>Account</th>
                       <th scope="col" style={sx('padding: 12px; font-weight: 600')}>แพ็กเกจ</th>
@@ -207,13 +212,13 @@ function CustomersContent() {
                             <Link href={`/customers/${customer.id}`} style={sx('display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit')}>
                               <span style={sx('width: 34px; height: 34px; flex: none; border-radius: 50%; background: var(--purple-100); color: var(--purple-800); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700')}>{customer.ownerName.charAt(0)}</span>
                               <span style={sx('display: flex; flex-direction: column; min-width: 0')}>
-                                <b style={sx('font-size: 13.5px; font-weight: 600; color: var(--neutral-800)')}>{customer.ownerName}</b>
-                                <span style={sx('font-size: 12px; color: var(--neutral-500)')}>{customer.email}</span>
+                                <b style={sx('font-size: 14px; font-weight: 600; color: var(--neutral-800)')}>{customer.ownerName}</b>
+                                <span style={sx('font-size: 12px; color: var(--neutral-500)')}>{customer.phone}</span>
                               </span>
                             </Link>
                           </td>
                           <td style={sx('padding: 14px 12px')}>
-                            <PackageBadge packageId={customer.packageId} name={pkg?.name ?? customer.packageId} custom={Boolean(customer.customEntitlementKeys)} />
+                            <PackageBadge packageId={customer.packageId} name={pkg?.name ?? customer.packageId} />
                           </td>
                           <td style={sx('padding: 14px 12px')}><CustomerStatusBadge status={customer.status} /></td>
                           <td style={sx('padding: 14px 12px; color: var(--neutral-700)')}>{pkg?.yearlyPrice === 0 ? '-' : fmtDate(customer.joinedAt)}</td>
@@ -271,9 +276,9 @@ function CustomersContent() {
 
           <div style={sx('background: #FFFFFF; border: 1px solid var(--neutral-200); border-radius: var(--card-radius); box-shadow: var(--card-shadow); overflow: hidden')}>
             <div style={{ overflowX: 'auto' }}>
-              <table className="ds-table" style={sx('width: 100%; min-width: 820px; border-collapse: collapse; font-size: 13.5px')}>
+              <table className="ds-table" style={sx('width: 100%; min-width: 820px; border-collapse: collapse; font-size: 14px')}>
                 <thead>
-                  <tr style={sx('text-align: left; background: var(--neutral-50); color: var(--neutral-600); font-size: 12.5px')}>
+                  <tr style={sx('text-align: left; background: var(--neutral-50); color: var(--neutral-600); font-size: 12px')}>
                     <th scope="col" style={sx('padding: 12px 12px 12px 16px; font-weight: 600')}>วันที่ลงทะเบียน</th>
                     <th scope="col" style={sx('padding: 12px; font-weight: 600')}>ชื่อ - นามสกุล</th>
                     <th scope="col" style={sx('padding: 12px; font-weight: 600')}>เบอร์โทร</th>
@@ -323,6 +328,9 @@ function CustomersContent() {
       )}
       {markLeadTarget && (
         <MarkLeadContactedModal lead={markLeadTarget} onConfirm={confirmMarkLeadContacted} onClose={() => setMarkLeadTarget(null)} />
+      )}
+      {exportOpen && (
+        <CustomersExportModal customers={customers} filteredCustomers={filtered} leads={leads} packages={PACKAGES} onClose={() => setExportOpen(false)} />
       )}
       {toast && <Toast message={toast.message} action={toast.action} onClose={() => setToast(null)} />}
     </AdminLayout>

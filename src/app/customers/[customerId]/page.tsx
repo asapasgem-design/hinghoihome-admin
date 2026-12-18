@@ -12,7 +12,7 @@ import {
 } from '@/lib/customers';
 import type { TeamMember, TeamMemberStatus } from '@/lib/customers';
 import {
-  Badge, CustomerStatusBadge, PackageBadge, PencilIcon, Toast, Toggle,
+  Badge, CustomerStatusBadge, PackageBadge, Toast, Toggle,
 } from '@/components/customers-ui';
 import { ChangePackageModal } from '@/components/ChangePackageModal';
 import type { ChangePackageInput } from '@/components/ChangePackageModal';
@@ -20,20 +20,18 @@ import { RenewCustomerModal } from '@/components/RenewCustomerModal';
 import type { RenewCustomerInput } from '@/components/RenewCustomerModal';
 import { SuspendAccountModal } from '@/components/SuspendAccountModal';
 import { ReactivateAccountModal } from '@/components/ReactivateAccountModal';
-import { EditEntitlementsModal } from '@/components/EditEntitlementsModal';
+import { SuspendTeamMemberModal } from '@/components/SuspendTeamMemberModal';
 
 type DetailTab = 'package' | 'team' | 'payments';
 
 const STATUS_TONE: Record<TeamMemberStatus, 'green' | 'red' | 'yellow'> = {
   active: 'green',
-  linkExpired: 'red',
-  pendingConfirm: 'yellow',
   suspended: 'red',
 };
 
 const ghostBtnSm = 'font: inherit; font-size: 14px; font-weight: 600; height: 38px; padding: 0 14px; border: 1px solid var(--neutral-300); border-radius: 8px; background: #FFFFFF; color: var(--neutral-700); cursor: pointer';
-const primaryBtnSm = 'font: inherit; font-size: 14px; font-weight: 600; height: 38px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--hhh-navy); color: #FFFFFF; cursor: pointer';
-const dangerBtnSm = 'font: inherit; font-size: 14px; font-weight: 600; height: 38px; padding: 0 14px; border: 1px solid #FCA5A5; border-radius: 8px; background: #FFFFFF; color: #B91C1C; cursor: pointer';
+const primaryBtnSm = 'font: inherit; font-size: 14px; font-weight: 600; height: 38px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--hhh-yellow); color: var(--hhh-navy); cursor: pointer';
+const dangerBtnSm = 'font: inherit; font-size: 14px; font-weight: 600; height: 38px; padding: 0 14px; border: 1px solid var(--red-300); border-radius: 8px; background: #FFFFFF; color: var(--red-700); cursor: pointer';
 const btnDisabled = 'opacity: 0.5; cursor: not-allowed;';
 
 function KeyRow({ label, children }: { label: string; children: React.ReactNode }) {
@@ -41,6 +39,48 @@ function KeyRow({ label, children }: { label: string; children: React.ReactNode 
     <div style={sx('display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 13px')}>
       <span style={{ color: 'var(--neutral-500)' }}>{label}</span>
       <span style={{ fontWeight: 600, textAlign: 'right' }}>{children}</span>
+    </div>
+  );
+}
+
+function PeopleIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2" /><circle cx="10" cy="7" r="4" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+  );
+}
+
+function CrownIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 18h18M4 18l-1-9 5 4 4-7 4 7 5-4-1 9" />
+    </svg>
+  );
+}
+
+function BuildingIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 21V7l9-4 9 4v14M9 21v-6h6v6M8 10h.01M12 10h.01M16 10h.01" />
+    </svg>
+  );
+}
+
+function TeamStatCard({ icon, tone, label, value, progressPct }: { icon: React.ReactNode; tone: string; label: string; value: React.ReactNode; progressPct?: number }) {
+  return (
+    <div style={sx('display: flex; align-items: center; gap: 14px; border: 1px solid var(--neutral-200); border-radius: var(--card-radius); padding: 16px 18px; background: #FFFFFF')}>
+      <span style={sx(`width: 44px; height: 44px; flex: none; border-radius: var(--card-radius); display: flex; align-items: center; justify-content: center; ${tone}`)}>{icon}</span>
+      <div style={sx('display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 4px')}>
+        <span style={sx('font-size: 12px; color: var(--neutral-500)')}>{label}</span>
+        <strong style={sx('font-size: 20px; font-weight: 700; line-height: 1.1; color: var(--neutral-800)')}>{value}</strong>
+        {progressPct !== undefined && (
+          <div style={sx('margin-top: 2px; height: 6px; border-radius: 999px; background: var(--neutral-100); overflow: hidden')}>
+            <span style={sx(`display: block; height: 100%; border-radius: 999px; background: var(--hhh-yellow); width: ${progressPct}%`)} />
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -59,7 +99,7 @@ export default function CustomerDetailPage() {
   const [renewOpen, setRenewOpen] = useState(false);
   const [suspendOpen, setSuspendOpen] = useState(false);
   const [reactivateOpen, setReactivateOpen] = useState(false);
-  const [editEntitlementsOpen, setEditEntitlementsOpen] = useState(false);
+  const [memberSuspendTarget, setMemberSuspendTarget] = useState<TeamMember | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   if (!customer) {
@@ -79,7 +119,9 @@ export default function CustomerDetailPage() {
   const pkg = PACKAGES.find((p) => p.id === customer.packageId) ?? PACKAGES[0];
   const customerPayments = PAYMENTS.filter((p) => p.customerId === customer.id);
   const maxUsers = customer.effectiveMaxUsers ?? pkg.maxUsers;
-  const teamMembers = buildTeamMembers(customer).map((m) => (suspendedMemberIds.has(m.id) ? { ...m, status: 'suspended' as const } : m));
+  const teamMembers = buildTeamMembers(customer, TODAY_ISO).map((m) => (suspendedMemberIds.has(m.id) ? { ...m, status: 'suspended' as const } : m));
+  const ownerCount = teamMembers.filter((m) => m.role === 'เจ้าของ').length;
+  const staffCount = teamMembers.length - ownerCount;
 
   const updateCustomer = (patch: Partial<Customer>) => setCustomers((prev) => prev.map((c) => (c.id === customer.id ? { ...c, ...patch } : c)));
 
@@ -100,30 +142,41 @@ export default function CustomerDetailPage() {
 
   const confirmSuspend = (reason: string) => {
     updateCustomer({ status: 'suspended', statusBeforeSuspension: customer.status, adminNote: `ระงับ: ${reason}` });
-    setToast(`ระงับบัญชี ${customer.ownerName} แล้ว`);
+    setSuspendedMemberIds(new Set(teamMembers.map((m) => m.id)));
+    setToast(`ระงับบัญชี ${customer.ownerName} แล้ว (ตัดสิทธิ์ทีมงานทั้งหมด ${teamMembers.length} คน)`);
     setSuspendOpen(false);
   };
 
   const confirmReactivate = () => {
     updateCustomer({ status: customer.statusBeforeSuspension ?? 'active', statusBeforeSuspension: undefined });
+    setSuspendedMemberIds(new Set());
     setToast(`เปิดใช้งานบัญชี ${customer.ownerName} แล้ว`);
     setReactivateOpen(false);
   };
 
-  const confirmEditEntitlements = (keys: string[], _reason: string) => {
-    const isDefault = keys.length === pkg.entitlementKeys.length && pkg.entitlementKeys.every((k) => keys.includes(k));
-    updateCustomer({ customEntitlementKeys: isDefault ? undefined : keys });
-    setToast(isDefault ? `รีเซ็ตฟีเจอร์ของ ${customer.ownerName} กลับเป็นค่าเริ่มต้นแล้ว` : `บันทึกฟีเจอร์เฉพาะของ ${customer.ownerName} แล้ว`);
-    setEditEntitlementsOpen(false);
+  /** เจ้าของ = ปิด/เปิดทั้งบัญชี (เหมือนปุ่มด้านบน) · สมาชิกคนอื่น = ปิด/เปิดเฉพาะคนนั้น */
+  const toggleSuspendMember = (member: TeamMember) => {
+    if (member.role === 'เจ้าของ') {
+      if (member.status === 'suspended') setReactivateOpen(true);
+      else setSuspendOpen(true);
+      return;
+    }
+    if (member.status === 'suspended') {
+      setSuspendedMemberIds((prev) => {
+        const next = new Set(prev);
+        next.delete(member.id);
+        return next;
+      });
+    } else {
+      setMemberSuspendTarget(member);
+    }
   };
 
-  const toggleSuspendMember = (member: TeamMember) => {
-    setSuspendedMemberIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(member.id)) next.delete(member.id);
-      else next.add(member.id);
-      return next;
-    });
+  const confirmSuspendMember = () => {
+    if (!memberSuspendTarget) return;
+    setSuspendedMemberIds((prev) => new Set(prev).add(memberSuspendTarget.id));
+    setToast(`ระงับการใช้งานของ ${memberSuspendTarget.name} แล้ว`);
+    setMemberSuspendTarget(null);
   };
 
   const isCustomEntitlements = Boolean(customer.customEntitlementKeys);
@@ -147,10 +200,13 @@ export default function CustomerDetailPage() {
 
       <div style={sx('display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px')}>
         <div style={sx('display: flex; align-items: center; gap: 12px')}>
+          <Link href="/customers" aria-label="กลับไปหน้าบัญชีลูกค้า" title="กลับไปหน้าบัญชีลูกค้า" style={sx('width: 36px; height: 36px; flex: none; border-radius: var(--card-radius); border: 1px solid var(--neutral-300); background: #FFFFFF; color: var(--neutral-700); display: flex; align-items: center; justify-content: center')}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
+          </Link>
           <span style={sx('width: 44px; height: 44px; flex: none; border-radius: 50%; background: var(--purple-100); color: var(--purple-800); display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700')}>{customer.ownerName.charAt(0)}</span>
           <div>
             <div style={sx('font-size: 20px; font-weight: 700; color: var(--neutral-800)')}>{customer.ownerName}</div>
-            <div style={sx('font-size: 12px; color: var(--neutral-500)')}>{customer.email} · {customer.id}</div>
+            <div style={sx('font-size: 12px; color: var(--neutral-500)')}>{customer.buildingCount} หอพัก · {customer.id}</div>
           </div>
         </div>
         <div style={sx('display: flex; align-items: center; gap: 8px; flex-wrap: wrap')}>
@@ -167,12 +223,19 @@ export default function CustomerDetailPage() {
 
       <div style={sx('background: #FFFFFF; border: 1px solid var(--neutral-200); border-radius: var(--card-radius); box-shadow: var(--card-shadow); padding: 18px; display: flex; flex-direction: column; gap: 18px')}>
         <div role="tablist" aria-label="มุมมองรายละเอียดลูกค้า" style={sx('display: flex; gap: 32px; border-bottom: 1px solid var(--neutral-200); overflow-x: auto')}>
-          {([['package', 'แพ็คเกจ'], ['team', `ทีมงาน (${teamMembers.length})`], ['payments', 'การชำระเงิน']] as const).map(([key, label]) => (
+          {([
+            { key: 'package' as const, label: 'แพ็คเกจ' },
+            { key: 'team' as const, label: 'ทีมงาน', count: teamMembers.length },
+            { key: 'payments' as const, label: 'การชำระเงิน' },
+          ]).map((t) => (
             <button
-              key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key as DetailTab)}
-              style={sx(`font: inherit; font-size: 14px; font-weight: 500; line-height: 1.5; min-height: 44px; padding: 0; margin-bottom: -1px; border: 0; border-bottom: 2px solid ${tab === key ? 'var(--neutral-800)' : 'transparent'}; white-space: nowrap; flex-shrink: 0; background: transparent; color: ${tab === key ? 'var(--neutral-800)' : 'var(--neutral-500)'}; cursor: pointer`)}
+              key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}
+              style={sx(`font: inherit; font-size: 14px; font-weight: 500; line-height: 1.5; min-height: 44px; padding: 0; margin-bottom: -1px; border: 0; border-bottom: 2px solid ${tab === t.key ? 'var(--neutral-800)' : 'transparent'}; white-space: nowrap; flex-shrink: 0; background: transparent; color: ${tab === t.key ? 'var(--neutral-800)' : 'var(--neutral-500)'}; cursor: pointer; display: inline-flex; align-items: center; gap: 8px`)}
             >
-              {label}
+              {t.label}
+              {t.count !== undefined && (
+                <span style={sx('display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--neutral-200); color: var(--neutral-700); font-size: 12px; font-weight: 700')}>{t.count}</span>
+              )}
             </button>
           ))}
         </div>
@@ -227,9 +290,6 @@ export default function CustomerDetailPage() {
                   </span>
                   <span style={sx('display: flex; align-items: center; gap: 8px')}>
                     <Badge tone="green">ใช้ได้ {effectiveEntitlementKeys.length} จาก {ENTITLEMENTS.length} ฟีเจอร์</Badge>
-                    <button type="button" onClick={() => setEditEntitlementsOpen(true)} style={sx('font: inherit; font-size: 12px; font-weight: 600; height: 32px; padding: 0 12px; border: 1px solid var(--neutral-300); border-radius: 8px; background: #FFFFFF; color: var(--neutral-700); cursor: pointer; display: inline-flex; align-items: center; gap: 6px')}>
-                      <PencilIcon /> แก้ไข
-                    </button>
                   </span>
                 </div>
                 <div style={sx('border: 1px solid var(--neutral-200); border-radius: var(--card-radius); overflow: hidden; background: #FFFFFF')}>
@@ -255,7 +315,7 @@ export default function CustomerDetailPage() {
                     <b style={{ fontFamily: 'monospace' }}>{customer.userCount} / {maxUsers}</b>
                   </div>
                   <div style={sx('height: 8px; border-radius: 999px; background: var(--neutral-100); overflow: hidden')}>
-                    <span style={sx(`display: block; height: 100%; border-radius: 999px; background: var(--purple-600); width: ${usagePct}%`)} />
+                    <span style={sx(`display: block; height: 100%; border-radius: 999px; background: var(--hhh-yellow); width: ${usagePct}%`)} />
                   </div>
                   <span style={sx('font-size: 12px; color: var(--neutral-400)')}>นับรวมเจ้าของ · Co-host {coHostCount} / {coHostMax} คน</span>
                 </div>
@@ -273,7 +333,7 @@ export default function CustomerDetailPage() {
                   <KeyRow label="เจ้าของ">{customer.ownerName}</KeyRow>
                   <KeyRow label="อีเมล">{customer.email}</KeyRow>
                   <KeyRow label="เบอร์โทร">{customer.phone}</KeyRow>
-                  <KeyRow label="รหัส"><span style={{ fontFamily: 'monospace' }}>{customer.id}</span></KeyRow>
+                  <KeyRow label="Account ID"><span style={{ fontFamily: 'monospace' }}>{customer.id}</span></KeyRow>
                 </div>
               </div>
             </div>
@@ -281,12 +341,20 @@ export default function CustomerDetailPage() {
         )}
 
         {tab === 'team' && (
-          <div style={sx('border: 1px solid var(--neutral-200); border-radius: var(--card-radius); padding: 16px; display: flex; flex-direction: column; gap: 12px')}>
-            <div style={sx('display: flex; align-items: center; justify-content: space-between')}>
-              <span style={sx('font-size: 13px; font-weight: 700')}>ทีมงานของลูกค้า</span>
-              <span style={sx('font-size: 12px; color: var(--neutral-400)')}>ลูกค้าจัดการเองที่ Setting › กำหนดสิทธิ์</span>
+          <div style={sx('display: flex; flex-direction: column; gap: 14px')}>
+            <div style={sx('display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px')}>
+              <TeamStatCard icon={<PeopleIcon />} tone="background: var(--purple-100); color: var(--purple-800);" label="ผู้ใช้งานทั้งหมด" value={`${customer.userCount}/${maxUsers} คน`} progressPct={usagePct} />
+              <TeamStatCard icon={<CrownIcon />} tone="background: var(--hhh-yellow); color: var(--hhh-navy);" label="จำนวนเจ้าของ" value={ownerCount} />
+              <TeamStatCard icon={<PeopleIcon />} tone="background: var(--blue-100); color: var(--blue-800);" label="จำนวนทีมงาน" value={staffCount} />
+              <TeamStatCard icon={<BuildingIcon />} tone="background: var(--green-100); color: var(--green-800);" label="สถานที่ที่เพิ่มไปแล้ว" value={`${customer.buildingCount} แห่ง`} />
             </div>
-            <div style={{ overflowX: 'auto' }}>
+
+            <div style={sx('border: 1px solid var(--neutral-200); border-radius: var(--card-radius); padding: 16px; display: flex; flex-direction: column; gap: 12px')}>
+              <div style={sx('display: flex; align-items: center; justify-content: space-between')}>
+                <span style={sx('font-size: 13px; font-weight: 700')}>ทีมงานของลูกค้า</span>
+                <span style={sx('font-size: 12px; color: var(--neutral-400)')}>ลูกค้าจัดการเองที่ Setting › กำหนดสิทธิ์</span>
+              </div>
+              <div style={{ overflowX: 'auto' }}>
               <table className="ds-table" style={sx('width: 100%; min-width: 620px; border-collapse: collapse; font-size: 14px')}>
                 <thead>
                   <tr style={sx('text-align: left; background: var(--neutral-50); color: var(--neutral-600); font-size: 12px')}>
@@ -318,6 +386,7 @@ export default function CustomerDetailPage() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           </div>
         )}
@@ -357,14 +426,14 @@ export default function CustomerDetailPage() {
                     <tbody>
                       {customerPayments.map((payment) => (
                         <tr key={payment.id} style={sx('border-top: 1px solid var(--neutral-100)')}>
-                          <td style={sx('padding: 12px; font-family: monospace')}>{fmtDate(payment.date)}</td>
+                          <td style={sx('padding: 12px')}>{fmtDate(payment.date)}</td>
                           <td style={sx('padding: 12px; color: var(--neutral-700)')}>{payment.method}</td>
                           <td style={sx('padding: 12px; color: var(--neutral-700)')}>{payment.description}</td>
-                          <td style={sx('padding: 12px; text-align: right; font-family: monospace; font-weight: 600')}>{formatMoney(payment.amount)}</td>
+                          <td style={sx('padding: 12px; text-align: right; font-weight: 600')}>{formatMoney(payment.amount)}</td>
                           <td style={sx('padding: 12px; text-align: right')}>
                             {payment.status === 'paid' ? <Badge tone="green">สำเร็จ</Badge> : <Badge tone="red">ไม่สำเร็จ</Badge>}
                           </td>
-                          <td style={sx('padding: 12px; text-align: right; font-family: monospace; color: var(--neutral-400)')}>{payment.invoiceNo}</td>
+                          <td style={sx('padding: 12px; text-align: right; color: var(--neutral-400)')}>{payment.invoiceNo}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -388,8 +457,8 @@ export default function CustomerDetailPage() {
       {reactivateOpen && (
         <ReactivateAccountModal customer={customer} onConfirm={confirmReactivate} onClose={() => setReactivateOpen(false)} />
       )}
-      {editEntitlementsOpen && (
-        <EditEntitlementsModal customer={customer} pkg={pkg} entitlements={ENTITLEMENTS} onConfirm={confirmEditEntitlements} onClose={() => setEditEntitlementsOpen(false)} />
+      {memberSuspendTarget && (
+        <SuspendTeamMemberModal member={memberSuspendTarget} onConfirm={confirmSuspendMember} onClose={() => setMemberSuspendTarget(null)} />
       )}
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
     </AdminLayout>

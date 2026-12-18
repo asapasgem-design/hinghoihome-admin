@@ -115,7 +115,7 @@ export const PACKAGES: PackageTier[] = [
 ];
 
 export const CUSTOMERS: Customer[] = [
-  { id: 'H010585', orgName: 'หอทดสอบสร้างใหม่', ownerName: 'ภาณุวัฒน์ ศรีสวัสดิ์', email: 'panuwat.s@example.com', phone: '02-000-0001', packageId: 'pro', status: 'active', buildingCount: 1, userCount: 1, joinedAt: '2026-11-12', renewsAt: '2027-11-11', adminNote: 'ทดสอบจากฝ่ายขาย', customEntitlementKeys: ['home', 'reportExcel', 'roomSettings', 'tenantRecords', 'billmate', 'myPower', 'exportInvoice'] },
+  { id: 'H010585', orgName: 'หอทดสอบสร้างใหม่', ownerName: 'ปิยะดา เจริญสุข', email: 'sales-test@example.com', phone: '02-000-0001', packageId: 'pro', status: 'active', buildingCount: 1, userCount: 4, joinedAt: '2026-11-12', renewsAt: '2027-11-11', adminNote: 'ทดสอบจากฝ่ายขาย', customEntitlementKeys: ['home', 'reportExcel', 'roomSettings', 'tenantRecords', 'billmate', 'myPower', 'exportInvoice'] },
   { id: 'H010042', orgName: 'บ้านสุขใจ', ownerName: 'สมหญิง ใจดี', email: 'somying@example.com', phone: '081-234-0042', packageId: 'pro', status: 'active', buildingCount: 3, userCount: 4, joinedAt: '2026-09-28', renewsAt: '2027-09-27' },
   { id: 'H010118', orgName: 'ทาโกะ เรสซิเดนท์', ownerName: 'ธีรเดช วงศ์สุวรรณ', email: 'tako@example.com', phone: '081-234-0118', packageId: 'premium', status: 'active', buildingCount: 4, userCount: 6, joinedAt: '2026-03-04', renewsAt: '2027-03-03', effectiveMaxUsers: 6, adminNote: '+1 ผู้ใช้ ถึง 31 ธ.ค. 2569' },
   { id: 'H010203', orgName: 'คณจอย หาดใหญ่', ownerName: 'จอย สุขสมบูรณ์', email: 'joy.hy@example.com', phone: '081-234-0203', packageId: 'pro', status: 'trial', buildingCount: 2, userCount: 3, joinedAt: '2026-09-12', trialEndsAt: '2026-12-12' },
