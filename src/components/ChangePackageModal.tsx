@@ -21,7 +21,7 @@ export interface ChangePackageModalProps {
   onClose: () => void;
 }
 
-const segBtn = (on: boolean) => sx(`font: inherit; font-size: 13px; font-weight: 600; min-height: 40px; flex: 1 1 0; border: 0; border-radius: 8px; cursor: pointer; ${on ? 'background: #FFFFFF; color: #1F2937; box-shadow: 0 1px 2px rgba(0,0,0,0.12);' : 'background: transparent; color: #4B5563;'}`);
+const segBtn = (on: boolean) => sx(`font: inherit; font-size: 13px; font-weight: 600; min-height: 40px; flex: 1 1 0; border: 0; border-radius: 8px; cursor: pointer; ${on ? 'background: #FFFFFF; color: var(--neutral-800); box-shadow: 0 1px 2px rgba(0,0,0,0.12);' : 'background: transparent; color: var(--neutral-600);'}`);
 
 export function ChangePackageModal({ customer, packages, entitlements, todayIso, onConfirm, onClose }: ChangePackageModalProps) {
   const fromPackage = packages.find((p) => p.id === customer.packageId) ?? packages[0];
@@ -66,8 +66,8 @@ export function ChangePackageModal({ customer, packages, entitlements, todayIso,
       <div role="dialog" aria-modal="true" aria-labelledby="cp-title" style={sx(dialogBox)}>
         <CloseButton onClick={onClose} />
         <div>
-          <h2 id="cp-title" style={sx('margin: 0; font-size: 20px; font-weight: 600')}>เปลี่ยนแพ็กเกจ</h2>
-          <p style={sx('margin: 4px 0 0; font-size: 13.5px; color: #6B7280')}>{customer.orgName} · ปัจจุบัน: {fromPackage.name}</p>
+          <h2 id="cp-title" style={sx('margin: 0; font-size: 20px; font-weight: 600; line-height: 1.5; color: var(--neutral-900)')}>เปลี่ยนแพ็กเกจ</h2>
+          <p style={sx('margin: 4px 0 0; font-size: 14px; color: var(--neutral-500)')}>{customer.ownerName} · ปัจจุบัน: {fromPackage.name}</p>
         </div>
 
         <div style={sx(infoBox)}>
@@ -78,8 +78,8 @@ export function ChangePackageModal({ customer, packages, entitlements, todayIso,
         </div>
 
         <div style={sx('display: flex; flex-direction: column; gap: 8px')}>
-          <span style={sx('font-size: 13.5px; font-weight: 600')}>1. ประเภทการดำเนินการ</span>
-          <div style={sx('display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: #F3F4F6')}>
+          <span style={sx('font-size: 14px; font-weight: 600')}>1. ประเภทการดำเนินการ</span>
+          <div style={sx('display: flex; gap: 4px; padding: 4px; border-radius: var(--card-radius); background: var(--neutral-100)')}>
             <button type="button" style={segBtn(actionType === 'upgrade')} onClick={() => selectActionType('upgrade')}>อัปเกรดแพ็กเกจ</button>
             <button type="button" style={segBtn(actionType === 'downgrade')} onClick={() => selectActionType('downgrade')}>ดาวน์เกรดแพ็กเกจ</button>
           </div>
@@ -102,26 +102,26 @@ export function ChangePackageModal({ customer, packages, entitlements, todayIso,
               {impact.priceDelta === null ? 'ตามสัญญา' : impact.priceDelta === 0 ? 'ไม่เปลี่ยนแปลง' : `${impact.priceDelta > 0 ? '+' : ''}${formatMoney(impact.priceDelta)} บาท`}
             </KeyValueRow>
             {impact.gainedLabels.length > 0 && (
-              <KeyValueRow label="สิทธิ์ที่ได้เพิ่ม"><span style={{ color: '#15803D' }}>{impact.gainedLabels.join(', ')}</span></KeyValueRow>
+              <KeyValueRow label="สิทธิ์ที่ได้เพิ่ม"><span style={{ color: 'var(--green-700)' }}>{impact.gainedLabels.join(', ')}</span></KeyValueRow>
             )}
             {impact.lostLabels.length > 0 && (
-              <KeyValueRow label="สิทธิ์ที่จะเสีย"><span style={{ color: '#B91C1C' }}>{impact.lostLabels.join(', ')}</span></KeyValueRow>
+              <KeyValueRow label="สิทธิ์ที่จะเสีย"><span style={{ color: 'var(--red-700)' }}>{impact.lostLabels.join(', ')}</span></KeyValueRow>
             )}
           </div>
         )}
 
         {actionType === 'downgrade' && (
-          <div style={sx('display: flex; gap: 10px; border-radius: 10px; border: 1px solid #FDE68A; background: #FFFBEB; padding: 11px 13px')}>
-            <span aria-hidden="true" style={{ color: '#B45309' }}>⚠</span>
-            <span style={sx('font-size: 12.5px; line-height: 1.5; color: #92400E')}>การดาวน์เกรดจะมีผลเมื่อสิ้นสุดรอบปัจจุบัน และอาจทำให้ลูกค้าสูญเสียสิทธิ์การใช้งานบางอย่าง</span>
+          <div style={sx('display: flex; gap: 10px; border-radius: var(--card-radius); border: 1px solid var(--yellow-200); background: var(--yellow-50); padding: 12px 16px')}>
+            <span aria-hidden="true" style={{ color: 'var(--yellow-700)' }}>⚠</span>
+            <span style={sx('font-size: 12px; line-height: 1.5; color: var(--yellow-800)')}>การดาวน์เกรดจะมีผลเมื่อสิ้นสุดรอบปัจจุบัน และอาจทำให้ลูกค้าสูญเสียสิทธิ์การใช้งานบางอย่าง</span>
           </div>
         )}
 
         <label style={sx(labelStyle)}>
-          เหตุผล <span style={{ color: '#DC2626' }}>*</span>
+          เหตุผล <span style={{ color: 'var(--red-600)' }}>*</span>
           <textarea value={reason} onChange={(e) => setReason(e.target.value)} onBlur={() => setReasonTouched(true)} placeholder="เช่น ลูกค้าโทรแจ้งโอนเงินแล้ว อ้างอิงเคส #2481" style={sx(textareaBase)} />
         </label>
-        <span style={sx(`margin-top: -10px; font-size: 12.5px; ${reasonError ? 'color: #B91C1C; font-weight: 500;' : 'color: #9CA3AF;'}`)}>
+        <span style={sx(`margin-top: -10px; font-size: 12px; ${reasonError ? 'color: var(--red-700); font-weight: 500;' : 'color: var(--neutral-400);'}`)}>
           {reasonError ?? 'บันทึกใน Audit log พร้อมชื่อผู้ดำเนินการ'}
         </span>
 

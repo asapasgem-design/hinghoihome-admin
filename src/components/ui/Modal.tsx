@@ -59,34 +59,34 @@ export function Modal({
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
-      className={`m-auto ${wide ? "w-[min(60rem,calc(100vw-2rem))]" : icon ? "w-[min(24rem,calc(100vw-2rem))]" : "w-[min(34rem,calc(100vw-2rem))]"} rounded-card border border-line bg-surface p-0 text-ink shadow-xl backdrop:bg-navy-900/45`}
+      className={`m-auto ${wide ? "w-[min(60rem,calc(100vw-2rem))]" : icon ? "w-[min(24rem,calc(100vw-2rem))]" : "w-[min(34rem,calc(100vw-2rem))]"} rounded-card border border-line bg-surface p-0 text-ink shadow-xl backdrop:bg-neutral-900/50`}
     >
       <div className="flex max-h-[85vh] flex-col">
         <header
           className={
             icon
-              ? "relative flex flex-col items-center gap-3 px-5.5 pt-8 pb-2 text-center"
-              : "flex items-start gap-3 border-b border-line-soft px-5.5 pt-5 pb-4"
+              ? "relative flex flex-col items-center gap-3 px-6 pt-10 pb-2 text-center"
+              : "flex items-start gap-3 border-b border-line p-6"
           }
         >
           {icon}
           <div className={icon ? "flex flex-col gap-1" : "flex min-w-0 flex-1 flex-col gap-1"}>
-            <h2 className={icon ? "text-[22px] font-bold" : "text-[17px] font-semibold"}>{title}</h2>
+            <h2 className={icon ? "text-xl leading-normal font-semibold" : "text-lg leading-normal font-semibold"}>{title}</h2>
             {description && <p className="text-sm text-muted-strong">{description}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="ปิด"
-            className={`${icon ? "absolute top-3 right-3" : "-mt-1.5 -mr-2"} flex size-11 shrink-0 items-center justify-center rounded-[10px] text-muted-strong hover:bg-page hover:text-ink`}
+            className={`${icon ? "absolute top-3 right-3" : "-mt-1.5 -mr-2"} flex size-11 shrink-0 items-center justify-center rounded-lg text-neutral-400 hover:bg-page hover:text-ink`}
           >
             <Icon name="close" size={18} />
           </button>
         </header>
 
-        <div className="flex flex-col gap-4 overflow-y-auto px-5.5 py-4.5">{children}</div>
+        <div className="flex flex-col gap-4 overflow-y-auto p-6">{children}</div>
 
-        {footer && <footer className={`flex flex-wrap gap-2.5 px-5.5 py-4 ${icon ? "pb-6" : "border-t border-line-soft"}`}>{footer}</footer>}
+        {footer && <footer className={`flex flex-wrap gap-2.5 px-6 ${icon ? "pt-2 pb-6" : "border-t border-line py-6"}`}>{footer}</footer>}
       </div>
     </dialog>
   );

@@ -113,7 +113,7 @@ body {
   margin: 0;
   font-family: 'Anuphan', system-ui, sans-serif;
   background: #f4f5f7;
-  color: #1f2937;
+  color: var(--neutral-800);
 }
 a { color: #1d4ed8; }
 a:hover { color: #1e3a8a; }
@@ -125,9 +125,9 @@ a:hover { color: #1e3a8a; }
   color: #c7ccd8; background: transparent; box-sizing: border-box;
   transition: background-color .15s ease, color .15s ease, box-shadow .15s ease;
 }
-.sb-item:hover { background: #272c41; color: #fff; box-shadow: inset 3px 0 0 rgba(246, 201, 69, .45); }
-.sb-item:focus-visible { outline: 2px solid #f6c945; outline-offset: 2px; }
-.sb-item.is-active, .sb-item.is-active:hover { background: #2e3449; color: #fff; font-weight: 600; box-shadow: inset 3px 0 0 #f6c945; }
+.sb-item:hover { background: #272c41; color: #fff; box-shadow: inset 3px 0 0 color-mix(in srgb, var(--hhh-yellow) 45%, transparent); }
+.sb-item:focus-visible { outline: 2px solid var(--hhh-yellow); outline-offset: 2px; }
+.sb-item.is-active, .sb-item.is-active:hover { background: #2e3449; color: #fff; font-weight: 600; box-shadow: inset 3px 0 0 var(--hhh-yellow); }
 .sb-logout:hover { background: #30364c; color: #fff; }
 .sb-icon-btn:hover { background: #2e3449; }
 .sb-mobile { display: none; }
@@ -154,7 +154,7 @@ a:hover { color: #1e3a8a; }
 
 /* ---------- Audit (B7) ---------- */
 @media (max-width: 720px) { .r-filter { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
-.exp-item:hover { background: #f3f4f6; }
+.exp-item:hover { background: var(--neutral-100); }
 .print-only { display: none; }
 
 /* ---------- Print preview (B7.1) ---------- */
@@ -172,14 +172,14 @@ a:hover { color: #1e3a8a; }
 /* ---------- Login (B0) ---------- */
 .lg-btn:hover { filter: brightness(1.05); }
 form input[type='email']:focus, form input[type='password']:focus {
-  outline: none; border-color: #f6c945; box-shadow: 0 0 0 3px rgba(246, 201, 69, .35);
+  outline: none; border-color: var(--hhh-yellow); box-shadow: 0 0 0 3px color-mix(in srgb, var(--hhh-yellow) 35%, transparent);
 }
 
 /* ---------- Top bar (ภาษา · แจ้งเตือน · บัญชี) ---------- */
 .tb-btn { transition: background-color .15s ease, border-color .15s ease; }
-.tb-btn:hover { background: #f3f4f6 !important; }
-.tb-item { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px; background: transparent; font: inherit; font-size: 14px; color: #1f2937; text-align: left; text-decoration: none; cursor: pointer; }
-.tb-item:hover { background: #f3f4f6; }
+.tb-btn:hover { background: var(--neutral-100) !important; }
+.tb-item { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px; background: transparent; font: inherit; font-size: 14px; color: var(--neutral-800); text-align: left; text-decoration: none; cursor: pointer; }
+.tb-item:hover { background: var(--neutral-100); }
 @media (max-width: 960px) {
   /* บนมือถือ ปุ่มบนขวาไปอยู่บนแถบดำของเมนู ☰ */
   .r-topbar { position: absolute !important; top: 8px; right: 8px; margin: 0 !important; z-index: 51 !important; width: auto !important; }
@@ -187,3 +187,31 @@ form input[type='email']:focus, form input[type='password']:focus {
   .tb-bar .tb-btn { border-color: transparent !important; background: transparent !important; color: #fff !important; }
   .tb-bar .tb-btn:hover { background: #2e3449 !important; }
 }
+
+/* ---------- ตาราง ตาม Figma Design System (Tables / Default) ---------- */
+.ds-table { font-size: 14px !important; line-height: 1.5; color: var(--neutral-900); }
+.ds-table > thead > tr { background: var(--neutral-50) !important; border: 0 !important; }
+.ds-table > thead th {
+  font-size: 12px !important; font-weight: 600 !important; line-height: 1.5;
+  color: var(--neutral-500) !important; background: var(--neutral-50);
+}
+.ds-table > tbody > tr, .ds-table > tfoot > tr {
+  border-top: 1px solid var(--neutral-200) !important; border-bottom: 0 !important;
+}
+.ds-table > tbody td, .ds-table > tbody th, .ds-table > tfoot td, .ds-table > tfoot th { vertical-align: middle; }
+@media (min-width: 768px) {
+  .ds-table th, .ds-table td { padding: 16px !important; }
+}
+
+/* ---------- ช่องกรอก / Dropdown ตาม Figma (Input Field, Dropdown) ---------- */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.ds-bare):focus,
+select:focus, textarea:focus {
+  border-color: var(--hhh-yellow-focus) !important;
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--hhh-yellow-focus) 30%, transparent);
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.ds-bare):disabled,
+select:disabled, textarea:disabled {
+  background-color: var(--neutral-50) !important; color: var(--neutral-500) !important; cursor: not-allowed;
+}
+input::placeholder, textarea::placeholder { color: var(--neutral-500); }

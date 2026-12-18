@@ -114,7 +114,7 @@ export function getDailyRevenue(): Promise<DailyRevenue[]> {
 
 /** ชื่อ Account จาก ID (รวม Account ที่อยู่นอกรายชื่อตัวอย่าง) */
 export function accountName(id: string): string {
-  return db.accounts.find((a) => a.id === id)?.name ?? F.EXTRA_ACCOUNT_NAMES[id] ?? id;
+  return db.accounts.find((a) => a.id === id)?.ownerName ?? F.EXTRA_ACCOUNT_NAMES[id] ?? id;
 }
 
 // ---------- Mutations (เพิ่มตามหน้าที่ต้องใช้: A1.2, A1.3, A3) ----------

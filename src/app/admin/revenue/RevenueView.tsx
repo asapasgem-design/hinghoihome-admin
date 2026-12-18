@@ -53,11 +53,10 @@ export function RevenueView() {
   return (
     <>
       <PageHeader
-        crumbs={[{ label: "Admin" }, { label: "รายได้" }]}
-        title="รายได้แยกตามแพ็กเกจ"
+        title="รายได้"
         description={
           <>
-            <span className="block">คำนวณจากราคาที่ลูกค้าชำระจริงหลังหักส่วนลด · ข้อมูลตัวอย่าง</span>
+            <span className="block">สรุปรายได้แยกตามแพ็กเกจ คำนวณจากราคาที่ลูกค้าชำระจริงหลังหักส่วนลด · ข้อมูลตัวอย่าง</span>
             <span className="block text-sm text-muted">
               ข้อมูลวันที่ {dayLong.format(yearStart)} – {dayLong.format(today)}
             </span>
@@ -67,12 +66,9 @@ export function RevenueView() {
           query.status === "success" && (
             <>
               <PeriodPicker value={period} onChange={setPeriod} yms={query.data.months.map((m) => m.month)} />
-              <Button
-                variant="primary"
-                onClick={() => setDownloading(true)}
-              >
-                <Icon name="download" size={18} />
-                ดาวน์โหลดรายงาน
+              <Button onClick={() => setDownloading(true)}>
+                <Icon name="download" size={16} />
+                Export รายงาน
               </Button>
             </>
           )
@@ -145,10 +141,10 @@ function Loaded({ data, period }: { data: Data; period: Period }) {
   const series: Series[] = [
     ...ordered.map((p) => {
       const fixed: Partial<Series> | undefined = FIXED_SERIES[p.key];
-      return { key: p.key, name: p.name, color: fixed?.color ?? PACKAGE_COLORS[p.color]?.bar ?? "#9CA3AF", dash: fixed?.dash, note: fixed?.note };
+      return { key: p.key, name: p.name, color: fixed?.color ?? PACKAGE_COLORS[p.color]?.bar ?? "var(--neutral-400)", dash: fixed?.dash, note: fixed?.note };
     }),
     // รายได้ของ key ที่ไม่มีนิยามแพ็กเกจแล้ว — ยังแสดงเพื่อให้ยอดแยกรวมได้เท่ายอดรวม
-    ...[...earning].filter((k) => !pkgs.some((p) => p.key === k)).map((k) => ({ key: k, name: k, color: "#9CA3AF" })),
+    ...[...earning].filter((k) => !pkgs.some((p) => p.key === k)).map((k) => ({ key: k, name: k, color: "var(--neutral-400)" })),
   ];
   const topKey = revKeys.reduce<PackageKey | null>((a, k) => (a === null || rev(k) > rev(a) ? k : a), null);
   const topRev = topKey ? rev(topKey) : 0;
@@ -200,13 +196,13 @@ function Loaded({ data, period }: { data: Data; period: Period }) {
     <>
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {kpis.map((k) => (
-          <div key={k.label} className="flex flex-col gap-1.5 rounded-card border border-line bg-surface px-5 py-4.5">
+          <div key={k.label} className="flex flex-col gap-1.5 rounded-card border border-line bg-surface px-5 py-4.5 shadow-card">
             <span className="text-sm text-muted-strong">{k.label}</span>
-            <span className="text-[22px] leading-tight font-bold sm:text-[26px]">{k.v}</span>
-            <span className="text-[13px] text-muted">{k.hint}</span>
-            {k.note && <span className="text-[13px] text-muted">{k.note}</span>}
+            <span className="text-2xl leading-tight font-bold text-neutral-900 sm:text-3xl">{k.v}</span>
+            <span className="text-sm text-muted">{k.hint}</span>
+            {k.note && <span className="text-sm text-muted">{k.note}</span>}
             {k.trend?.pct != null && (
-              <span className={`text-[13px] font-semibold ${k.trend.pct >= 0 ? "text-success" : "text-danger"}`}>
+              <span className={`text-sm font-semibold ${k.trend.pct >= 0 ? "text-success" : "text-danger"}`}>
                 {k.trend.pct >= 0 ? "+" : "−"}
                 {Math.abs(k.trend.pct)}% จาก{k.trend.vs}
               </span>
@@ -215,7 +211,7 @@ function Loaded({ data, period }: { data: Data; period: Period }) {
         ))}
       </div>
 
-      <section aria-label="กราฟรายได้รายเดือน" className="flex flex-wrap gap-5 rounded-card border border-line bg-surface p-5.5">
+      <section aria-label="กราฟรายได้รายเดือน" className="flex flex-wrap gap-5 rounded-card border border-line bg-surface p-5.5 shadow-card">
         <div className="min-w-0 flex-[999_1_560px]">
           <RevenueChart
             points={timeline.slice(start, end + 1).map((t) => t.point)}
@@ -227,15 +223,15 @@ function Loaded({ data, period }: { data: Data; period: Period }) {
           />
         </div>
         <aside aria-live="polite" className="flex min-w-0 flex-[1_1_240px] flex-col gap-1.5 self-start rounded-control bg-page p-4.5">
-          <span className="text-[13px] text-muted">{sel.full}</span>
-          <span className="text-[26px] font-bold">{formatBaht(sel.total)}</span>
-          <span className="text-[13px] text-muted-strong">
+          <span className="text-sm text-muted">{sel.full}</span>
+          <span className="text-3xl leading-tight font-bold text-neutral-900">{formatBaht(sel.total)}</span>
+          <span className="text-sm text-muted-strong">
             {at === 0 ? `ไม่มีข้อมูล${unit}ก่อนหน้า` : diff === null ? `${unit}ก่อนหน้าไม่มีรายได้` : `${diff >= 0 ? "+" : ""}${diff}% จาก${unit}ก่อน`}
           </span>
           <div className="mt-2 flex flex-col gap-2 border-t border-line pt-3">
             {series.map((s) => (
               <div key={s.key} className="flex items-start gap-2 text-sm">
-                <span aria-hidden="true" className="mt-1.5 size-2.5 shrink-0 rounded-[3px]" style={{ background: s.color }} />
+                <span aria-hidden="true" className="mt-1.5 size-2.5 shrink-0 rounded-sm" style={{ background: s.color }} />
                 <span className="flex flex-1 flex-col">
                   <span className="whitespace-nowrap">{s.name}</span>
                   <span className="text-xs text-muted">{selCounts[s.key] ?? 0} รายการ</span>
@@ -262,11 +258,11 @@ function PackageSummary({ range, pkgs, label }: { range: MonthlyRevenue[]; pkgs:
     <Card aria-labelledby="sum-title">
       <div className="flex flex-col gap-0.5 border-b border-line px-5.5 py-4">
         <h2 id="sum-title" className="text-lg font-semibold">สรุปรายได้ตามแพ็กเกจ</h2>
-        <span className="text-[13px] text-muted">{label}</span>
+        <span className="text-sm text-muted">{label}</span>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-215 table-fixed text-sm">
-          <thead className="bg-page text-left text-[13px] font-semibold text-muted-strong">
+        <table className="ds-table w-full min-w-215 table-fixed text-sm">
+          <thead className="bg-page text-left text-xs font-semibold text-muted-strong">
             <tr className="border-b border-line">
               <th scope="col" className="px-5.5 py-3">แพ็กเกจ</th>
               <th scope="col" className="px-3 py-3">ราคาแพ็กเกจ</th>
@@ -294,7 +290,7 @@ function PackageSummary({ range, pkgs, label }: { range: MonthlyRevenue[]; pkgs:
                 <td className="px-5.5 py-3">
                   <span className="flex items-center gap-2">
                     <span aria-hidden="true" className="h-2 max-w-35 flex-1 overflow-hidden rounded-full bg-line-soft">
-                      <span className="block h-full rounded-full" style={{ width: `${r.pct}%`, background: PACKAGE_COLORS[r.pkg.color]?.bar ?? "#9CA3AF" }} />
+                      <span className="block h-full rounded-full" style={{ width: `${r.pct}%`, background: PACKAGE_COLORS[r.pkg.color]?.bar ?? "var(--neutral-400)" }} />
                     </span>
                     {r.pct}%
                   </span>
@@ -315,7 +311,7 @@ function PackageSummary({ range, pkgs, label }: { range: MonthlyRevenue[]; pkgs:
           </tfoot>
         </table>
       </div>
-      <p className="border-t border-line px-5.5 py-3 text-[13px] text-muted">
+      <p className="border-t border-line px-5.5 py-3 text-sm text-muted">
         ลูกค้าที่ทดลองใช้งาน นับ ณ วันสุดท้ายของช่วง
       </p>
     </Card>
@@ -326,8 +322,8 @@ const PREVIEW = 5;
 
 function PaymentRows({ rows, pkgs }: { rows: Payment[]; pkgs: PackageDef[] }) {
   return (
-    <table className="w-full min-w-225 text-sm">
-      <thead className="bg-page text-left text-[13px] font-semibold text-muted-strong">
+    <table className="ds-table w-full min-w-225 text-sm">
+      <thead className="bg-page text-left text-xs font-semibold text-muted-strong">
         <tr className="border-b border-line">
           <th scope="col" className="px-5.5 py-3">วันที่</th>
           <th scope="col" className="px-3 py-3">Account</th>
@@ -377,7 +373,7 @@ function PaymentsTable({ payments, pkgs, period }: { payments: Payment[]; pkgs: 
     <Card aria-labelledby="tx-title">
       <div className="flex flex-col gap-0.5 border-b border-line px-5.5 py-4">
         <h2 id="tx-title" className="text-lg font-semibold">รายการชำระเงิน</h2>
-        <span className="text-[13px] text-muted">{periodLabel(period)}</span>
+        <span className="text-sm text-muted">{periodLabel(period)}</span>
       </div>
       <div className="overflow-x-auto">
         <PaymentRows rows={rows.slice(0, PREVIEW)} pkgs={pkgs} />
@@ -385,7 +381,7 @@ function PaymentsTable({ payments, pkgs, period }: { payments: Payment[]; pkgs: 
       </div>
       {rows.length > PREVIEW && (
         <div className="flex items-center justify-between gap-3 border-t border-line px-5.5 py-3">
-          <span className="text-[13px] text-muted">แสดง {PREVIEW} จาก {rows.length} รายการ</span>
+          <span className="text-sm text-muted">แสดง {PREVIEW} จาก {rows.length} รายการ</span>
           <Button variant="link" onClick={() => setAll(true)}>ดูรายการทั้งหมด ({rows.length})</Button>
         </div>
       )}

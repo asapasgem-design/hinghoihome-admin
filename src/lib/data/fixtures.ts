@@ -76,7 +76,7 @@ export const PACKAGES: PackageDef[] = [
   },
   {
     key: "enterprise",
-    name: "Enterprise",
+    name: "แพ็กเกจเฉพาะลูกค้า",
     order: 3,
     color: "sky",
     description: "สำหรับเครือข่ายหลายอาคาร · เชื่อมต่อระบบผ่าน API · กำหนดสิทธิ์ผู้ใช้ตามสัญญา",
@@ -104,7 +104,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010042",
     name: "บ้านสุขใจ",
-    ownerName: "ตรีตรีตรี",
+    ownerName: "สมหญิง ใจดี",
     phoneMasked: "08x-xxx-4421",
     email: "owner@baansukjai.example",
     buildings: ["ตึก A", "ตึก B"],
@@ -119,7 +119,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010118",
     name: "ทาโกะ เรสซิเดนท์",
-    ownerName: "คุณทาโกะ",
+    ownerName: "ธีรเดช วงศ์สุวรรณ",
     phoneMasked: "09x-xxx-1180",
     buildings: ["อาคาร 1", "อาคาร 2", "อาคาร 3"],
     package: "premium",
@@ -140,7 +140,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010203",
     name: "คณจอย หาดใหญ่",
-    ownerName: "คุณจอย",
+    ownerName: "จอย สุขสมบูรณ์",
     phoneMasked: "08x-xxx-2031",
     buildings: ["หาดใหญ่"],
     package: "pro",
@@ -154,7 +154,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010256",
     name: "Meesook",
-    ownerName: "คุณมีสุข",
+    ownerName: "มีสุข ยินดี",
     phoneMasked: "06x-xxx-2560",
     buildings: ["Meesook"],
     package: "basic",
@@ -175,7 +175,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010311",
     name: "The Proud residence",
-    ownerName: "คุณพราวด์",
+    ownerName: "ปรียา ภูมิใจ",
     phoneMasked: "08x-xxx-3110",
     buildings: ["Proud 1", "Proud 2"],
     package: "premium",
@@ -189,7 +189,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010377",
     name: "PAT Apartment",
-    ownerName: "คุณแพท",
+    ownerName: "พัชรี อุดมสุข",
     phoneMasked: "09x-xxx-3771",
     buildings: ["PAT"],
     package: "pro",
@@ -202,7 +202,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010402",
     name: "AMARIN",
-    ownerName: "คุณอมริน",
+    ownerName: "อมรินทร์ แสงทอง",
     phoneMasked: "08x-xxx-4020",
     buildings: ["AMARIN"],
     package: "basic",
@@ -215,7 +215,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010455",
     name: "บ้านสวนเรสซิเดนซ์",
-    ownerName: "คุณสวน",
+    ownerName: "ธนกร สวนทอง",
     phoneMasked: "02x-xxx-4550",
     buildings: ["สวน 1", "สวน 2", "สวน 3", "สวน 4", "สวน 5", "สวน 6"],
     package: "enterprise",
@@ -231,7 +231,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010489",
     name: "หอพักพราวฟ้า",
-    ownerName: "คุณพราว",
+    ownerName: "พราวพิมพ์ ฟ้าใส",
     phoneMasked: "08x-xxx-4890",
     buildings: ["พราวฟ้า"],
     package: "pro",
@@ -244,7 +244,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010501",
     name: "บางแสน เพลส",
-    ownerName: "คุณแสน",
+    ownerName: "แสนดี มีทรัพย์",
     phoneMasked: "09x-xxx-5010",
     buildings: ["บางแสน 1", "บางแสน 2"],
     package: "premium",
@@ -257,7 +257,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010512",
     name: "ศรีนครินทร์ แมนชั่น",
-    ownerName: "คุณศรี",
+    ownerName: "ศรีสุดา นครชัย",
     phoneMasked: "08x-xxx-5120",
     buildings: ["ศรีนครินทร์"],
     package: "basic",
@@ -270,7 +270,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010527",
     name: "เดอะ ริเวอร์ไซด์",
-    ownerName: "คุณริว",
+    ownerName: "วริศรา สายธาร",
     phoneMasked: "06x-xxx-5270",
     buildings: ["Riverside"],
     package: "pro",
@@ -284,7 +284,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010533",
     name: "ลุมพินี ดอร์ม",
-    ownerName: "คุณลุม",
+    ownerName: "ลัดดา พินิจนัย",
     phoneMasked: "08x-xxx-5330",
     buildings: ["ลุมพินี"],
     package: "pro",
@@ -297,7 +297,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010540",
     name: "ภูเก็ต ซีวิว",
-    ownerName: "คุณภู",
+    ownerName: "ภูมิพัฒน์ ทะเลงาม",
     phoneMasked: "09x-xxx-5400",
     buildings: ["Seaview A", "Seaview B"],
     package: "premium",
@@ -310,7 +310,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010556",
     name: "บ้านเพื่อนนักศึกษา",
-    ownerName: "คุณเพื่อน",
+    ownerName: "เพียงใจ รักเรียน",
     phoneMasked: "08x-xxx-5560",
     buildings: ["บ้านเพื่อน"],
     package: "basic",
@@ -323,7 +323,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010561",
     name: "นิมมาน เฮาส์",
-    ownerName: "คุณนิม",
+    ownerName: "นิรมล มานะ",
     phoneMasked: "09x-xxx-5610",
     buildings: ["นิมมาน"],
     package: "pro",
@@ -337,7 +337,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010578",
     name: "สุขุมวิท 101 เรสซิเดนซ์",
-    ownerName: "คุณสุข",
+    ownerName: "สุขสันต์ วงศ์ไพศาล",
     phoneMasked: "02x-xxx-5780",
     buildings: ["อาคาร A", "อาคาร B", "อาคาร C"],
     package: "premium",
@@ -350,7 +350,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010584",
     name: "ขอนแก่น ลิฟวิ่ง",
-    ownerName: "คุณแก่น",
+    ownerName: "แก่นนคร ขอนทอง",
     phoneMasked: "08x-xxx-5840",
     buildings: ["ขอนแก่น"],
     package: "pro",
@@ -383,8 +383,8 @@ export const PAYMENTS: Payment[] = [
 
 /** ชื่อ Account ที่อยู่ในรายการชำระแต่ไม่อยู่ในรายชื่อลูกค้าตัวอย่าง */
 export const EXTRA_ACCOUNT_NAMES: Record<string, string> = {
-  H010501: "บางแสน เพลส",
-  H010489: "หอพักพราวฟ้า",
+  H010501: "แสนดี มีทรัพย์",
+  H010489: "พราวพิมพ์ ฟ้าใส",
 };
 
 /** ราคาที่ลูกค้าจ่ายจริงในแต่ละช่วง (ใช้สร้างข้อมูลตัวอย่างเท่านั้น — หน้าจอไม่ได้คูณราคาปัจจุบัน) */

@@ -115,7 +115,7 @@ export const PACKAGES: PackageTier[] = [
 ];
 
 export const CUSTOMERS: Customer[] = [
-  { id: 'H010585', orgName: 'หอทดสอบสร้างใหม่', ownerName: 'ทีมขาย Hinghoihome', email: 'sales-test@example.com', phone: '02-000-0001', packageId: 'pro', status: 'active', buildingCount: 1, userCount: 1, joinedAt: '2026-11-12', renewsAt: '2027-11-11', adminNote: 'ทดสอบจากฝ่ายขาย', customEntitlementKeys: ['home', 'reportExcel', 'roomSettings', 'tenantRecords', 'billmate', 'myPower', 'exportInvoice'] },
+  { id: 'H010585', orgName: 'หอทดสอบสร้างใหม่', ownerName: 'ภาณุวัฒน์ ศรีสวัสดิ์', email: 'panuwat.s@example.com', phone: '02-000-0001', packageId: 'pro', status: 'active', buildingCount: 1, userCount: 1, joinedAt: '2026-11-12', renewsAt: '2027-11-11', adminNote: 'ทดสอบจากฝ่ายขาย', customEntitlementKeys: ['home', 'reportExcel', 'roomSettings', 'tenantRecords', 'billmate', 'myPower', 'exportInvoice'] },
   { id: 'H010042', orgName: 'บ้านสุขใจ', ownerName: 'สมหญิง ใจดี', email: 'somying@example.com', phone: '081-234-0042', packageId: 'pro', status: 'active', buildingCount: 3, userCount: 4, joinedAt: '2026-09-28', renewsAt: '2027-09-27' },
   { id: 'H010118', orgName: 'ทาโกะ เรสซิเดนท์', ownerName: 'ธีรเดช วงศ์สุวรรณ', email: 'tako@example.com', phone: '081-234-0118', packageId: 'premium', status: 'active', buildingCount: 4, userCount: 6, joinedAt: '2026-03-04', renewsAt: '2027-03-03', effectiveMaxUsers: 6, adminNote: '+1 ผู้ใช้ ถึง 31 ธ.ค. 2569' },
   { id: 'H010203', orgName: 'คณจอย หาดใหญ่', ownerName: 'จอย สุขสมบูรณ์', email: 'joy.hy@example.com', phone: '081-234-0203', packageId: 'pro', status: 'trial', buildingCount: 2, userCount: 3, joinedAt: '2026-09-12', trialEndsAt: '2026-12-12' },
@@ -126,6 +126,12 @@ export const CUSTOMERS: Customer[] = [
   { id: 'H010533', orgName: 'ลุมพินี ดอร์ม', ownerName: 'ลัดดา พินิจนัย', email: 'lumpini@example.com', phone: '081-234-0533', packageId: 'pro', status: 'expired', buildingCount: 2, userCount: 3, joinedAt: '2025-10-16', renewsAt: '2026-10-15' },
   { id: 'H010561', orgName: 'นิมมาน เฮาส์', ownerName: 'นิรมล มานะ', email: 'nimman@example.com', phone: '081-234-0561', packageId: 'pro', status: 'grace', buildingCount: 2, userCount: 4, joinedAt: '2025-11-10', renewsAt: '2026-11-10', graceDaysLeft: 5 },
   { id: 'H010577', orgName: 'เพชรเกษม เพลส', ownerName: 'เพชร เกษมสุข', email: 'petchkasem@example.com', phone: '081-234-0577', packageId: 'pro', status: 'suspended', buildingCount: 2, userCount: 3, joinedAt: '2025-12-20', renewsAt: '2026-12-19', statusBeforeSuspension: 'active', adminNote: 'ระงับ: ตรวจพบการใช้งานผิดเงื่อนไข' },
+  // ลูกค้าตัวอย่างที่ใกล้หมดอายุภายใน 7 วัน (วันนี้ 12 พ.ย. 2569) — ตรงกับการ์ด "แพ็กเกจใกล้หมดอายุ" หน้าภาพรวม
+  { id: 'H010612', orgName: 'ไอยรา แมนชั่น', ownerName: 'ไอลดา รุ่งเรือง', email: 'ailada@example.com', phone: '092-418-6650', packageId: 'pro', status: 'trial', buildingCount: 1, userCount: 2, joinedAt: '2026-08-15', trialEndsAt: '2026-11-15' },
+  { id: 'H010618', orgName: 'เฮือนคำ อพาร์ทเมนต์', ownerName: 'เฮม คำแก้ว', email: 'heuankham@example.com', phone: '083-902-1178', packageId: 'pro', status: 'active', buildingCount: 2, userCount: 3, joinedAt: '2025-11-17', renewsAt: '2026-11-16' },
+  { id: 'H010624', orgName: 'เอื้ออารี เพลส', ownerName: 'เอกชัย อารีย์', email: 'uaree@example.com', phone: '081-234-1102', packageId: 'pro', status: 'trial', buildingCount: 1, userCount: 1, joinedAt: '2026-08-17', trialEndsAt: '2026-11-17' },
+  { id: 'H010631', orgName: 'บุญมี ดอร์ม', ownerName: 'บุษบา บุญมี', email: 'boonmee@example.com', phone: '089-555-2210', packageId: 'pro', status: 'trial', buildingCount: 1, userCount: 2, joinedAt: '2026-08-18', trialEndsAt: '2026-11-18' },
+  { id: 'H010647', orgName: 'จิตรา เรสซิเดนซ์', ownerName: 'จิราพร จิตรา', email: 'jittra@example.com', phone: '086-771-3304', packageId: 'premium', status: 'active', buildingCount: 3, userCount: 5, joinedAt: '2025-11-20', renewsAt: '2026-11-19' },
   { id: 'H010599', orgName: 'รามอินทรา คอนโด', ownerName: 'รามิล อินทรเดช', email: 'ramindra@example.com', phone: '081-234-0599', packageId: 'premium', status: 'pastDue', buildingCount: 3, userCount: 4, joinedAt: '2025-11-02', renewsAt: '2026-11-01' },
 ];
 

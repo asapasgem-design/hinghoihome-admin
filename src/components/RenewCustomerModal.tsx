@@ -28,7 +28,7 @@ const SHORTCUTS: Array<{ value: number; unit: RenewalDurationUnit; label: string
   { value: 1, unit: 'year', label: '1 ปี' },
 ];
 
-const chipStyle = (on: boolean) => sx(`font: inherit; font-size: 13px; font-weight: 600; min-height: 36px; padding: 0 14px; border-radius: 999px; cursor: pointer; ${on ? 'background: #1E2235; color: #FFFFFF; border: 1px solid #1E2235;' : 'background: #FFFFFF; color: #374151; border: 1px solid #D1D5DB;'}`);
+const chipStyle = (on: boolean) => sx(`font: inherit; font-size: 13px; font-weight: 600; min-height: 36px; padding: 0 14px; border-radius: 999px; cursor: pointer; ${on ? 'background: var(--hhh-navy); color: #FFFFFF; border: 1px solid var(--hhh-navy);' : 'background: #FFFFFF; color: var(--neutral-700); border: 1px solid var(--neutral-300);'}`);
 
 export function RenewCustomerModal({ customer, packages, todayIso, onConfirm, onClose }: RenewCustomerModalProps) {
   const currentPackage = packages.find((p) => p.id === customer.packageId);
@@ -71,8 +71,8 @@ export function RenewCustomerModal({ customer, packages, todayIso, onConfirm, on
       <div role="dialog" aria-modal="true" aria-labelledby="rn-title" style={sx(dialogBox)}>
         <CloseButton onClick={onClose} />
         <div>
-          <h2 id="rn-title" style={sx('margin: 0; font-size: 20px; font-weight: 600')}>ต่ออายุ</h2>
-          <p style={sx('margin: 4px 0 0; font-size: 13.5px; color: #6B7280')}>{customer.orgName} · {customer.id}</p>
+          <h2 id="rn-title" style={sx('margin: 0; font-size: 20px; font-weight: 600; line-height: 1.5; color: var(--neutral-900)')}>ต่ออายุ</h2>
+          <p style={sx('margin: 4px 0 0; font-size: 14px; color: var(--neutral-500)')}>{customer.ownerName} · {customer.id}</p>
         </div>
 
         <div style={sx(infoBox)}>
@@ -91,13 +91,13 @@ export function RenewCustomerModal({ customer, packages, todayIso, onConfirm, on
         </div>
 
         <div>
-          <span style={sx('display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500; color: #374151')}>ระยะเวลาที่ต่ออายุ <span style={{ color: '#DC2626' }}>*</span></span>
+          <span style={sx('display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500; color: var(--neutral-700)')}>ระยะเวลาที่ต่ออายุ <span style={{ color: 'var(--red-600)' }}>*</span></span>
           <div style={sx('display: grid; grid-template-columns: minmax(0,1fr) 130px; gap: 8px')}>
             <input
               type="number" min={1} step={1} inputMode="numeric" value={durationValue}
               onChange={(e) => setDurationValue(e.target.value)} onBlur={() => setDurationTouched(true)}
               aria-label="จำนวนระยะเวลาที่ต่ออายุ" placeholder="ระบุจำนวน"
-              style={{ ...sx(fieldBase), borderColor: durationError ? '#FCA5A5' : '#D1D5DB' }}
+              style={{ ...sx(fieldBase), borderColor: durationError ? 'var(--red-500)' : 'var(--neutral-300)', background: durationError ? 'var(--red-50)' : '#FFFFFF' }}
             />
             <select value={durationUnit} onChange={(e) => setDurationUnit(e.target.value as RenewalDurationUnit)} aria-label="หน่วยระยะเวลาที่ต่ออายุ" style={sx(fieldBase)}>
               <option value="day">วัน</option>
@@ -106,23 +106,23 @@ export function RenewCustomerModal({ customer, packages, todayIso, onConfirm, on
             </select>
           </div>
         </div>
-        {durationError && <span style={sx('margin-top: -12px; font-size: 12px; color: #DC2626')}>{durationError}</span>}
+        {durationError && <span style={sx('margin-top: -12px; font-size: 12px; color: var(--red-600)')}>{durationError}</span>}
 
         <div style={sx(infoBox)}>
           <KeyValueRow label="มีผล">ทันทีหลังยืนยัน</KeyValueRow>
           <KeyValueRow label="วันหมดอายุใหม่">{durationValidationError ? '-' : fmtDate(renewalUntilIso)}</KeyValueRow>
         </div>
 
-        <div style={sx('display: flex; gap: 10px; border-radius: 10px; border: 1px solid #FDE68A; background: #FFFBEB; padding: 11px 13px')}>
-          <span aria-hidden="true" style={{ color: '#B45309' }}>⚠</span>
-          <span style={sx('font-size: 12.5px; line-height: 1.5; color: #92400E')}>การต่ออายุจะเลื่อนการลดเป็นเบสิคอัตโนมัติออกไปตามระยะเวลาที่เลือก</span>
+        <div style={sx('display: flex; gap: 10px; border-radius: var(--card-radius); border: 1px solid var(--yellow-200); background: var(--yellow-50); padding: 12px 16px')}>
+          <span aria-hidden="true" style={{ color: 'var(--yellow-700)' }}>⚠</span>
+          <span style={sx('font-size: 12px; line-height: 1.5; color: var(--yellow-800)')}>การต่ออายุจะเลื่อนการลดเป็นเบสิคอัตโนมัติออกไปตามระยะเวลาที่เลือก</span>
         </div>
 
         <label style={sx(labelStyle)}>
-          เหตุผล <span style={{ color: '#DC2626' }}>*</span>
+          เหตุผล <span style={{ color: 'var(--red-600)' }}>*</span>
           <textarea value={reason} onChange={(e) => setReason(e.target.value)} onBlur={() => setReasonTouched(true)} placeholder="เช่น ลูกค้าโทรแจ้งว่ากำลังรอโอนเงิน อ้างอิงเคส #2481" style={sx(textareaBase)} />
         </label>
-        <span style={sx(`margin-top: -10px; font-size: 12.5px; ${reasonError ? 'color: #B91C1C; font-weight: 500;' : 'color: #9CA3AF;'}`)}>
+        <span style={sx(`margin-top: -10px; font-size: 12px; ${reasonError ? 'color: var(--red-700); font-weight: 500;' : 'color: var(--neutral-400);'}`)}>
           {reasonError ?? 'บันทึกใน Audit log พร้อมชื่อผู้ดำเนินการ'}
         </span>
 

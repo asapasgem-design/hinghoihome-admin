@@ -128,8 +128,8 @@ export function DateField({
         aria-expanded={open}
         aria-controls={`${id}-cal`}
         onClick={() => (open ? setOpen(false) : openCalendar())}
-        className={`flex h-11 w-full items-center gap-2.5 rounded-control border bg-surface px-3.5 text-left text-[15px] ${
-          open ? "border-navy-900" : "border-line-input"
+        className={`flex h-11 w-full items-center gap-2.5 rounded-xl border bg-surface px-4 text-left text-sm ${
+          open ? "border-brand-focus" : "border-line-input"
         }`}
       >
         <Icon name="calendar" size={18} className="shrink-0 text-muted-strong" />
@@ -149,18 +149,18 @@ export function DateField({
               onClick={() => shiftMonth(-1)}
               disabled={!canGoPrev}
               aria-label="เดือนก่อนหน้า"
-              className="flex size-11 items-center justify-center rounded-[10px] text-navy-900 hover:bg-page disabled:text-line-input disabled:hover:bg-transparent"
+              className="flex size-11 items-center justify-center rounded-lg text-navy-900 hover:bg-page disabled:text-line-input disabled:hover:bg-transparent"
             >
               <Icon name="arrowLeft" size={22} strokeWidth={2.2} />
             </button>
-            <span aria-live="polite" className="text-[15px] font-semibold">
+            <span aria-live="polite" className="text-base font-semibold">
               {monthFmt.format(view)}
             </span>
             <button
               type="button"
               onClick={() => shiftMonth(1)}
               aria-label="เดือนถัดไป"
-              className="flex size-11 items-center justify-center rounded-[10px] text-navy-900 hover:bg-page"
+              className="flex size-11 items-center justify-center rounded-lg text-navy-900 hover:bg-page"
             >
               <Icon name="arrowRight" size={22} strokeWidth={2.2} />
             </button>
@@ -170,7 +170,7 @@ export function DateField({
             <thead>
               <tr>
                 {WEEKDAYS.map((w) => (
-                  <th key={w.short} scope="col" abbr={w.long} className="pb-1 text-[13px] font-semibold text-muted">
+                  <th key={w.short} scope="col" abbr={w.long} className="pb-1 text-xs font-semibold text-muted">
                     {w.short}
                   </th>
                 ))}
@@ -195,7 +195,7 @@ export function DateField({
                           aria-label={formatThaiDate(d.toISOString())}
                           onClick={() => pick(d)}
                           onFocus={() => !sameDay(d, focusDay) && setFocusDay(d)}
-                          className={`mx-auto flex size-11 items-center justify-center rounded-[10px] text-[15px] tabular-nums ${
+                          className={`mx-auto flex size-11 items-center justify-center rounded-lg text-sm tabular-nums ${
                             isSel
                               ? "bg-brand-yellow font-bold text-on-yellow"
                               : disabled
@@ -227,7 +227,7 @@ export function DateField({
                 onChange(p.value);
                 setOpen(false);
               }}
-              className={`h-11 rounded-[10px] px-3.5 text-sm whitespace-nowrap md:h-9 ${
+              className={`h-11 rounded-lg px-3.5 text-sm whitespace-nowrap md:h-9 ${
                 on ? "bg-brand-yellow font-semibold text-on-yellow" : "bg-line-soft font-medium text-ink hover:bg-line"
               }`}
             >

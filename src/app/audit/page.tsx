@@ -10,25 +10,25 @@ import { AUDIT_ROWS, AUDIT_TODAY, ACTORS, TYPE_TEXT, filterRows, splitRow, type 
 const CHEVRON = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234B5563' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E\")";
 const CALENDAR = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234B5563' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E\")";
 
-const labelStyle = sx('display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 13px; font-weight: 500; color: #374151');
-const fieldBase = 'font: inherit; font-weight: 400; height: 44px; box-sizing: border-box; width: 100%; border-radius: 8px; ';
+const labelStyle = sx('display: flex; flex-direction: column; gap: 8px; min-width: 0; font-size: 14px; font-weight: 500; line-height: 1.5; color: var(--neutral-900)');
+const fieldBase = 'font: inherit; font-size: 14px; font-weight: 400; color: var(--neutral-800); height: 44px; box-sizing: border-box; width: 100%; border-radius: var(--radius-button); ';
 const selectStyle: CSSProperties = {
-  ...sx(fieldBase + 'padding: 0 40px 0 12px; border: 1px solid #D1D5DB; background-color: #FFFFFF; background-repeat: no-repeat; background-position: right 12px center; -webkit-appearance: none; appearance: none; cursor: pointer'),
+  ...sx(fieldBase + 'padding: 0 40px 0 16px; border: 1px solid var(--neutral-300); background-color: #FFFFFF; background-repeat: no-repeat; background-position: right 12px center; -webkit-appearance: none; appearance: none; cursor: pointer'),
   backgroundImage: CHEVRON,
 };
-const navBtn = sx('width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #374151');
+const navBtn = sx('width: 36px; height: 36px; border: 0; border-radius: var(--radius-control); background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--neutral-700)');
 const WD = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
 const today = AUDIT_TODAY;
 type Mode = 'day' | 'month' | 'year';
 
 const gridStyle = (edge: boolean, mid: boolean, now: boolean, h = 44) =>
-  sx(`font: inherit; font-size: 13px; height: ${h}px; border: 0; border-radius: ${mid && !edge ? '0' : '8px'}; cursor: pointer; ` +
-    (edge ? 'background: #1E2235; color: #FFFFFF; font-weight: 600;' : mid ? 'background: #FEF3C7; color: #1F2937;' : 'background: transparent; color: #1F2937;') +
-    (now && !edge ? ' box-shadow: inset 0 0 0 1px #F6C945; font-weight: 600;' : ''));
+  sx(`font: inherit; font-size: 13px; height: ${h}px; border: 0; border-radius: ${mid && !edge ? '0' : 'var(--radius-control)'}; cursor: pointer; ` +
+    (edge ? 'background: var(--hhh-navy); color: #FFFFFF; font-weight: 600;' : mid ? 'background: var(--yellow-100); color: var(--neutral-800);' : 'background: transparent; color: var(--neutral-800);') +
+    (now && !edge ? ' box-shadow: inset 0 0 0 1px var(--hhh-yellow); font-weight: 600;' : ''));
 
 function downloadCsv(rows: AuditRow[]) {
   const cell = (v: unknown) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const head = ['วันที่ / เวลา', 'ผู้กระทำ', 'การกระทำ', 'Account ID', 'ลูกค้า', 'ก่อน → หลัง', 'เหตุผล'];
+  const head = ['วันที่ / เวลา', 'ผู้กระทำ', 'การกระทำ', 'Account ID', 'Account', 'ก่อน → หลัง', 'เหตุผล'];
   const lines = [head]
     .concat(rows.map((r) => [r.t + ' น.', r.by, r.act, r.acc || '-', r.target, r.diff, r.why]))
     .map((a) => a.map(cell).join(','));
@@ -124,8 +124,8 @@ export default function AuditPage() {
     ['30 วันล่าสุด', shift(today, -29), today],
     ['เดือนนี้', [today[0], today[1], 1], today],
   ];
-  const presetStyle = (a: YMD, b: YMD) => sx('font: inherit; font-size: 13px; text-align: left; min-height: 36px; padding: 0 10px; border: 0; border-radius: 8px; cursor: pointer; ' +
-    (ds && key(ds) === key(a) && de && key(de) === key(b) ? 'background: #FEF3C7; color: #1F2937; font-weight: 600;' : 'background: transparent; color: #374151;'));
+  const presetStyle = (a: YMD, b: YMD) => sx('font: inherit; font-size: 14px; text-align: left; min-height: 36px; padding: 0 10px; border: 0; border-radius: var(--radius-control); cursor: pointer; ' +
+    (ds && key(ds) === key(a) && de && key(de) === key(b) ? 'background: var(--yellow-100); color: var(--neutral-800); font-weight: 600;' : 'background: transparent; color: var(--neutral-700);'));
   const can = !!ds;
   const hintText = mode === 'month'
     ? (mAnchor ? 'เลือก ' + rangeOf(ds, de) + ' · กดเดือนสุดท้ายเพื่อเลือกเป็นช่วง หรือกด “ตกลง”'
@@ -153,25 +153,25 @@ export default function AuditPage() {
     <AdminLayout active="audit">
       <div style={sx('display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap')}>
         <div>
-          <h1 style={sx('margin: 0; font-size: 24px; font-weight: 600')}>ประวัติการแก้ไข</h1>
-          <p style={sx('margin: 4px 0 0; font-size: 13px; color: #4B5563')}>ดูว่าใครแก้แพ็กเกจอะไร เมื่อไหร่ · ประวัตินี้แก้หรือลบไม่ได้</p>
-          <p className="print-only" style={sx('margin: 6px 0 0; font-size: 13px; color: #1F2937')}>รายงานช่วงวันที่: {rangeText} · การกระทำ: {TYPE_TEXT[type]} · {rows.length} รายการ</p>
+          <h1 style={sx('margin: 0; font-size: 24px; font-weight: 600; line-height: 1.25; color: var(--neutral-900)')}>ประวัติการแก้ไข</h1>
+          <p style={sx('margin: 4px 0 0; font-size: 14px; color: var(--neutral-600)')}>ดูว่าใครแก้แพ็กเกจอะไร เมื่อไหร่ · ประวัตินี้แก้หรือลบไม่ได้</p>
+          <p className="print-only" style={sx('margin: 6px 0 0; font-size: 13px; color: var(--neutral-800)')}>รายงานช่วงวันที่: {rangeText} · การกระทำ: {TYPE_TEXT[type]} · {rows.length} รายการ</p>
         </div>
         <div ref={expRef} className="no-print" style={{ position: 'relative' }}>
-          <button type="button" aria-haspopup="menu" aria-expanded={exp} onClick={() => { setExp((v) => !v); setOpen(false); }} style={sx('font: inherit; font-size: 14px; font-weight: 600; height: 44px; padding: 0 16px; border: 0; border-radius: 8px; background: #F6C945; color: #1E2235; cursor: pointer; display: inline-flex; align-items: center; gap: 8px')}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="M7 10l5 5 5-5" /><path d="M12 15V3" /></svg>
-            Export
+          <button type="button" aria-haspopup="menu" aria-expanded={exp} onClick={() => { setExp((v) => !v); setOpen(false); }} style={sx('font: inherit; font-size: 14px; font-weight: 600; min-height: 44px; padding: 0 20px; border: 1px solid var(--neutral-200); border-radius: var(--radius-button); background: #FFFFFF; color: var(--neutral-800); cursor: pointer; display: inline-flex; align-items: center; gap: 8px')}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="M7 10l5 5 5-5" /><path d="M12 15V3" /></svg>
+            Export รายงาน
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
           </button>
           {exp && (
-            <div role="menu" style={sx('position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; width: 260px; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; box-shadow: 0 12px 32px rgba(17, 24, 39, 0.16); padding: 6px; display: flex; flex-direction: column')}>
-              <Link href={`/audit/report?${reportQuery}`} role="menuitem" className="exp-item" style={sx('font: inherit; text-align: left; text-decoration: none; border-radius: 8px; padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 2px')}>
-                <b style={sx('font-size: 14px; font-weight: 600; color: #1F2937')}>พิมพ์ / บันทึกเป็น PDF</b>
-                <span style={sx('font-size: 12px; color: #6B7280')}>ดูตัวอย่างรายงานก่อนพิมพ์</span>
+            <div role="menu" style={sx('position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; width: 260px; background: #FFFFFF; border: 1px solid var(--neutral-200); border-radius: var(--card-radius); box-shadow: var(--popover-shadow); padding: 6px; display: flex; flex-direction: column')}>
+              <Link href={`/audit/report?${reportQuery}`} role="menuitem" className="exp-item" style={sx('font: inherit; text-align: left; text-decoration: none; border-radius: var(--radius-control); padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 2px')}>
+                <b style={sx('font-size: 14px; font-weight: 600; color: var(--neutral-800)')}>พิมพ์ / บันทึกเป็น PDF</b>
+                <span style={sx('font-size: 12px; color: var(--neutral-500)')}>ดูตัวอย่างรายงานก่อนพิมพ์</span>
               </Link>
-              <button type="button" role="menuitem" className="exp-item" onClick={() => { setExp(false); downloadCsv(rowsF); }} style={sx('font: inherit; text-align: left; border: 0; background: transparent; border-radius: 8px; padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 2px')}>
-                <b style={sx('font-size: 14px; font-weight: 600; color: #1F2937')}>ดาวน์โหลด Excel (.xlsx)</b>
-                <span style={sx('font-size: 12px; color: #6B7280')}>จัดหัวตารางและความกว้างคอลัมน์ให้แล้ว</span>
+              <button type="button" role="menuitem" className="exp-item" onClick={() => { setExp(false); downloadCsv(rowsF); }} style={sx('font: inherit; text-align: left; border: 0; background: transparent; border-radius: var(--radius-control); padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 2px')}>
+                <b style={sx('font-size: 14px; font-weight: 600; color: var(--neutral-800)')}>ดาวน์โหลด Excel (.xlsx)</b>
+                <span style={sx('font-size: 12px; color: var(--neutral-500)')}>จัดหัวตารางและความกว้างคอลัมน์ให้แล้ว</span>
               </button>
             </div>
           )}
@@ -179,9 +179,9 @@ export default function AuditPage() {
       </div>
 
       {/* ตัวกรอง */}
-      <div className="no-print r-filter" style={sx('background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 16px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: end')}>
+      <div className="no-print r-filter" style={sx('background: #FFFFFF; border: 1px solid var(--neutral-200); border-radius: var(--card-radius); box-shadow: var(--card-shadow); padding: 16px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: end')}>
         <label style={labelStyle}>ค้นหา
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ชื่อลูกค้า หรือ Account ID (H…)" style={sx(fieldBase + 'padding: 0 12px; border: 1px solid #D1D5DB; background: #FFFFFF')} />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ชื่อ Account หรือ Account ID (H…)" style={sx(fieldBase + 'padding: 0 16px; border: 1px solid var(--neutral-300); background: #FFFFFF')} />
         </label>
         <label style={labelStyle}>การกระทำ
           <select value={type} onChange={(e) => setType(e.target.value as AuditType)} style={selectStyle}>
@@ -200,12 +200,12 @@ export default function AuditPage() {
         <div ref={dpRef} style={{ ...labelStyle, position: 'relative' }}>
           <span id="dr-label">ช่วงวันที่</span>
           <button type="button" aria-labelledby="dr-label" aria-haspopup="dialog" aria-expanded={open} onClick={toggleDp}
-            style={{ ...sx(fieldBase + 'padding: 0 40px 0 12px; background-color: #FFFFFF; background-repeat: no-repeat; background-position: right 12px center; text-align: left; color: #1F2937; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis'), border: '1px solid ' + (open ? '#F6C945' : '#D1D5DB'), backgroundImage: CALENDAR }}>
+            style={{ ...sx(fieldBase + 'padding: 0 40px 0 16px; background-color: #FFFFFF; background-repeat: no-repeat; background-position: right 12px center; text-align: left; color: var(--neutral-800); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis'), border: '1px solid ' + (open ? 'var(--hhh-yellow-focus)' : 'var(--neutral-300)'), backgroundImage: CALENDAR }}>
             {rangeText}
           </button>
           {open && (
-            <div role="dialog" aria-label="เลือกช่วงวันที่" style={sx('position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; width: 480px; max-width: calc(100vw - 32px); background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; box-shadow: 0 12px 32px rgba(17, 24, 39, 0.16); display: grid; grid-template-columns: 140px minmax(0, 1fr); font-weight: 400')}>
-              <div style={sx('border-right: 1px solid #F3F4F6; padding: 12px; display: flex; flex-direction: column; gap: 4px')}>
+            <div role="dialog" aria-label="เลือกช่วงวันที่" style={sx('position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; width: 480px; max-width: calc(100vw - 32px); background: #FFFFFF; border: 1px solid var(--neutral-200); border-radius: var(--card-radius); box-shadow: var(--popover-shadow); display: grid; grid-template-columns: 140px minmax(0, 1fr); font-weight: 400')}>
+              <div style={sx('border-right: 1px solid var(--neutral-100); padding: 12px; display: flex; flex-direction: column; gap: 4px')}>
                 {presets.map(([label, a, b]) => (
                   <button key={label} type="button" onClick={() => { setDs(a); setDe(b); setMode('day'); setMAnchor(null); setView([b[0], b[1]]); }} style={presetStyle(a, b)}>{label}</button>
                 ))}
@@ -215,7 +215,7 @@ export default function AuditPage() {
                   <button type="button" aria-label={mode === 'day' ? 'เดือนก่อน' : mode === 'month' ? 'ปีก่อน' : '12 ปีก่อนหน้า'} onClick={prev} style={navBtn}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
                   </button>
-                  <button type="button" aria-label={mode === 'day' ? 'เลือกเดือน' : mode === 'month' ? 'เลือกปี' : 'กลับไปเลือกเดือน'} onClick={() => { setMAnchor(null); setMode(mode === 'day' ? 'month' : mode === 'month' ? 'year' : 'month'); }} style={sx('font: inherit; font-size: 15px; font-weight: 600; color: #1F2937; height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; cursor: pointer; display: inline-flex; align-items: center; gap: 4px')}>
+                  <button type="button" aria-label={mode === 'day' ? 'เลือกเดือน' : mode === 'month' ? 'เลือกปี' : 'กลับไปเลือกเดือน'} onClick={() => { setMAnchor(null); setMode(mode === 'day' ? 'month' : mode === 'month' ? 'year' : 'month'); }} style={sx('font: inherit; font-size: 16px; font-weight: 600; color: var(--neutral-900); height: 36px; padding: 0 10px; border: 0; border-radius: var(--radius-control); background: transparent; cursor: pointer; display: inline-flex; align-items: center; gap: 4px')}>
                     {viewTitle}
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
                   </button>
@@ -225,7 +225,7 @@ export default function AuditPage() {
                 </div>
                 {mode === 'day' && (
                   <div style={sx('display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center')}>
-                    {WD.map((w) => <span key={w} style={sx('font-size: 12px; color: #6B7280; padding: 4px 0')}>{w}</span>)}
+                    {WD.map((w) => <span key={w} style={sx('font-size: 12px; color: var(--neutral-500); padding: 4px 0')}>{w}</span>)}
                     {blanks.map((b) => <span key={'b' + b} style={{ height: 36 }} />)}
                     {cells.map((c) => (
                       <button key={c.dd} type="button" aria-label={c.aria} aria-pressed={c.edge} onClick={() => pickDay(c.a, c.kk)} style={c.style}>{c.dd}</button>
@@ -242,11 +242,11 @@ export default function AuditPage() {
                     {yearCells.map((y) => <button key={y.y} type="button" aria-label={'ทั้งปี ' + (y.y + 543)} aria-pressed={y.on} onClick={y.pick} style={y.style}>{y.y + 543}</button>)}
                   </div>
                 )}
-                <p style={sx('margin: 0; font-size: 12px; color: #4B5563')}>{hintText}</p>
+                <p style={sx('margin: 0; font-size: 12px; color: var(--neutral-600)')}>{hintText}</p>
                 <div style={sx('display: flex; justify-content: flex-end; gap: 8px')}>
-                  <button type="button" onClick={() => { setStart(null); setEnd(null); setDs(null); setDe(null); setOpen(false); }} style={sx('font: inherit; font-size: 13px; min-height: 36px; padding: 0 14px; border: 1px solid #D1D5DB; border-radius: 8px; background: #FFFFFF; cursor: pointer')}>ล้าง</button>
+                  <button type="button" onClick={() => { setStart(null); setEnd(null); setDs(null); setDe(null); setOpen(false); }} style={sx('font: inherit; font-size: 14px; font-weight: 600; min-height: 37px; padding: 0 12px; border: 1px solid var(--neutral-200); border-radius: var(--radius-button); background: #FFFFFF; color: var(--neutral-800); cursor: pointer')}>ล้าง</button>
                   <button type="button" disabled={!can} onClick={() => { if (ds) { setStart(ds); setEnd(de ?? ds); setOpen(false); } }}
-                    style={sx('font: inherit; font-size: 13px; font-weight: 600; min-height: 36px; padding: 0 18px; border: 0; border-radius: 8px; ' + (can ? 'background: #F6C945; color: #1E2235; cursor: pointer;' : 'background: #E5E7EB; color: #6B7280; cursor: not-allowed;'))}>ตกลง</button>
+                    style={sx('font: inherit; font-size: 14px; font-weight: 600; min-height: 37px; padding: 0 16px; border: 0; border-radius: var(--radius-button); ' + (can ? 'background: var(--hhh-yellow); color: var(--neutral-800); cursor: pointer;' : 'background: var(--neutral-200); color: var(--neutral-500); cursor: not-allowed;'))}>ตกลง</button>
                 </div>
               </div>
             </div>
@@ -256,36 +256,36 @@ export default function AuditPage() {
 
       {/* ตาราง */}
       {rows.length > 0 && (
-        <div style={sx('background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; overflow-x: auto')}>
-          <table style={sx('width: 100%; min-width: 1060px; table-layout: fixed; border-collapse: collapse; font-size: 14px; line-height: 1.5')}>
+        <div style={sx('background: #FFFFFF; border: 1px solid var(--neutral-200); border-radius: var(--card-radius); box-shadow: var(--card-shadow); overflow-x: auto')}>
+          <table className="ds-table" style={sx('width: 100%; min-width: 1060px; table-layout: fixed; border-collapse: collapse; font-size: 14px; line-height: 1.5')}>
             <thead>
-              <tr style={sx('text-align: left; color: #4B5563; background: #F9FAFB; font-size: 13px')}>
+              <tr style={sx('text-align: left; color: var(--neutral-600); background: var(--neutral-50); font-size: 13px')}>
                 <th scope="col" style={sx('padding: 12px 12px 12px 16px; font-weight: 500; width: 13.3%')}>วันที่ / เวลา</th>
                 <th scope="col" style={sx('padding: 12px; font-weight: 500; width: 11.2%')}>ผู้กระทำ</th>
                 <th scope="col" style={sx('padding: 12px; font-weight: 500; width: 12%')}>การกระทำ</th>
                 <th scope="col" style={sx('padding: 12px; font-weight: 500; white-space: nowrap; width: 10.6%')}>Account ID</th>
-                <th scope="col" style={sx('padding: 12px; font-weight: 500; width: 9.2%')}>ลูกค้า</th>
+                <th scope="col" style={sx('padding: 12px; font-weight: 500; width: 9.2%')}>Account</th>
                 <th scope="col" style={sx('padding: 12px; font-weight: 500; width: 23.7%')}>ก่อน → หลัง</th>
                 <th scope="col" style={sx('padding: 12px 16px 12px 12px; font-weight: 500; width: 19.9%')}>เหตุผล</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.t + r.act} style={sx('border-top: 1px solid #F3F4F6; vertical-align: top')}>
-                  <td style={sx('padding: 14px 12px 14px 16px; white-space: nowrap')}>{r.date}<br /><span style={sx('font-size: 12px; color: #4B5563')}>{r.time} น.</span></td>
+                <tr key={r.t + r.act} style={sx('border-top: 1px solid var(--neutral-100); vertical-align: top')}>
+                  <td style={sx('padding: 14px 12px 14px 16px; white-space: nowrap')}>{r.date}<br /><span style={sx('font-size: 12px; color: var(--neutral-600)')}>{r.time} น.</span></td>
                   <td style={sx('padding: 14px 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis')}>{r.by}</td>
                   <td style={sx('padding: 14px 12px; font-weight: 500')}>{r.act}</td>
-                  <td style={sx('padding: 14px 12px; white-space: nowrap; font-variant-numeric: tabular-nums; color: #374151')}>{r.accText}</td>
+                  <td style={sx('padding: 14px 12px; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--neutral-700)')}>{r.accText}</td>
                   <td style={sx('padding: 14px 12px')}>{r.target}</td>
                   <td style={sx('padding: 14px 12px; overflow-wrap: anywhere')}>
                     <span style={sx('display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: 8px; row-gap: 4px; align-items: baseline')}>
-                      <span style={sx('font-size: 11px; font-weight: 600; color: #6B7280; background: #F3F4F6; border-radius: 4px; padding: 1px 0; text-align: center')}>ก่อน</span>
-                      <span style={sx('color: #6B7280')}>{r.before}</span>
-                      <span style={sx('font-size: 11px; font-weight: 600; color: #166534; background: #DCFCE7; border-radius: 4px; padding: 1px 0; text-align: center')}>หลัง</span>
-                      <span style={sx('color: #1F2937; font-weight: 500')}>{r.after}</span>
+                      <span style={sx('font-size: 12px; font-weight: 500; color: var(--neutral-800); background: var(--neutral-100); border-radius: 4px; padding: 1px 0; text-align: center')}>ก่อน</span>
+                      <span style={sx('color: var(--neutral-500)')}>{r.before}</span>
+                      <span style={sx('font-size: 12px; font-weight: 500; color: var(--green-800); background: var(--green-100); border-radius: 4px; padding: 1px 0; text-align: center')}>หลัง</span>
+                      <span style={sx('color: var(--neutral-800); font-weight: 500')}>{r.after}</span>
                     </span>
                   </td>
-                  <td style={sx('padding: 14px 16px 14px 12px; color: #374151; overflow-wrap: anywhere')}>{r.why}</td>
+                  <td style={sx('padding: 14px 16px 14px 12px; color: var(--neutral-700); overflow-wrap: anywhere')}>{r.why}</td>
                 </tr>
               ))}
             </tbody>
@@ -293,12 +293,12 @@ export default function AuditPage() {
         </div>
       )}
       {rows.length === 0 && (
-        <div role="status" style={sx('background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 40px 20px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center')}>
+        <div role="status" style={sx('background: #FFFFFF; border: 1px solid var(--neutral-200); border-radius: var(--card-radius); box-shadow: var(--card-shadow); padding: 40px 20px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center')}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/empty-state.png" width={120} height={120} alt="" style={sx('display: block; width: 120px; height: 120px')} />
-          <h2 style={sx('margin: 0; font-size: 17px; font-weight: 600; color: #1F2937')}>ไม่มีรายการตามตัวกรองที่เลือก</h2>
-          <p style={sx('margin: 0; font-size: 14px; color: #4B5563; max-width: 420px')}>ล้างตัวกรองแล้วลองอีกครั้ง</p>
-          <button type="button" onClick={clearAll} style={sx('font: inherit; font-size: 14px; font-weight: 600; min-height: 44px; padding: 0 18px; margin-top: 4px; border: 1px solid #1E2235; border-radius: 8px; background: #FFFFFF; color: #1E2235; cursor: pointer')}>ล้างตัวกรองทั้งหมด</button>
+          <h2 style={sx('margin: 0; font-size: 18px; font-weight: 600; color: var(--neutral-900)')}>ไม่มีรายการตามตัวกรองที่เลือก</h2>
+          <p style={sx('margin: 0; font-size: 14px; color: var(--neutral-600); max-width: 420px')}>ล้างตัวกรองแล้วลองอีกครั้ง</p>
+          <button type="button" onClick={clearAll} style={sx('font: inherit; font-size: 14px; font-weight: 600; min-height: 44px; padding: 0 20px; margin-top: 4px; border: 1px solid var(--neutral-200); border-radius: var(--radius-button); background: #FFFFFF; color: var(--neutral-800); cursor: pointer')}>ล้างตัวกรองทั้งหมด</button>
         </div>
       )}
     </AdminLayout>

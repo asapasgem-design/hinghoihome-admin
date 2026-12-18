@@ -33,7 +33,7 @@ export function Tabs<K extends string>({
   };
 
   return (
-    <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line">
+    <div role="tablist" aria-label={label} className="flex gap-8 overflow-x-auto overflow-y-hidden border-b border-line">
       {tabs.map((t, i) => {
         const on = t.key === value;
         return (
@@ -50,8 +50,8 @@ export function Tabs<K extends string>({
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(t.key)}
             onKeyDown={(e) => onKeyDown(e, i)}
-            className={`-mb-px h-11.5 shrink-0 border-b-3 px-4 text-[15px] whitespace-nowrap ${
-              on ? "border-navy-900 font-semibold text-ink" : "border-transparent font-medium text-muted hover:text-ink"
+            className={`-mb-px h-11 shrink-0 border-b-2 px-0 text-sm leading-normal font-medium whitespace-nowrap ${
+              on ? "border-neutral-800 text-neutral-800" : "border-transparent text-neutral-500 hover:text-neutral-800"
             }`}
           >
             {t.label}
