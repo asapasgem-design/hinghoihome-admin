@@ -47,16 +47,22 @@ export function RevenueChart({
   series,
   selected,
   onSelect,
+  onBack,
   title,
+  dates,
   unit,
 }: {
   points: MonthPoint[];
   series: Series[];
   selected: number;
   onSelect: (i: number) => void;
+  /** มีค่าเมื่อกำลังดูรายวันของสัปดาห์ → ปุ่มกลับไปรายสัปดาห์ */
+  onBack?: () => void;
   title: string;
+  /** "1 พ.ย. 2569 – 12 พ.ย. 2569" */
+  dates: string;
   /** หน่วยของแต่ละแท่ง ใช้ในคำอธิบาย */
-  unit: "เดือน" | "วัน";
+  unit: "เดือน" | "สัปดาห์" | "วัน";
 }) {
   const [mode, setMode] = useState<Mode>("bar");
   const [hover, setHover] = useState<number | null>(null);
@@ -77,18 +83,21 @@ export function RevenueChart({
   const n = points.length;
   const xPct = (i: number) => ((i + 0.5) / n) * 100;
 
-  const tip = hover ?? null;
+  const tip = hover !== null && hover < n ? hover : null;
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex min-w-55 flex-1 flex-col gap-0.5">
           <h2 className="text-lg font-semibold">{title}</h2>
-          <span className="text-[13px] text-muted">
-            {isLine
-              ? `แต่ละเส้นคือ 1 แพ็กเกจ · กด${unit}เพื่อดูรายละเอียด`
-              : `แท่งสีเหลืองคือรายได้รวมทุกแพ็กเกจ แท่งสีเข้มคือ${unit}ที่เลือก · กดแท่งหรือ${unit === "วัน" ? "วันที่" : "ชื่อเดือน"}`}
-          </span>
+          <span className="text-sm font-medium text-muted-strong">ตั้งแต่ {dates.replace(" – ", " ถึง ")}</span>
+          {isLine && <span className="text-[13px] text-muted">กราฟเส้นแสดงรายได้ของแต่ละแพ็กเกจ</span>}
+          {unit === "สัปดาห์" && <span className="text-[13px] text-muted">กดสัปดาห์เพื่อดูรายวัน</span>}
+          {onBack && (
+            <button type="button" onClick={onBack} className="h-11 self-start text-[13px] font-semibold text-link hover:text-link-hover md:h-7">
+              ← กลับไปรายสัปดาห์
+            </button>
+          )}
         </div>
         <Segmented
           label="รูปแบบกราฟ"
@@ -170,7 +179,10 @@ export function RevenueChart({
                     type="button"
                     aria-pressed={on}
                     aria-label={`${p.full} รายได้รวม ${formatBaht(p.total)}`}
-                    onClick={() => onSelect(i)}
+                    onClick={() => {
+                      setHover(null);
+                      onSelect(i);
+                    }}
                     onMouseEnter={() => setHover(i)}
                     onMouseLeave={() => setHover(null)}
                     onFocus={() => setHover(i)}
@@ -224,7 +236,10 @@ export function RevenueChart({
                     type="button"
                     aria-pressed={on}
                     aria-label={`เลือก ${p.full}`}
-                    onClick={() => onSelect(i)}
+                    onClick={() => {
+                      setHover(null);
+                      onSelect(i);
+                    }}
                     className={`h-8 rounded-lg text-[13px] ${on ? "bg-pro-soft font-bold" : "font-medium text-muted-strong hover:bg-line-soft"}`}
                   >
                     {p.label}

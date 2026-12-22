@@ -1,6 +1,7 @@
 // ข้อมูลสมมติ ย้ายมาจากบล็อก `class Component` ใน hhh-admin-handoff/reference/*.dc.html
 // ตัวเลขเหล่านี้ไม่ใช่ข้อมูลจริงของธุรกิจ
 
+import { LINKED_PAYMENTS } from "@/data/customers";
 import type {
   Account,
   ActivityLog,
@@ -61,7 +62,7 @@ export const PACKAGES: PackageDef[] = [
   },
   {
     key: "premium",
-    name: "หิ่งห้อยพรีเมียม",
+    name: "หิ่งห้อยพรีเมี่ยม",
     order: 2,
     color: "navy",
     description: "ตรวจสอบสลิปโอนเงินได้ทันที",
@@ -376,9 +377,14 @@ export const PAYMENTS: Payment[] = [
   { id: "P-2611-012", accountId: "H010377", package: "pro", type: "renew", label: "ต่ออายุ", amount: 3600, paidAt: "2026-11-12T11:02:00+07:00", by: "customer", method: "QR PromptPay", receiptNo: "RC-2569-1112" },
   { id: "P-2611-010", accountId: "H010501", package: "premium", type: "upgrade", label: "อัปเกรดจากโปร", amount: 600, paidAt: "2026-11-10T10:00:00+07:00", by: "Admin A", method: "True Money Wallet", receiptNo: "RC-2569-1110" },
   { id: "P-2611-008", accountId: "H010455", package: "enterprise", type: "new", label: "สัญญาใหม่", discount: 3750, amount: 71250, paidAt: "2026-11-08T09:00:00+07:00", by: "Admin B", method: "บัตรเครดิต", receiptNo: "RC-2569-1108" },
+  { id: "P-2611-005", accountId: "H010585", package: "pro", type: "renew", label: "ต่ออายุ", amount: 3600, paidAt: "2026-11-05T09:00:00+07:00", by: "customer", method: "QR PromptPay", receiptNo: "TXN-8800" },
   { id: "P-2611-003", accountId: "H010118", package: "premium", type: "renew", label: "ต่ออายุ", amount: 4200, paidAt: "2026-11-03T09:00:00+07:00", by: "customer", method: "QR PromptPay", receiptNo: "RC-2569-1103" },
-  { id: "P-2609-028", accountId: "H010042", package: "pro", type: "new", label: "ซื้อหลังทดลองใช้", amount: 3600, paidAt: "2026-09-28T10:12:00+07:00", by: "customer", method: "QR PromptPay", receiptNo: "RC-2569-0912" },
+  { id: "P-2609-028", accountId: "H010042", package: "pro", type: "renew", label: "ต่ออายุ", amount: 3600, paidAt: "2026-09-28T10:12:00+07:00", by: "customer", method: "บัตรเครดิต", receiptNo: "TXN-8842" },
   { id: "P-2609-020", accountId: "H010489", package: "pro", type: "new", label: "ซื้อใหม่", discount: 360, amount: 3240, paidAt: "2026-09-20T13:00:00+07:00", by: "Admin A", method: "True Money Wallet", receiptNo: "RC-2569-0920" },
+  ...LINKED_PAYMENTS.map((p): Payment => ({
+    id: p.id, accountId: p.customerId, package: p.packageId, type: "new", label: "ซื้อใหม่", amount: p.amount,
+    paidAt: `${p.date}T10:00:00+07:00`, by: "customer", method: p.method, receiptNo: p.invoiceNo,
+  })),
 ];
 
 /** ชื่อ Account ที่อยู่ในรายการชำระแต่ไม่อยู่ในรายชื่อลูกค้าตัวอย่าง */
@@ -390,7 +396,7 @@ export const EXTRA_ACCOUNT_NAMES: Record<string, string> = {
 /** ราคาที่ลูกค้าจ่ายจริงในแต่ละช่วง (ใช้สร้างข้อมูลตัวอย่างเท่านั้น — หน้าจอไม่ได้คูณราคาปัจจุบัน) */
 const PAID_PRICE = { pro: 3600, premium: 4200 };
 
-// [โปร, พรีเมียม, Enterprise จำนวน, Enterprise ยอดตามสัญญา, ไม่ต่ออายุ โปร, ไม่ต่ออายุ พรีเมียม, ไม่ต่ออายุ Enterprise]
+// [โปร, พรีเมี่ยม, Enterprise จำนวน, Enterprise ยอดตามสัญญา, ไม่ต่ออายุ โปร, ไม่ต่ออายุ พรีเมี่ยม, ไม่ต่ออายุ Enterprise]
 export const MONTHLY_REVENUE: MonthlyRevenue[] = [
   [6, 3, 0, 0, 1, 0, 0], [8, 4, 0, 0, 0, 1, 0], [7, 5, 2, 60000, 2, 0, 0], [9, 5, 0, 0, 1, 0, 0],
   [10, 6, 0, 0, 1, 1, 0], [12, 6, 0, 0, 2, 0, 0], [9, 7, 1, 45000, 0, 1, 1], [11, 6, 0, 0, 1, 0, 0],
@@ -470,7 +476,7 @@ export const ACTIVITY: ActivityLog[] = [
   act("L-0010", "2026-11-11T16:45:00+07:00", "H010118", ["Admin B", "ทีม Support"], "ผู้ใช้งาน +1 ถึง 31 ธ.ค. 2569 · “เปิดตึกใหม่ ขอเพิ่มชั่วคราว”", "admin", false, "ผู้ใช้งาน 5", "ผู้ใช้งาน 6", "Admin Portal"),
   act("L-0009", "2026-11-10T09:05:00+07:00", "H010042", ["ตรีตรีตรี", "เจ้าของ"], "สร้างตำแหน่ง “แม่บ้าน” (7/24 สิทธิ์)", "team", false, "ตำแหน่งที่สร้างเอง 2/4", "3/4", "เว็บหลังบ้าน"),
   act("L-0008", "2026-11-09T15:12:00+07:00", "H010118", ["พี่ซี", "ผู้จัดการ"], "แก้ตำแหน่ง “บัญชี”: เปิดยกเลิกการชำระ (ได้รับคำเตือนชุดเสี่ยง)", "team", true, "payment.cancel ปิด", "payment.cancel เปิด", "เว็บหลังบ้าน"),
-  act("L-0007", "2026-11-08T00:00:00+07:00", "H010311", ["ระบบ", "อัตโนมัติ"], "หิ่งห้อยพรีเมียมหมดอายุ → เข้า Grace Period 7 วัน", "package", false, "ใช้งาน", "Grace Period", "ระบบ"),
+  act("L-0007", "2026-11-08T00:00:00+07:00", "H010311", ["ระบบ", "อัตโนมัติ"], "หิ่งห้อยพรีเมี่ยมหมดอายุ → เข้า Grace Period 7 วัน", "package", false, "ใช้งาน", "Grace Period", "ระบบ"),
   act("L-0006", "2026-11-03T15:40:00+07:00", "H010042", ["คุณดี", "บัญชี"], "ยกเลิกการชำระ ห้อง 201", "money", true, "ชำระแล้ว", "ค้างชำระ", "เว็บหลังบ้าน"),
   act("L-0005", "2026-11-01T10:30:00+07:00", "H010256", ["Admin A", "ทีม Sales"], "เปิด Analytics พิเศษถึง 31 ธ.ค. 2569 · “ทดลองก่อนอัปเกรด”", "admin", false, "Analytics ปิด (เบสิค)", "Analytics เปิด · พิเศษ", "Admin Portal"),
   act("L-0004", "2026-10-30T13:18:00+07:00", "H010118", ["น้องบี", "เจ้าหน้าที่"], "ยกเลิกใบแจ้งหนี้ INV-E ห้อง 305 → ถูกบล็อก ไม่มีสิทธิ์", "money", true, "—", "ไม่ได้ทำรายการ (ด่านตำแหน่ง)", "เว็บหลังบ้าน", true),

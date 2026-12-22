@@ -1,9 +1,13 @@
+"use client";
+
 import "./admin.css";
-import { AdminSidebar } from "@/components/admin/AdminSidebar";
+import { usePathname } from "next/navigation";
+import TeamLayout from "@/components/AdminLayout";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  const active = usePathname().startsWith("/admin/revenue") ? "revenue" : "packages";
   return (
-    <div className="flex min-h-screen flex-col bg-page font-sans text-ink md:flex-row">
+    <TeamLayout active={active}>
       {/* ผู้ใช้คีย์บอร์ดข้ามเมนูไปที่เนื้อหาได้ทันที */}
       <a
         href="#main"
@@ -11,10 +15,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       >
         ข้ามไปที่เนื้อหา
       </a>
-      <AdminSidebar />
-      <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 pt-6 pb-16 outline-none sm:px-7 sm:pt-7">
-        <div className="mx-auto flex max-w-[1180px] flex-col gap-6">{children}</div>
+      <main id="main" tabIndex={-1} className="mx-auto flex w-full max-w-[1180px] flex-col gap-6 pb-4 font-sans text-ink outline-none">
+        {children}
       </main>
-    </div>
+    </TeamLayout>
   );
 }

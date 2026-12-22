@@ -127,6 +127,9 @@ export const CUSTOMERS: Customer[] = [
   { id: 'H010561', orgName: 'นิมมาน เฮาส์', ownerName: 'นิรมล มานะ', email: 'nimman@example.com', phone: '081-234-0561', packageId: 'pro', status: 'grace', buildingCount: 2, userCount: 4, joinedAt: '2025-11-10', renewsAt: '2026-11-10', graceDaysLeft: 5 },
   { id: 'H010577', orgName: 'เพชรเกษม เพลส', ownerName: 'เพชร เกษมสุข', email: 'petchkasem@example.com', phone: '081-234-0577', packageId: 'pro', status: 'suspended', buildingCount: 2, userCount: 3, joinedAt: '2025-12-20', renewsAt: '2026-12-19', statusBeforeSuspension: 'active', adminNote: 'ระงับ: ตรวจพบการใช้งานผิดเงื่อนไข' },
   { id: 'H010599', orgName: 'รามอินทรา คอนโด', ownerName: 'รามิล อินทรเดช', email: 'ramindra@example.com', phone: '081-234-0599', packageId: 'premium', status: 'pastDue', buildingCount: 3, userCount: 4, joinedAt: '2025-11-02', renewsAt: '2026-11-01' },
+  { id: 'H010377', orgName: 'PAT Apartment', ownerName: 'พัชรา ทองดี', email: 'pat@example.com', phone: '081-234-0377', packageId: 'pro', status: 'active', buildingCount: 2, userCount: 3, joinedAt: '2025-11-13', renewsAt: '2027-11-12' },
+  { id: 'H010489', orgName: 'หอพักพราวฟ้า', ownerName: 'พราว ฟ้าใส', email: 'prowfah@example.com', phone: '081-234-0489', packageId: 'pro', status: 'active', buildingCount: 1, userCount: 2, joinedAt: '2026-09-20', renewsAt: '2027-09-19' },
+  { id: 'H010501', orgName: 'บางแสน เพลส', ownerName: 'บัญชา แสนสุข', email: 'bangsaen@example.com', phone: '081-234-0501', packageId: 'premium', status: 'active', buildingCount: 3, userCount: 4, joinedAt: '2026-02-15', renewsAt: '2027-02-14' },
 ];
 
 export const PAYMENTS: PaymentRecord[] = [
@@ -136,7 +139,52 @@ export const PAYMENTS: PaymentRecord[] = [
   { id: 'PAY-2', customerId: 'H010042', date: '2026-09-28', amount: 3600, method: 'บัตรเครดิต', description: 'ต่ออายุ', status: 'paid', invoiceNo: 'TXN-8842' },
   { id: 'PAY-3', customerId: 'H010561', date: '2026-11-10', amount: 3600, method: 'QR PromptPay', description: 'ต่ออายุ', status: 'failed', invoiceNo: 'TXN-8899' },
   { id: 'PAY-4', customerId: 'H010455', date: '2026-07-01', amount: 0, method: 'โอนเงิน', description: 'ตามสัญญา (ออกใบแจ้งหนี้แยก)', status: 'paid', invoiceNo: 'TXN-8650' },
+  { id: 'PAY-9', customerId: 'H010377', date: '2026-11-12', amount: 3600, method: 'QR PromptPay', description: 'ต่ออายุ', status: 'paid', invoiceNo: 'RC-2569-1112' },
+  { id: 'PAY-10', customerId: 'H010501', date: '2026-11-10', amount: 600, method: 'True Money Wallet', description: 'อัปเกรดจากโปร', status: 'paid', invoiceNo: 'RC-2569-1110' },
+  { id: 'PAY-11', customerId: 'H010118', date: '2026-11-03', amount: 4200, method: 'QR PromptPay', description: 'ต่ออายุ', status: 'paid', invoiceNo: 'RC-2569-1103' },
+  { id: 'PAY-12', customerId: 'H010489', date: '2026-09-20', amount: 3240, method: 'True Money Wallet', description: 'สมัคร/ชำระรอบแรก', status: 'paid', invoiceNo: 'RC-2569-0920' },
 ];
+
+// ลูกค้าตัวอย่างที่หน้ารายได้ลิงก์มา: [รหัส, ชื่อ Account, เจ้าของ, แพ็กเกจ, วันชำระปี 2026, ช่องทาง]
+const METHODS = { q: 'QR PromptPay', t: 'True Money Wallet', b: 'บัตรเครดิต' };
+const LINKED: [string, string, string, 'pro' | 'premium', string, keyof typeof METHODS][] = [
+  ['H010701', 'หอพักสุขสันต์', 'สมชาย ศรีสุข', 'pro', '01-08', 'q'],
+  ['H010702', 'ร่มเย็น อพาร์ตเมนต์', 'มาลี ร่มเย็น', 'premium', '01-21', 't'],
+  ['H010703', 'กรีนวิว เรสซิเดนซ์', 'วิชัย เขียวขจี', 'pro', '02-04', 'q'],
+  ['H010704', 'ศรีราชา ลอดจ์', 'อรุณี ทะเลงาม', 'pro', '02-19', 'b'],
+  ['H010705', 'เดอะ การ์เด้น เพลส', 'ณัฐพล สวนดี', 'premium', '03-09', 'q'],
+  ['H010706', 'บ้านชมดาว', 'ดารารัตน์ พราวแสง', 'pro', '03-24', 't'],
+  ['H010707', 'รัชดา คอร์ท', 'ประเสริฐ มั่นคง', 'premium', '04-07', 'b'],
+  ['H010708', 'ธนสิน แมนชั่น', 'ธนา สินทรัพย์', 'pro', '04-22', 'q'],
+  ['H010709', 'ลาดกระบัง โฮม', 'สุนิสา ใจงาม', 'pro', '05-06', 'q'],
+  ['H010710', 'อุดมสุข อินน์', 'อุดม สุขใจ', 'premium', '05-18', 't'],
+  ['H010711', 'มณีรัตน์ หอพัก', 'มณีรัตน์ แก้วใส', 'pro', '06-05', 'q'],
+  ['H010712', 'ศาลายา วิลล์', 'กิตติ ศาลางาม', 'premium', '06-23', 'b'],
+  ['H010713', 'เชียงใหม่ สเตย์', 'แสงหล้า ดอยคำ', 'pro', '07-10', 't'],
+  ['H010714', 'บ้านฟ้าใส', 'ฟ้าใส นภา', 'pro', '07-27', 'q'],
+  ['H010715', 'ขอนแก่น พาร์ค', 'บุญเลิศ ทองมา', 'premium', '08-03', 'q'],
+  ['H010716', 'สบายดี เรสซิเดนซ์', 'สายใจ ดีงาม', 'pro', '08-20', 'b'],
+  ['H010717', 'วังหิน อพาร์ตเมนต์', 'ชัยวัฒน์ หินแก้ว', 'premium', '09-08', 't'],
+  ['H010718', 'พฤกษา เพลส', 'พฤกษา ไม้งาม', 'pro', '09-15', 'q'],
+  ['H010719', 'บางเขน ดอร์ม', 'รัตนา บางเขน', 'pro', '10-02', 'q'],
+  ['H010720', 'ริเวอร์ไซด์ คอนโด', 'วารี ริมน้ำ', 'premium', '10-14', 'b'],
+  ['H010721', 'นครปฐม แมนชั่น', 'สมบูรณ์ พูนผล', 'pro', '10-29', 't'],
+  ['H010722', 'อ่อนนุช สวีท', 'อ่อนนุช ละมุน', 'premium', '11-01', 'q'],
+  ['H010723', 'ภูเก็ต ซันไรส์', 'อาทิตย์ รุ่งเรือง', 'pro', '11-06', 't'],
+  ['H010724', 'สยามสุข เรสซิเดนซ์', 'สยาม สุขสม', 'premium', '11-09', 'q'],
+];
+
+export const LINKED_PAYMENTS = LINKED.map(([customerId, , , packageId, day, m]) => ({
+  id: `PAY-${customerId}`, customerId, packageId, date: `2026-${day}`, amount: packageId === 'pro' ? 3600 : 4200,
+  method: METHODS[m], description: 'สมัคร/ชำระรอบแรก', status: 'paid' as const, invoiceNo: `RC-2569-${day.replace('-', '')}`,
+}));
+
+CUSTOMERS.push(...LINKED.map(([id, orgName, ownerName, packageId, day], i): Customer => ({
+  id, orgName, ownerName, email: `${id.toLowerCase()}@example.com`, phone: `081-234-${id.slice(-4)}`,
+  packageId, status: 'active', buildingCount: (i % 3) + 1, userCount: (i % 4) + 2, joinedAt: `2026-${day}`,
+  renewsAt: new Date(Date.parse(`2027-${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10),
+})));
+PAYMENTS.push(...LINKED_PAYMENTS);
 
 export const ENTERPRISE_LEADS: EnterpriseLead[] = [
   { id: 'LEAD-1', registeredAt: '2026-11-11 14:20', name: 'คุณสมชาย', phone: '081-234-5678', status: 'new' },

@@ -95,7 +95,7 @@ export function reportSheets(part: ReportPart, i: ReportInput): Sheet[] {
     name: REPORT_PARTS.payments,
     rows: [
       ...head(REPORT_PARTS.payments),
-      ["วันที่ชำระ", "Account ID", "ชื่อ Account", "ประเภท", "แพ็กเกจ", "ราคาแพ็กเกจ", "ส่วนลด (บาท)", "ชำระจริง (บาท)", "ช่องทาง", "เลขที่ใบเสร็จ"],
+      ["วันที่ชำระ", "Account ID", "ชื่อ Account", "ประเภท", "แพ็กเกจ", "ราคาแพ็กเกจ", "ส่วนลด (บาท)", "ชำระจริง (บาท)", "ช่องทาง", "สถานะ", "เลขที่ใบเสร็จ"],
       ...filterPayments(i.payments, i.period).map((p) => {
         const def = i.pkgs.find((x) => x.key === p.package);
         return [
@@ -108,6 +108,7 @@ export function reportSheets(part: ReportPart, i: ReportInput): Sheet[] {
           p.discount ?? 0,
           p.amount,
           p.method ?? "",
+          "สำเร็จ", // ดูหมายเหตุ Payment.status ใน RevenueView
           p.receiptNo ?? "",
         ];
       }),

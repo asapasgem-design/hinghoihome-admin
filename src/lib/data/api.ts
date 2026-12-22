@@ -3,6 +3,7 @@
 //
 // ทดสอบ error state: เติม `?mock=error` ท้าย URL · ทดสอบ loading นานๆ: `?mock=slow`
 
+import { CUSTOMERS } from "@/data/customers";
 import * as F from "./fixtures";
 import { activePackages, addPeriod, packageRank, setPackageRegistry } from "@/lib/domain";
 import type {
@@ -114,7 +115,8 @@ export function getDailyRevenue(): Promise<DailyRevenue[]> {
 
 /** ชื่อ Account จาก ID (รวม Account ที่อยู่นอกรายชื่อตัวอย่าง) */
 export function accountName(id: string): string {
-  return db.accounts.find((a) => a.id === id)?.name ?? F.EXTRA_ACCOUNT_NAMES[id] ?? id;
+  // ใช้ชื่อจากหน้าบัญชีลูกค้าก่อน จะได้ตรงกับหน้าที่ลิงก์ไป
+  return CUSTOMERS.find((c) => c.id === id)?.orgName ?? db.accounts.find((a) => a.id === id)?.name ?? F.EXTRA_ACCOUNT_NAMES[id] ?? id;
 }
 
 // ---------- Mutations (เพิ่มตามหน้าที่ต้องใช้: A1.2, A1.3, A3) ----------

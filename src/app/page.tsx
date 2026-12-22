@@ -306,7 +306,7 @@ export default function DashboardPage() {
               <b style={sx('font-size: 14px; font-weight: 600; white-space: nowrap')}>{r.amount}</b>
             </span>
           ))}
-          <Link href="/not-included/revenue" style={sx('margin-top: auto; padding-top: 10px; font-size: 14px; font-weight: 600')}>ดูหน้ารายได้ →</Link>
+          <Link href="/admin/revenue" style={sx('margin-top: auto; padding-top: 10px; font-size: 14px; font-weight: 600')}>ดูหน้ารายได้ →</Link>
         </aside>
       </section>
     </AdminLayout>
