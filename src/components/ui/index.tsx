@@ -71,10 +71,10 @@ export function StatusBadge({ status }: { status: AccountStatus }) {
 type Variant = "primary" | "secondary" | "danger" | "navy" | "link";
 
 const BTN: Record<Variant, string> = {
-  primary: "bg-brand-yellow text-on-yellow font-semibold hover:brightness-95",
-  secondary: "border border-line-input bg-surface text-ink font-medium hover:bg-page",
-  danger: "bg-danger text-white font-semibold hover:bg-danger-strong",
-  navy: "bg-navy-900 text-white font-semibold hover:bg-navy-700",
+  primary: "bg-brand-yellow text-on-yellow! font-semibold hover:brightness-95",
+  secondary: "border border-line-input bg-surface text-ink! font-medium hover:bg-page",
+  danger: "bg-danger text-white! font-semibold hover:bg-danger-strong",
+  navy: "bg-navy-900 text-white! font-semibold hover:bg-navy-700",
   link: "px-3! text-link font-semibold underline hover:text-link-hover",
 };
 

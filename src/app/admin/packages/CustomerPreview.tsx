@@ -1,10 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
-import type { PackageDraft } from "@/lib/data/api";
+import { useEffect, useRef, useState } from "react";
+import { now, type PackageDraft } from "@/lib/data/api";
 import type { PackageKey } from "@/lib/data/types";
-import { PACKAGE_COLORS, periodMonths, pricePeriodLabel } from "@/lib/domain";
+import { PACKAGE_COLORS, periodMonths, pricePeriodLabel, webState } from "@/lib/domain";
 import { Icon } from "@/components/ui/Icon";
 
 /** ไอคอนหิ่งห้อยมุมขวาบน: วงแหวน + รัศมีเรืองแสง + โลโก้ (ตกแต่งอย่างเดียว) */
@@ -21,6 +21,8 @@ export function FireflyMark({ size = "md" }: { size?: "md" | "lg" }) {
 }
 
 const PER_VIEW = 3;
+const WEB_WIDTH = 1000; // ความกว้างหน้าเว็บจริงที่ย่อลงมาแสดง
+const MIN_SCALED = 520; // แคบกว่านี้ย่อแล้วอ่านไม่ออก แสดงทีละใบแทน
 const usersLine = (n: number) => `สิทธิ์เข้าใช้งานระบบ ${n} สิทธิ์ (รวมบัญชีหลัก)`;
 const placeLine = (n: number | null) => `เพิ่มสถานที่ได้ ${n ? `${n} แห่ง` : "ไม่จำกัด"}`;
 
@@ -48,6 +50,8 @@ export function CustomerPreview({
   features,
   statuses,
   highlightKey,
+  actions,
+  fit = false,
 }: {
   /** แพ็กเกจที่ยังไม่ถูกลบ เรียงตามร่าง */
   packages: PackageDraft[];
@@ -56,21 +60,39 @@ export function CustomerPreview({
   /** ป้ายสถานะแพ็กเกจข้างหัวข้อ (หน้าแก้ไข) */
   statuses?: { text: string; tone: "green" | "yellow" }[];
   highlightKey?: PackageKey;
+  /** ปุ่มขวาสุดของหัวข้อ (หน้าตัวอย่าง) */
+  actions?: React.ReactNode;
+  /** ย่อทั้งหน้าเว็บให้พอดีกรอบ แทนการจัดเรียงใหม่ */
+  fit?: boolean;
 }) {
   const [startAt, setStartAt] = useState(0);
   const [compareOpen, setCompareOpen] = useState(false);
+  const webRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
 
-  const shown = packages.filter((p) => p.showOnWeb && p.key !== "enterprise");
-  const hiddenEdited = packages.find((p) => p.key === highlightKey && !p.showOnWeb && p.key !== "enterprise");
-  const hidden = packages.filter((p) => !p.showOnWeb && p.key !== "enterprise" && p !== hiddenEdited);
+  useEffect(() => {
+    if (!fit || !webRef.current) return;
+    const observer = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
+    observer.observe(webRef.current);
+    return () => observer.disconnect();
+  }, [fit]);
+
+  const narrow = fit && width > 0 && width < MIN_SCALED;
+  const zoom = fit && width >= MIN_SCALED ? Math.min(1, width / WEB_WIDTH) : 1;
+  const perView = narrow ? 1 : PER_VIEW;
+
+  const isLive = (p: PackageDraft) => webState(p, now()) === "live";
+  const shown = packages.filter((p) => isLive(p) && p.key !== "enterprise");
+  const hiddenEdited = packages.find((p) => p.key === highlightKey && !isLive(p) && p.key !== "enterprise");
   // ถ้าแพ็กเกจลดลง ให้ช่วงที่แสดงไม่เลยท้ายรายการ
-  const start = Math.min(startAt, Math.max(0, shown.length - PER_VIEW));
-  const page = shown.slice(start, start + PER_VIEW);
-  const paged = shown.length > PER_VIEW;
+  const start = Math.min(startAt, Math.max(0, shown.length - perView));
+  const page = shown.slice(start, start + perView);
+  const paged = shown.length > perView;
 
   return (
-    <section id="customer-preview" aria-labelledby="customer-preview-title" className="@container overflow-hidden rounded-card border border-line bg-surface">
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-5 py-4">
+    <section id="customer-preview" aria-labelledby="customer-preview-title" className="@container overflow-clip rounded-card border border-line bg-surface">
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-surface px-5 py-4">
+        <div className="flex min-w-40 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
         <h2 id="customer-preview-title" className="text-[17px] font-semibold">ตัวอย่างหน้าเว็บ</h2>
         {statuses?.map((s) => (
           <span key={s.text} className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${s.tone === "green" ? "bg-green-100 text-green-800" : "bg-yellow-100 text-amber-text-strong"}`}>
@@ -78,11 +100,18 @@ export function CustomerPreview({
           </span>
         ))}
         <p className="w-full text-[13px] text-muted-strong">
-          {highlightKey ? "กด บันทึกและเผยแพร่ เพื่อแสดงหน้านี้ในเว็บไซต์" : "แสดงตามที่เผยแพร่อยู่บนหน้าเว็บ"}
-          {hidden.length > 0 && <> · ซ่อนอยู่ {hidden.length} แพ็กเกจ: {hidden.map((p) => p.name).join(", ")}</>}
+          {highlightKey
+            ? "กดบันทึกและเผยแพร่ เพื่อนำแพ็กเกจไปใช้งาน"
+            : statuses?.some((s) => s.tone === "yellow")
+              ? "แสดงตัวอย่างหน้าเว็บตามการเรียงลำดับ · แก้ไขได้จนกว่าจะกด “บันทึกและเผยแพร่”"
+              : "แสดงตามที่เผยแพร่อยู่บนหน้าเว็บ"}
         </p>
+        </div>
+        {actions}
       </header>
 
+      <div ref={webRef}>
+      <div className={fit ? "@container" : undefined} style={fit ? { zoom } : undefined}>
       {/* หัวหน้าเว็บลูกค้า (ย่อ) */}
       <div className="relative bg-[linear-gradient(100deg,#2F3B4F_0%,#111928_100%)] px-6 py-5 text-white">
         <span aria-hidden="true" className="absolute top-4 right-[18%] size-2 rounded-full bg-[#FEEF70] shadow-[0_0_10px_4px_rgba(254,239,112,0.5)]" />
@@ -106,14 +135,14 @@ export function CustomerPreview({
                 onClick={() => setStartAt(Math.max(0, start - 1))}
                 disabled={start === 0}
                 aria-label="แพ็กเกจก่อนหน้า"
-                className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-sm hover:bg-line-soft disabled:opacity-30"
+                className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-sm hover:bg-line-soft disabled:invisible"
               >
                 <Icon name="arrowLeft" size={20} />
               </button>
             )}
             <ul className="flex flex-1 flex-wrap items-start justify-center gap-4">
               {page.map((p) => (
-                <li key={p.key} className="w-full @xl:w-[calc((100%-2rem)/3)]">
+                <li key={p.key} className={perView === 1 || highlightKey ? "w-full max-w-90" : "w-full @xl:w-[calc((100%-2rem)/3)]"}>
                   <PreviewCard pkg={p} features={features} editing={p.key === highlightKey} />
                 </li>
               ))}
@@ -121,10 +150,10 @@ export function CustomerPreview({
             {paged && (
               <button
                 type="button"
-                onClick={() => setStartAt(Math.min(shown.length - PER_VIEW, start + 1))}
-                disabled={start + PER_VIEW >= shown.length}
+                onClick={() => setStartAt(Math.min(shown.length - perView, start + 1))}
+                disabled={start + perView >= shown.length}
                 aria-label="แพ็กเกจถัดไป"
-                className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-sm hover:bg-line-soft disabled:opacity-30"
+                className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-sm hover:bg-line-soft disabled:invisible"
               >
                 <Icon name="arrowRight" size={20} />
               </button>
@@ -134,7 +163,7 @@ export function CustomerPreview({
         {hiddenEdited && (
           <div className="mx-auto flex w-full max-w-90 flex-col gap-2 rounded-2xl border-2 border-dashed border-line-input p-3">
             <p className="flex items-center gap-1.5 text-[13px] font-semibold text-muted-strong">
-              <Icon name="eye" size={16} /> ซ่อน
+              <Icon name="eye" size={16} /> {webState(hiddenEdited, now()) === "scheduled" ? "ยังไม่ถึงเวลาแสดงบนเว็บ" : "ไม่แสดงหน้าเว็บ"}
             </p>
             <PreviewCard pkg={hiddenEdited} features={features} editing />
           </div>
@@ -206,6 +235,8 @@ export function CustomerPreview({
           </div>
         )}
       </div>
+      </div>
+      </div>
     </section>
   );
 }
@@ -232,7 +263,7 @@ function PreviewCard({
       {editing && (
         <span className="relative mb-2 w-fit rounded-full bg-yellow-100 px-2.5 py-0.5 text-xs font-semibold text-amber-text-strong">กำลังแก้ไข</span>
       )}
-      <h3 className={`relative pr-16 text-[22px] leading-tight font-medium @4xl:text-[26px] ${dark ? "text-brand-yellow" : "text-ink"}`}>{pkg.name}</h3>
+      <h3 className={`relative pr-12 text-[22px] leading-tight font-medium @4xl:text-2xl ${dark ? "text-brand-yellow" : "text-ink"}`}>{pkg.name}</h3>
       <p className="relative mt-3 flex flex-wrap items-end gap-x-2 gap-y-1">
         <span className="text-[34px] leading-none font-medium tracking-tight @4xl:text-[44px]">
           {pkg.priceYearly ? pkg.priceYearly.toLocaleString("en-US") : "ฟรี"}

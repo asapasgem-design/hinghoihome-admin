@@ -13,9 +13,9 @@ import { Modal } from "@/components/ui/Modal";
 import { Button, ButtonLink, Card, ErrorState, LoadingState, PageHeader, Select } from "@/components/ui";
 import { formatThaiDateTime } from "@/lib/format";
 import { CustomerPreview } from "./CustomerPreview";
+import { WebSchedule, scheduleError } from "./WebSchedule";
 import {
   LIMITS,
-  MAX_ON_WEB,
   NO_EDITS,
   clearSavedDraft,
   getSavedDraft,
@@ -48,22 +48,24 @@ const NEW_KEY = "new_1";
 const LIST = "/admin/packages";
 const inputCls = "h-11 w-full rounded-control border border-line-input bg-surface px-3.5 text-[15px] focus:border-navy-900";
 const iconBtn = "flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-strong hover:bg-line-soft hover:text-ink";
-const crumbs = (label: string) => [{ label: "Admin" }, { label: "แพ็กเกจและสิทธิ์", href: LIST }, { label }];
+const crumbs = (label: string) => [{ label: "Admin" }, { label: "จัดการแพ็กเกจ", href: LIST }, { label }];
 
-/** ร่างแพ็กเกจใหม่ (ซ่อนจากเว็บ) · ฟีเจอร์และ Limit คัดลอกจากแพ็กเกจต้นแบบ · วางก่อน Enterprise */
+/** ร่างแพ็กเกจใหม่ (ซ่อนจากเว็บ) · ยังไม่มีฟีเจอร์ · Limit คัดลอกจากแพ็กเกจต้นแบบ · วางก่อน Enterprise */
 function withNewDraft(base: PackageDraft[], from: PackageDraft): PackageDraft[] {
   const fresh: PackageDraft = {
     key: NEW_KEY,
     name: "",
     color: "green",
     description: "",
+    note: "",
+    paymentUrl: "",
     order: 0,
     onSale: true, // ขายได้ทุกแพ็กเกจ
     showOnWeb: false,
     priceYearly: null,
     durationMonths: 12,
     placeLimit: null,
-    features: { ...from.features },
+    features: {},
     limits: { ...from.limits },
     isNew: true,
   };
@@ -126,7 +128,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
   // แพ็กเกจเดิมเก็บร่างตามรหัสแพ็กเกจ · แพ็กเกจใหม่เก็บตามรหัสร่างของตัวเอง (หน้าว่างเสมอถ้าไม่ได้เปิดมาจากร่าง)
   const [storeKey, setStoreKey] = useState<string | undefined>(mode === "edit" ? editKey : draftId);
   const [saved] = useState(() => (storeKey ? getSavedDraft(storeKey) : undefined));
-  const [fromKey, setFromKey] = useState(saved?.fromKey ?? templates[0]?.key ?? base[0].key);
+  const [fromKey, setFromKey] = useState(saved?.fromKey ?? "");
   const [drafts, setDrafts] = useState<PackageDraft[]>(() =>
     saved ? saved.drafts : mode === "new" ? withNewDraft(base, base.find((d) => d.key === fromKey) ?? base[0]) : base,
   );
@@ -153,24 +155,29 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
     : drafts.some((d) => d.key !== editKey && !d.deleted && d.name.trim() === name)
       ? "มีแพ็กเกจชื่อนี้แล้ว"
       : null;
+  const linkError = draft.paymentUrl.trim() && !/^https?:\/\/\S+$/i.test(draft.paymentUrl.trim()) ? "ลิงก์ต้องขึ้นต้นด้วย http:// หรือ https://" : null;
 
   // ---------- ฟีเจอร์ ----------
-  const rows = orderedKeys(features, edits).map((k) => ({ key: k, isNew: edits.extra.some((x) => x.key === k) }));
+  // หน้าสร้างใหม่แสดงเฉพาะฟีเจอร์ที่อยู่ในแพ็กเกจนี้ · หน้าแก้ไขแสดงทั้งหมดพร้อมสวิตช์
+  const rows = orderedKeys(features, edits)
+    .filter((k) => mode === "edit" || draft.features[k])
+    .map((k) => ({ key: k, isNew: edits.extra.some((x) => x.key === k) }));
   const [dragKey, setDragKey] = useState<string | null>(null);
   /** ระหว่างลาก: ย้ายแถวที่ลากไปอยู่ตำแหน่งของแถวที่เมาส์ชี้ทันที (ช่องว่างจางๆ ย้ายตาม · ตัวอย่างเปลี่ยนตาม) */
   const reorderOver = (targetKey: string) => {
     if (!dragKey || dragKey === targetKey) return;
-    const all = rows.map((r) => r.key);
+    const all = orderedKeys(features, edits);
     const ti = all.indexOf(targetKey);
     const keys = all.filter((x) => x !== dragKey);
     keys.splice(ti, 0, dragKey);
     setEdits((e) => ({ ...e, order: keys }));
   };
   const nudgeFeature = (k: string, dir: -1 | 1) => {
-    const keys = rows.map((r) => r.key);
+    const other = rows[rows.findIndex((r) => r.key === k) + dir]?.key;
+    if (!other) return;
+    const keys = orderedKeys(features, edits);
     const i = keys.indexOf(k);
-    const j = i + dir;
-    if (j < 0 || j >= keys.length) return;
+    const j = keys.indexOf(other);
     [keys[i], keys[j]] = [keys[j], keys[i]];
     setEdits((e) => ({ ...e, order: keys }));
   };
@@ -211,9 +218,15 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
     if (!adding) return;
     const nm = adding.name.trim();
     if (!nm) return setAdding({ ...adding, error: "กรอกชื่อฟีเจอร์" });
+    // หน้าสร้างใหม่: พิมพ์ชื่อฟีเจอร์ที่มีอยู่แล้วแต่ยังไม่อยู่ในแพ็กเกจ = เพิ่มเข้าแพ็กเกจเลย
+    const existing = mode === "new" ? features.find((f) => featureName(f.key, features, edits) === nm && !draft.features[f.key]) : undefined;
+    if (existing) {
+      toggleFeature(existing.key, true);
+      return setAdding(null);
+    }
     if (featureNameTaken(nm, features, edits)) return setAdding({ ...adding, error: "มีฟีเจอร์ชื่อนี้แล้ว" });
     const k = `custom_${Date.now().toString(36)}`;
-    setEdits((e) => ({ ...e, extra: [...e.extra, { key: k, name: nm }] }));
+    setEdits((e) => ({ ...e, extra: [...e.extra, { key: k, name: nm }], order: e.order && [k, ...e.order] }));
     // เปิดเฉพาะแพ็กเกจที่กำลังแก้ · แพ็กเกจอื่นปิดไว้ก่อน (เปิดได้ในหน้าของแพ็กเกจนั้น)
     setDrafts((prev) => prev.map((d) => ({ ...d, features: { ...d.features, [k]: d.key === editKey } })));
     setAdding(null);
@@ -226,8 +239,8 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
   const chosenTarget = moveOptions.some((d) => d.key === moveTarget) ? moveTarget : moveOptions[0]?.key;
   // ต้องมีแพ็กเกจแสดงบนเว็บอย่างน้อย 1 ตัวเสมอ (ไม่นับตัวนี้)
   const others = webCount(drafts.filter((d) => d.key !== editKey));
-  const deleteBlocked = draft.showOnWeb && others === 0
-      ? "ต้องมีอย่างน้อย 1 แพ็กเกจบนเว็บ · เปิดแพ็กเกจอื่นก่อน"
+  const deleteBlocked = others === 0
+      ? "ต้องมีอย่างน้อย 1 แพ็กเกจที่แสดงบนเว็บแบบไม่มีวันสิ้นสุด · เปิดแพ็กเกจอื่นก่อน"
       : n > 0 && moveOptions.length === 0
         ? "ไม่มีแพ็กเกจปลายทางให้ย้ายลูกค้า"
         : null;
@@ -235,8 +248,11 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
 
   const { changes, impact } = buildChanges({ base, drafts: effective, features, edits, accounts });
   const onWebCount = webCount(effective);
-  const webOk = onWebCount >= 1 && onWebCount <= MAX_ON_WEB;
-  const canPublish = changes.length > 0 && webOk && (deleting !== null || !nameError);
+  const webOk = onWebCount >= 1;
+  // ช่วงเดิมที่หมดไปแล้วไม่ขวางการแก้ส่วนอื่น
+  const was = base.find((d) => d.key === editKey);
+  const badSchedule = (draft.webFrom !== was?.webFrom || draft.webUntil !== was?.webUntil) && !!scheduleError(draft);
+  const canPublish = changes.length > 0 && webOk && (deleting !== null || (!nameError && !linkError && !badSchedule));
 
   /** เก็บร่างไว้ก่อน ยังไม่เผยแพร่ — กลับมาแก้ต่อและเผยแพร่ทีหลังได้ */
   const saveDraft = () => {
@@ -298,7 +314,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
     <>
       <PageHeader crumbs={crumbs(mode === "new" ? "สร้างแพ็กเกจใหม่" : displayName(draft))} title={title} />
 
-      <div className="grid items-start gap-5 2xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.35fr)]">
+      <div className="grid items-start gap-5 2xl:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
         <div className="flex flex-col gap-5">
           {saved && (
             <div className="flex flex-wrap items-center gap-3 rounded-card bg-yellow-50 px-4 py-3 text-sm">
@@ -346,79 +362,69 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                 className="rounded-control border border-line-input bg-surface px-3.5 py-2.5 text-[15px] focus:border-navy-900"
               />
             </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold">
+                ลิงก์การชำระเงิน <span className="font-normal text-muted">(ไม่บังคับ)</span>
+              </span>
+              <input
+                type="url"
+                value={draft.paymentUrl}
+                onChange={(e) => set((d) => ({ ...d, paymentUrl: e.target.value }))}
+                placeholder="https://"
+                aria-invalid={!!linkError}
+                className={inputCls}
+              />
+              {linkError && <span role="alert" className="text-sm text-danger-strong">{linkError}</span>}
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold">
+                หมายเหตุ
+              </span>
+              <textarea
+                value={draft.note}
+                onChange={(e) => set((d) => ({ ...d, note: e.target.value }))}
+                rows={2}
+                maxLength={200}
+                className="rounded-control border border-line-input bg-surface px-3.5 py-2.5 text-[15px] focus:border-navy-900"
+              />
+            </label>
           </Card>
 
           
           <>
-              {/* ---------- เงื่อนไข ---------- */}
-              <Card className={section}>
-                <h2 className={h2}>เงื่อนไขและจำนวนสิทธิ์</h2>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {TERMS.map((t) => (
-                    <label key={t.key} className="flex flex-col gap-1.5">
-                      <span className="text-sm font-semibold">
-                        {t.name} <span className="font-normal text-muted">({t.unit})</span>
-                      </span>
-                      <input
-                        inputMode="numeric"
-                        value={draft[t.key] ?? ""}
-                        placeholder={t.empty}
-                        onChange={(e) => {
-                          const v = Number(e.target.value.replace(/\D/g, "").slice(0, 7));
-                          set((d) => ({ ...d, [t.key]: v > 0 ? v : null }));
-                        }}
-                        className={`${inputCls} tabular-nums`}
-                      />
-                      {t.hint && <span className="text-[13px] text-muted-strong">{t.hint}</span>}
-                    </label>
-                  ))}
-                  {LIMITS.map((l) => (
-                    <label key={l.key} className="flex flex-col gap-1.5">
-                      <span className="text-sm font-semibold">{l.name}</span>
-                      <input
-                        inputMode="numeric"
-                        value={draft.limits[l.key]}
-                        onChange={(e) => {
-                          const v = Number(e.target.value.replace(/\D/g, "").slice(0, 4));
-                          set((d) => ({ ...d, limits: { ...d.limits, [l.key]: Math.max(1, v) } }));
-                        }}
-                        className={`${inputCls} tabular-nums`}
-                      />
-                      <span className="text-[13px] text-muted-strong">{l.hint}</span>
-                    </label>
-                  ))}
-                </div>
-              </Card>
-
               {/* ---------- ฟีเจอร์ ---------- */}
               <Card>
                 <div className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-4">
                   <span className="flex min-w-50 flex-1 flex-col">
                     <h2 className={h2}>ฟีเจอร์</h2>
-                    <span className="text-[13px] text-muted-strong">สวิตช์ = เปิด/ปิดในแพ็กเกจนี้ · ชื่อและการเพิ่ม/ลบฟีเจอร์ มีผลกับทุกแพ็กเกจ</span>
+                    <span className="text-[13px] text-muted-strong">
+                      {mode === "new" ? "รายการที่จะอยู่ในแพ็กเกจนี้" : "สวิตช์ = เปิด/ปิดในแพ็กเกจนี้ · ชื่อและการเพิ่ม/ลบฟีเจอร์ มีผลกับทุกแพ็กเกจ"}
+                    </span>
                   </span>
                   <Button onClick={() => setAdding(adding ? null : { name: "", error: null })} aria-expanded={!!adding}>
-                    <Icon name="plus" size={18} /> เพิ่มฟีเจอร์
+                    <Icon name="plus" size={18} /> เพิ่มฟีเจอร์ใหม่
                   </Button>
                 </div>
                 {mode === "new" && (
-                  <label className="flex flex-col gap-1.5 border-b border-line px-5 py-4">
-                <span className="text-sm font-semibold">เริ่มจากฟีเจอร์ของ</span>
-                <Select
-                  label="เริ่มจากฟีเจอร์ของ"
-                  value={fromKey}
-                  onChange={(e) => {
-                    const from = base.find((d) => d.key === e.target.value)!;
-                    setFromKey(from.key);
-                    set((d) => ({ ...d, features: { ...from.features, ...Object.fromEntries(edits.extra.map((x) => [x.key, true])) }, limits: { ...from.limits } }));
-                  }}
-                  className="w-full"
-                >
-                  {templates.map((d) => (
-                    <option key={d.key} value={d.key}>{displayName(d)}</option>
-                  ))}
-                </Select>
-              </label>
+                  <div className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3">
+                    <span aria-hidden="true" className="text-sm font-semibold">เริ่มจากแพ็กเกจ</span>
+                    <Select
+                      label="เริ่มจากแพ็กเกจ"
+                      className="flex-1"
+                      value={fromKey}
+                      onChange={(e) => {
+                        const t = templates.find((x) => x.key === e.target.value);
+                        if (!t) return;
+                        setFromKey(t.key);
+                        set((d) => ({ ...d, features: { ...t.features, ...Object.fromEntries(edits.extra.map((x) => [x.key, true])) } }));
+                      }}
+                    >
+                      <option value="" disabled>เลือกแพ็กเกจ</option>
+                      {templates.map((t) => (
+                        <option key={t.key} value={t.key}>{displayName(t)}</option>
+                      ))}
+                    </Select>
+                  </div>
                 )}
                 {adding && (
                   <form
@@ -435,6 +441,9 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                       <Button type="submit" variant="primary" className="ml-auto">เพิ่มฟีเจอร์</Button>
                     </span>
                   </form>
+                )}
+                {rows.length === 0 && (
+                  <p className="px-5 py-8 text-center text-sm text-muted-strong">ยังไม่มีฟีเจอร์</p>
                 )}
                 <ul className="divide-y divide-line-soft">
                   {rows.map((r) => {
@@ -507,11 +516,13 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                               </Button>
                             ) : (
                               <>
-                                <Switch label={`${nm} ใน${draft.name || "แพ็กเกจนี้"}`} checked={!!draft.features[r.key]} tone="yellow" onChange={(v) => toggleFeature(r.key, v)} />
+                                {mode === "edit" && <Switch label={`${nm} ใน${draft.name || "แพ็กเกจนี้"}`} checked={!!draft.features[r.key]} tone="yellow" onChange={(v) => toggleFeature(r.key, v)} />}
+                                {(mode === "edit" || r.isNew) && (
                                 <button type="button" onClick={() => setRenaming({ key: r.key, name: nm, error: null })} aria-label={`แก้ชื่อ ${nm}`} title="แก้ชื่อ" className={iconBtn}>
                                   <Icon name="pencil" size={18} />
                                 </button>
-                                <button type="button" onClick={() => toggleDeleteFeature(r.key)} aria-label={`ลบฟีเจอร์ ${nm}`} title="ลบฟีเจอร์" className={`${iconBtn} hover:bg-danger-soft hover:text-danger-strong`}>
+                                )}
+                                <button type="button" onClick={() => (mode === "new" && !r.isNew ? toggleFeature(r.key, false) : toggleDeleteFeature(r.key))} aria-label={`ลบฟีเจอร์ ${nm}`} title="ลบฟีเจอร์" className={`${iconBtn} hover:bg-danger-soft hover:text-danger-strong`}>
                                   <Icon name="trash" size={18} />
                                 </button>
                               </>
@@ -522,6 +533,53 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                     );
                   })}
                 </ul>
+              </Card>
+
+              {/* ---------- เงื่อนไข ---------- */}
+              <Card className={section}>
+                <h2 className={h2}>เงื่อนไขและจำนวนสิทธิ์</h2>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {TERMS.map((t) => (
+                    <label key={t.key} className="flex flex-col gap-1.5">
+                      <span className="text-sm font-semibold">
+                        {t.name} <span className="font-normal text-muted">({t.unit})</span>
+                      </span>
+                      <input
+                        inputMode="numeric"
+                        value={draft[t.key] ?? ""}
+                        placeholder={t.empty}
+                        onChange={(e) => {
+                          const v = Number(e.target.value.replace(/\D/g, "").slice(0, 7));
+                          set((d) => ({ ...d, [t.key]: v > 0 ? v : null }));
+                        }}
+                        className={`${inputCls} tabular-nums`}
+                      />
+                      {t.hint && <span className="text-[13px] text-muted-strong">{t.hint}</span>}
+                    </label>
+                  ))}
+                  {LIMITS.map((l) => (
+                    <label key={l.key} className="flex flex-col gap-1.5">
+                      <span className="text-sm font-semibold">{l.name}</span>
+                      <input
+                        inputMode="numeric"
+                        value={draft.limits[l.key]}
+                        onChange={(e) => {
+                          const v = Number(e.target.value.replace(/\D/g, "").slice(0, 4));
+                          set((d) => ({ ...d, limits: { ...d.limits, [l.key]: Math.max(1, v) } }));
+                        }}
+                        className={`${inputCls} tabular-nums`}
+                      />
+                      <span className="text-[13px] text-muted-strong">{l.hint}</span>
+                    </label>
+                  ))}
+                </div>
+              </Card>
+
+              {/* ---------- การแสดงบนเว็บ ---------- */}
+              <Card className={section}>
+                <h2 className={h2}>การแสดงบนเว็บ</h2>
+                <WebSchedule allowOff value={draft} onChange={(w) => set((d) => ({ ...d, showOnWeb: w.showOnWeb, webFrom: w.webFrom, webUntil: w.webUntil, onSale: w.showOnWeb || d.onSale }))} />
+                {!deleting && !webOk && <p role="alert" className="text-sm text-danger-strong">ต้องมีอย่างน้อย 1 แพ็กเกจที่แสดงบนเว็บแบบไม่มีวันสิ้นสุด · เปิดแพ็กเกจอื่นก่อน</p>}
               </Card>
 
               {/* ---------- ลบแพ็กเกจ ---------- */}
@@ -579,7 +637,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
           <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-card border-2 border-brand-yellow bg-yellow-50 px-5 py-3.5 shadow-sm">
             <span className="w-full text-[15px] text-[#4D4633]">
               {changes.length ? <strong>แก้ไข {changes.length} รายการ</strong> : "ยังไม่มีการแก้ไข"}
-              {changes.length > 0 && ` · กระทบลูกค้า ${impact.toLocaleString("en-US")} ราย`}
+              {mode === "edit" && changes.length > 0 && ` · กระทบลูกค้า ${impact.toLocaleString("en-US")} ราย`}
             </span>
             <ButtonLink href={LIST}>ยกเลิก</ButtonLink>
             <Button onClick={saveDraft} disabled={changes.length === 0} className="ml-auto">บันทึกร่าง</Button>
@@ -596,7 +654,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
         open={confirmOpen}
         onClose={closeConfirm}
         title={deleting ? `ลบ ${displayName(draft)}` : "ยืนยันการเผยแพร่"}
-        description={`มีผลทันที · กระทบลูกค้า ${impact.toLocaleString("en-US")} ราย`}
+        description={mode === "new" ? "มีผลทันที" : `มีผลทันที · กระทบลูกค้า ${impact.toLocaleString("en-US")} ราย`}
         footer={
           <>
             <Button onClick={closeConfirm}>ยกเลิก</Button>

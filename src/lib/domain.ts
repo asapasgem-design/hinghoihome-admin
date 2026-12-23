@@ -230,3 +230,23 @@ export function currentPeriodStart(account: Account, pkg?: Pick<PackageDef, "dur
 export function packageRank(key: PackageKey, pkgs: PackageDef[]): number {
   return activePackages(pkgs).findIndex((p) => p.key === key);
 }
+
+export interface WebWindow {
+  showOnWeb: boolean;
+  webFrom?: string;
+  webUntil?: string;
+}
+
+/** สถานะบนเว็บลูกค้า ณ เวลา nowIso: ปิด / ยังไม่ถึงเวลา / แสดงอยู่ / หมดช่วง */
+export function webState(p: WebWindow, nowIso: string): "off" | "scheduled" | "live" | "ended" {
+  if (!p.showOnWeb) return "off";
+  const t = Date.parse(nowIso);
+  if (p.webUntil && Date.parse(p.webUntil) <= t) return "ended";
+  return p.webFrom && Date.parse(p.webFrom) > t ? "scheduled" : "live";
+}
+
+/** สวิตช์ "แสดงบนเว็บ" ถือว่าเปิด: แสดงอยู่หรือตั้งเวลาไว้ · หมดช่วงแล้ว = ปิด */
+export const isOnWeb = (p: WebWindow, nowIso: string) => ["live", "scheduled"].includes(webState(p, nowIso));
+
+/** แสดงอยู่และไม่มีวันสิ้นสุด — ต้องมีอย่างน้อย 1 แพ็กเกจ หน้าเว็บจะได้ไม่ว่างเองเมื่อหมดช่วง */
+export const isAlwaysOnWeb = (p: WebWindow, nowIso: string) => webState(p, nowIso) === "live" && !p.webUntil;

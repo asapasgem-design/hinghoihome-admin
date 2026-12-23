@@ -102,3 +102,37 @@ textarea::placeholder {
     color: var(--color-navy-900);
   }
 }
+
+/* ตัวอย่างหน้าเว็บแบบครึ่งจอ (PreviewDialog) — หน้าแอดมินหลบซ้ายและซ่อนเมนูข้าง เมื่อจอกว้างพอ */
+:root {
+  --preview-w: min(100vw, clamp(380px, calc(100vw - 680px), 860px));
+}
+
+@media (min-width: 1240px) {
+  html[data-preview="half"] body {
+    padding-right: var(--preview-w);
+  }
+
+  html[data-preview="half"] .preview-optional {
+    display: none;
+  }
+
+  /* ครึ่งจอ: ให้ที่กับช่องแพ็กเกจ วันที่ใต้สวิตช์ตัดบรรทัดแทน */
+  html[data-preview="half"] .pkg-desc {
+    width: 12.5rem;
+  }
+
+  html[data-preview="half"] main th {
+    white-space: normal;
+  }
+
+  html[data-preview="half"] .web-dates span {
+    width: 5rem;
+    white-space: normal;
+  }
+
+  /* !important: เมนูข้างของทีมตั้ง display ไว้ใน style ของ element */
+  html[data-preview="half"] .r-side {
+    display: none !important;
+  }
+}

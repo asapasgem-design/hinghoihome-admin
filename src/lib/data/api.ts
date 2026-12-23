@@ -5,7 +5,7 @@
 
 import { CUSTOMERS } from "@/data/customers";
 import * as F from "./fixtures";
-import { activePackages, addPeriod, packageRank, setPackageRegistry } from "@/lib/domain";
+import { activePackages, addPeriod, isAlwaysOnWeb, packageRank, setPackageRegistry } from "@/lib/domain";
 import type {
   Account,
   AccountStatus,
@@ -390,9 +390,13 @@ export interface PackageDraft {
   color: PackageColor;
   /** คำอธิบายแพ็กเกจ ว่าง = ไม่แสดง */
   description: string;
+  note: string;
+  paymentUrl: string;
   onSale: boolean;
   /** แสดงในหน้าเลือกแพ็กเกจของลูกค้า */
   showOnWeb: boolean;
+  webFrom?: string;
+  webUntil?: string;
   priceYearly: number | null;
   durationMonths: number | null;
   placeLimit: number | null;
@@ -439,15 +443,17 @@ export async function publishPackages(input: {
   // ---------- ตรวจก่อนแก้ข้อมูล ----------
   const kept = input.packages.filter((d) => !d.deleted);
   if (kept.length === 0) throw new ApiError("ต้องเหลือแพ็กเกจอย่างน้อย 1 แพ็กเกจ");
-  const onWeb = kept.filter((d) => d.key !== "enterprise" && d.showOnWeb && d.onSale).length;
-  if (onWeb === 0) throw new ApiError("ต้องมีแพ็กเกจแสดงบนเว็บอย่างน้อย 1 แพ็กเกจ");
-  if (onWeb > 3) throw new ApiError("แสดงบนเว็บได้สูงสุด 3 แพ็กเกจ");
+  const onWeb = kept.filter((d) => d.key !== "enterprise" && d.onSale && isAlwaysOnWeb(d, at)).length;
+  if (onWeb === 0) throw new ApiError("ต้องมีอย่างน้อย 1 แพ็กเกจที่แสดงบนเว็บแบบไม่มีวันสิ้นสุด");
   const names = new Set<string>();
   for (const d of kept) {
     const name = d.name.trim();
     if (!name) throw new ApiError("ชื่อแพ็กเกจต้องไม่ว่าง");
     if (names.has(name)) throw new ApiError(`มีแพ็กเกจชื่อ "${name}" อยู่แล้ว`);
     names.add(name);
+    if (d.showOnWeb && d.webFrom && d.webUntil && Date.parse(d.webUntil) <= Date.parse(d.webFrom)) throw new ApiError(`"${name}": วันสิ้นสุดต้องอยู่หลังวันเริ่มแสดง`);
+    const url = d.paymentUrl.trim();
+    if (url && !/^https?:\/\/\S+$/i.test(url)) throw new ApiError(`ลิงก์การชำระเงินของ "${name}" ต้องขึ้นต้นด้วย http:// หรือ https://`);
   }
   const keptKeys = new Set(kept.map((d) => d.key));
   for (const d of input.packages.filter((x) => x.deleted && !x.isNew)) {
@@ -498,9 +504,13 @@ export async function publishPackages(input: {
     p.name = d.name.trim();
     p.color = d.color;
     p.description = d.description.trim() || undefined;
+    p.note = d.note.trim() || undefined;
+    p.paymentUrl = d.paymentUrl.trim() || undefined;
     p.order = d.key === "enterprise" ? Number.MAX_SAFE_INTEGER : d.order;
     p.onSale = d.onSale;
     p.showOnWeb = d.showOnWeb && d.onSale;
+    p.webFrom = p.showOnWeb ? d.webFrom : undefined;
+    p.webUntil = p.showOnWeb ? d.webUntil : undefined;
     p.priceYearly = d.priceYearly && d.priceYearly > 0 ? Math.round(d.priceYearly) : null;
     p.durationMonths = positive(d.durationMonths);
     p.placeLimit = positive(d.placeLimit);

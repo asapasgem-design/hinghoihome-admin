@@ -14,8 +14,8 @@ const WEEKDAYS = [
   { short: "ส", long: "เสาร์" },
 ];
 
-/** "สิงหาคม 2568" — th-TH ใช้ปี พ.ศ. ให้เอง */
-const monthFmt = new Intl.DateTimeFormat("th-TH", { month: "long", year: "numeric" });
+const MONTHS = Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat("th-TH", { month: "long" }).format(new Date(2000, i, 1)));
+const selectCls = "h-9 rounded-[10px] border border-line-input bg-surface px-2 text-[15px] font-semibold focus:border-navy-900";
 
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const endOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59);
@@ -33,14 +33,20 @@ export function DateField({
   value,
   onChange,
   min,
-  presets,
+  presets = [],
+  prefix = "ถึง ",
+  emptyText = "ไม่มีกำหนด",
 }: {
   label: string;
   value: string | null;
   onChange: (iso: string | null) => void;
   /** วันแรกที่เลือกได้ (ISO) */
   min: string;
-  presets: { label: string; value: string | null }[];
+  presets?: { label: string; value: string | null }[];
+  /** คำนำหน้าวันที่ในช่อง */
+  prefix?: string;
+  /** ข้อความเมื่อยังไม่เลือกวัน */
+  emptyText?: string;
 }) {
   const id = useId();
   const minDay = startOfDay(new Date(min));
@@ -114,6 +120,17 @@ export function DateField({
   const canGoPrev = new Date(view.getFullYear(), view.getMonth(), 0) >= minDay;
   const shiftMonth = (n: number) => setView(new Date(view.getFullYear(), view.getMonth() + n, 1));
 
+  const firstYear = minDay.getFullYear();
+  const lastYear = Math.max(firstYear + 10, view.getFullYear());
+  const years = Array.from({ length: lastYear - firstYear + 1 }, (_, i) => firstYear + i);
+  // เลือกเดือน/ปีที่อยู่ก่อนวันแรกที่เลือกได้ = ไปเดือนแรกที่เลือกได้
+  const showMonth = (year: number, month: number) => {
+    const next = new Date(year, month, 1);
+    const day = next < minDay ? minDay : next;
+    setView(new Date(day.getFullYear(), day.getMonth(), 1));
+    setFocusDay(day);
+  };
+
   const presetOn = (p: string | null) => (p === null ? value === null : !!selected && sameDay(new Date(p), selected));
 
   return (
@@ -133,7 +150,7 @@ export function DateField({
         }`}
       >
         <Icon name="calendar" size={18} className="shrink-0 text-muted-strong" />
-        <span className="flex-1">{selected ? `ถึง ${formatThaiDate(selected.toISOString())}` : "ไม่มีกำหนด"}</span>
+        <span className="flex-1">{selected ? `${prefix}${formatThaiDate(selected.toISOString())}` : emptyText}</span>
         <Icon name="chevronDown" size={18} strokeWidth={2} className={`text-muted-strong transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 
@@ -153,8 +170,17 @@ export function DateField({
             >
               <Icon name="arrowLeft" size={22} strokeWidth={2.2} />
             </button>
-            <span aria-live="polite" className="text-[15px] font-semibold">
-              {monthFmt.format(view)}
+            <span className="flex gap-1.5">
+              <select aria-label="เดือน" value={view.getMonth()} onChange={(e) => showMonth(view.getFullYear(), Number(e.target.value))} className={selectCls}>
+                {MONTHS.map((m, i) => (
+                  <option key={m} value={i} disabled={new Date(view.getFullYear(), i + 1, 0) < minDay}>{m}</option>
+                ))}
+              </select>
+              <select aria-label="ปี (พ.ศ.)" value={view.getFullYear()} onChange={(e) => showMonth(Number(e.target.value), view.getMonth())} className={selectCls}>
+                {years.map((y) => (
+                  <option key={y} value={y}>{y + 543}</option>
+                ))}
+              </select>
             </span>
             <button
               type="button"
@@ -215,7 +241,7 @@ export function DateField({
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 empty:hidden">
         {presets.map((p) => {
           const on = presetOn(p.value);
           return (

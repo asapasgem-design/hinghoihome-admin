@@ -1,14 +1,15 @@
 import type { PackageDraft } from "@/lib/data/api";
 import type { FeatureDef, LimitKey, PackageDef, PackageKey } from "@/lib/data/types";
-import { PACKAGE_COLORS, activePackages } from "@/lib/domain";
+import { now } from "@/lib/data/api";
+import { PACKAGE_COLORS, activePackages, isAlwaysOnWeb, type WebWindow } from "@/lib/domain";
+import { formatThaiDateTime } from "@/lib/format";
 
 /** ชื่อที่แสดงของแพ็กเกจ (Enterprise ใช้ "หิ่งห้อย Enterprise") */
 export const displayName = (d: { key: PackageKey; name: string }) =>
   d.key === "enterprise" && d.name === "Enterprise" ? "หิ่งห้อย Enterprise" : d.name;
 
 export const LIMITS: { key: LimitKey; name: string; hint: string }[] = [
-  { key: "users", name: "จำนวนสิทธิ์", hint: "จำนวนบัญชีที่ใช้งานร่วมกันได้" },
-  { key: "customRoles", name: "สร้างตำแหน่ง", hint: "การกำหนดสิทธิ์การใช้ฟีเจอร์แต่ละตำแหน่ง" },
+  { key: "users", name: "จำนวนสิทธิ์", hint: "จำนวนบัญชีที่ใช้งานร่วมกันได้ (รวมเจ้าของ)" },
 ];
 
 export function toDrafts(pkgs: PackageDef[]): PackageDraft[] {
@@ -17,9 +18,13 @@ export function toDrafts(pkgs: PackageDef[]): PackageDraft[] {
     name: p.name,
     color: p.color,
     description: p.description ?? "",
+    note: p.note ?? "",
+    paymentUrl: p.paymentUrl ?? "",
     order: i,
     onSale: p.onSale,
     showOnWeb: p.showOnWeb,
+    webFrom: p.webFrom,
+    webUntil: p.webUntil,
     priceYearly: p.priceYearly,
     durationMonths: p.durationMonths,
     placeLimit: p.placeLimit,
@@ -44,6 +49,10 @@ export const TERMS: { key: TermKey; name: string; hint?: string; unit: string; e
   { key: "placeLimit", name: "เพิ่มสถานที่", hint: "จำนวนสถานที่ที่เพิ่มได้ · เว้นว่าง = ไม่จำกัด", unit: "แห่ง", empty: "ไม่จำกัด", fmt: fmtPlace },
 ];
 
+/** "ไม่มีวันสิ้นสุด" หรือ "12 พ.ย. 2569 00:00 – ไม่มีวันสิ้นสุด" */
+const fmtWindow = (w: WebWindow) =>
+  w.webFrom || w.webUntil ? `${w.webFrom ? formatThaiDateTime(w.webFrom) : "ทันที"} – ${w.webUntil ? formatThaiDateTime(w.webUntil) : "ไม่มีวันสิ้นสุด"}` : "ไม่มีวันสิ้นสุด";
+
 export interface NewFeature {
   key: string;
   name: string;
@@ -60,9 +69,9 @@ export interface FeatureEdits {
 
 export const NO_EDITS: FeatureEdits = { extra: [], renamed: {}, deletedKeys: [] };
 
-/** ลำดับฟีเจอร์ทั้งหมด (รวมที่ถูกลบในร่าง) — ตามลำดับที่แอดมินจัด ถ้าไม่ได้จัดใช้ลำดับเดิม + ที่เพิ่มใหม่ต่อท้าย */
+/** ลำดับฟีเจอร์ทั้งหมด (รวมที่ถูกลบในร่าง) — ตามลำดับที่แอดมินจัด ถ้าไม่ได้จัดใช้ที่เพิ่มใหม่ (ล่าสุดก่อน) + ลำดับเดิม */
 export const orderedKeys = (features: FeatureDef[], e: FeatureEdits): string[] => {
-  const base = [...features.map((f) => f.key), ...e.extra.map((x) => x.key)];
+  const base = [...e.extra.map((x) => x.key).reverse(), ...features.map((f) => f.key)];
   if (!e.order) return base;
   const rank = (k: string) => {
     const i = e.order!.indexOf(k);
@@ -142,10 +151,14 @@ export function buildChanges({
     if (d.name.trim() !== b.name) changes.push({ text: `เปลี่ยนชื่อแพ็กเกจ ${displayName(b)} → ${d.name.trim()}`, before: b.name, after: d.name.trim() });
     if (d.description !== b.description)
       changes.push({ text: `เปลี่ยนคำอธิบาย ${pkgName(d.key)}`, before: b.description || "—", after: d.description || "—" });
+    if (d.note !== b.note) changes.push({ text: `เปลี่ยนหมายเหตุ ${pkgName(d.key)}`, before: b.note || "—", after: d.note || "—" });
+    if (d.paymentUrl !== b.paymentUrl) changes.push({ text: `เปลี่ยนลิงก์การชำระเงิน ${pkgName(d.key)}`, before: b.paymentUrl || "—", after: d.paymentUrl || "—" });
     if (d.color !== b.color)
       changes.push({ text: `เปลี่ยนสี ${pkgName(d.key)} → ${PACKAGE_COLORS[d.color].label}`, before: PACKAGE_COLORS[b.color].label, after: PACKAGE_COLORS[d.color].label });
     if (d.showOnWeb !== b.showOnWeb)
       changes.push({ text: `${d.showOnWeb ? "แสดงบนเว็บ" : "ซ่อนจากเว็บ"} ${pkgName(d.key)}`, before: b.showOnWeb ? "แสดงบนเว็บ" : "ไม่แสดง", after: d.showOnWeb ? "แสดงบนเว็บ" : "ไม่แสดง" });
+    if (d.showOnWeb && fmtWindow(d) !== fmtWindow(b))
+      changes.push({ text: `ช่วงเวลาแสดงบนเว็บ ${pkgName(d.key)}: ${fmtWindow(d)}`, before: b.showOnWeb ? fmtWindow(b) : "ไม่แสดง", after: fmtWindow(d) });
     if (d.onSale !== b.onSale)
       changes.push({ text: `${d.onSale ? "เปิดขาย" : "ปิดขาย"} ${pkgName(d.key)}`, before: b.onSale ? "เปิดขาย" : "ปิดขาย", after: d.onSale ? "เปิดขาย" : "ปิดขาย" });
   }
@@ -196,9 +209,8 @@ export function buildChanges({
   return { changes, impact };
 }
 
-/** จำนวนแพ็กเกจหลักที่แสดงบนเว็บ (ไม่นับ Enterprise) */
-export const webCount = (drafts: PackageDraft[]) => drafts.filter((d) => !d.deleted && d.key !== "enterprise" && d.showOnWeb).length;
-export const MAX_ON_WEB = 3;
+/** จำนวนแพ็กเกจหลักที่แสดงบนเว็บแบบไม่มีวันสิ้นสุด (ไม่นับ Enterprise และตัวที่มีวันสิ้นสุด/ยังไม่ถึงเวลา) */
+export const webCount = (drafts: PackageDraft[]) => drafts.filter((d) => !d.deleted && d.key !== "enterprise" && isAlwaysOnWeb(d, now())).length;
 
 /** ร่างที่บันทึกไว้ (ยังไม่เผยแพร่) ต่อหน้าแก้ไข: key แพ็กเกจ หรือ "new_1" สำหรับแพ็กเกจใหม่ · mock อยู่ในหน่วยความจำเหมือนข้อมูลอื่น รีโหลดหน้าแล้วหาย */
 export interface SavedDraft {
