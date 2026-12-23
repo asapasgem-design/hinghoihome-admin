@@ -23,10 +23,10 @@ export function FireflyMark({ size = "md" }: { size?: "md" | "lg" }) {
 const PER_VIEW = 3;
 const WEB_WIDTH = 1000; // ความกว้างหน้าเว็บจริงที่ย่อลงมาแสดง
 const MIN_SCALED = 520; // แคบกว่านี้ย่อแล้วอ่านไม่ออก แสดงทีละใบแทน
-const usersLine = (n: number) => `สิทธิ์เข้าใช้งานระบบ ${n} สิทธิ์ (รวมบัญชีหลัก)`;
+export const usersLine = (n: number) => `สิทธิ์เข้าใช้งานระบบ ${n} สิทธิ์ (รวมบัญชีหลัก)`;
 const placeLine = (n: number | null) => `เพิ่มสถานที่ได้ ${n ? `${n} แห่ง` : "ไม่จำกัด"}`;
 
-function Mark({ on, dark }: { on: boolean; dark?: boolean }) {
+export function Mark({ on, dark }: { on: boolean; dark?: boolean }) {
   return on ? (
     <span className="flex size-5.5 shrink-0 items-center justify-center rounded-full bg-[#31C48D] text-white">
       <Icon name="check" size={13} strokeWidth={3} />
@@ -101,7 +101,7 @@ export function CustomerPreview({
         ))}
         <p className="w-full text-[13px] text-muted-strong">
           {highlightKey
-            ? "กดบันทึกและเผยแพร่ เพื่อนำแพ็กเกจไปใช้งาน"
+            ? "กดบันทึกและเผยแพร่ เพื่อเปิดการใช้งานแพ็กเกจ"
             : statuses?.some((s) => s.tone === "yellow")
               ? "แสดงตัวอย่างหน้าเว็บตามการเรียงลำดับ · แก้ไขได้จนกว่าจะกด “บันทึกและเผยแพร่”"
               : "แสดงตามที่เผยแพร่อยู่บนหน้าเว็บ"}
@@ -163,7 +163,7 @@ export function CustomerPreview({
         {hiddenEdited && (
           <div className="mx-auto flex w-full max-w-90 flex-col gap-2 rounded-2xl border-2 border-dashed border-line-input p-3">
             <p className="flex items-center gap-1.5 text-[13px] font-semibold text-muted-strong">
-              <Icon name="eye" size={16} /> {webState(hiddenEdited, now()) === "scheduled" ? "ยังไม่ถึงเวลาแสดงบนเว็บ" : "ไม่แสดงหน้าเว็บ"}
+              <Icon name="eye" size={16} /> {webState(hiddenEdited, now()) === "scheduled" ? "ยังไม่ถึงช่วงแสดง" : "ไม่แสดงหน้าเว็บ"}
             </p>
             <PreviewCard pkg={hiddenEdited} features={features} editing />
           </div>
@@ -261,7 +261,7 @@ function PreviewCard({
     >
       <FireflyMark />
       {editing && (
-        <span className="relative mb-2 w-fit rounded-md bg-yellow-100 px-2.5 py-0.5 text-xs font-medium text-amber-text-strong">กำลังแก้ไข</span>
+        <span className="relative mb-2 w-fit rounded-md bg-yellow-100 px-2.5 py-0.5 text-xs font-medium text-amber-text-strong">{pkg.isNew ? "แพ็กเกจใหม่" : "กำลังแก้ไข"}</span>
       )}
       <h3 className={`relative pr-12 text-[22px] leading-tight font-medium @4xl:text-2xl ${dark ? "text-brand-yellow" : "text-ink"}`}>{pkg.name}</h3>
       <p className="relative mt-3 flex flex-wrap items-end gap-x-2 gap-y-1">

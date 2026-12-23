@@ -81,7 +81,7 @@ const BTN: Record<Variant, string> = {
 };
 
 const btnBase =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm transition disabled:cursor-not-allowed disabled:bg-line disabled:text-muted disabled:border-0";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm transition disabled:cursor-not-allowed disabled:bg-line disabled:text-muted! disabled:border-0";
 
 export function Button({ variant = "secondary", className, ...p }: ComponentProps<"button"> & { variant?: Variant }) {
   return <button type="button" className={cx(btnBase, BTN[variant], className)} {...p} />;

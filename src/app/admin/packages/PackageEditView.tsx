@@ -1,12 +1,12 @@
 "use client";
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import * as api from "@/lib/data/api";
 import type { PackageDraft } from "@/lib/data/api";
 import { useQuery } from "@/lib/data/useQuery";
 import type { FeatureDef, PackageColor, PackageDef, PackageKey, PackageStats } from "@/lib/data/types";
-import { PACKAGE_COLORS } from "@/lib/domain";
+import { PACKAGE_COLORS, pricePeriodLabel } from "@/lib/domain";
 import { Switch } from "@/components/ui/Choice";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
@@ -14,10 +14,12 @@ import { Button, ButtonLink, Card, ErrorState, LoadingState, PageHeader, Select 
 import { formatThaiDateTime } from "@/lib/format";
 import { CustomerPreview } from "./CustomerPreview";
 import { WebSchedule, scheduleError } from "./WebSchedule";
+import { ReasonField } from "./ReasonField";
 import {
   LIMITS,
   NO_EDITS,
   clearSavedDraft,
+  setNotice,
   getSavedDraft,
   newDraftId,
   saveSavedDraft,
@@ -31,6 +33,7 @@ import {
   toDrafts,
   webCount,
   type FeatureEdits,
+  type PendingMove,
 } from "./shared";
 
 interface Data {
@@ -121,7 +124,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
   const router = useRouter();
   const { pkgs, features, stats } = data;
   const base = useMemo(() => toDrafts(pkgs), [pkgs]);
-  const accounts = (k: PackageKey) => stats.find((s) => s.key === k)?.accounts ?? 0;
+  const rawAccounts = (k: PackageKey) => stats.find((s) => s.key === k)?.accounts ?? 0;
   const templates = base.filter((d) => d.key !== "enterprise");
 
   // แพ็กเกจใหม่กลับไปแก้ร่างเดิมเฉพาะตอนกดมาจาก "แก้ต่อ" (?draft=1) · หน้าแก้ไขแพ็กเกจเดิมโหลดร่างเสมอ
@@ -133,11 +136,16 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
     saved ? saved.drafts : mode === "new" ? withNewDraft(base, base.find((d) => d.key === fromKey) ?? base[0]) : base,
   );
   const [edits, setEdits] = useState<FeatureEdits>(saved?.edits ?? NO_EDITS);
+  // ย้ายลูกค้า: รอไว้จนกด "บันทึกและเผยแพร่" · ระหว่างรอ แพ็กเกจนี้นับว่าไม่มีลูกค้า (ลบพร้อมกันได้)
+  const [move, setMove] = useState<PendingMove | undefined>(saved?.move);
+  const accounts = (k: PackageKey) => (move && k === editKey ? 0 : rawAccounts(k));
   // ---------- ฟีเจอร์: แก้ชื่อ/คำอธิบาย และเพิ่มใหม่ ----------
   const [renaming, setRenaming] = useState<{ key: string; name: string; error: string | null } | null>(null);
   const [adding, setAdding] = useState<{ name: string; error: string | null } | null>(null);
   // ---------- ลบแพ็กเกจ ----------
-  const [deleting, setDeleting] = useState<{ moveTo: PackageKey | undefined } | null>(null);
+  const [deleting, setDeleting] = useState(saved?.deleting ?? false);
+  const [askDelete, setAskDelete] = useState(false);
+  const [moving, setMoving] = useState(false);
   // ---------- เผยแพร่ ----------
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -145,7 +153,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
   const [error, setError] = useState<string | null>(null);
 
   const draft = drafts.find((d) => d.key === editKey)!;
-  const n = accounts(editKey);
+  const n = rawAccounts(editKey);
   const set = (fn: (d: PackageDraft) => PackageDraft) => setDrafts((prev) => prev.map((d) => (d.key === editKey ? fn(d) : d)));
 
   // ---------- ชื่อ ----------
@@ -234,31 +242,40 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
 
   // ---------- ลบแพ็กเกจ ----------
   const moveOptions = drafts.filter((d) => !d.deleted && d.key !== "enterprise" && d.key !== editKey);
-  // ปลายทางที่เลือกไว้ (ยังไม่ถือว่าลบ จนกว่าจะกดปุ่มลบ)
+  // ปลายทางที่เลือกไว้สำหรับย้ายลูกค้า
   const [moveTarget, setMoveTarget] = useState<PackageKey | undefined>(undefined);
-  const chosenTarget = moveOptions.some((d) => d.key === moveTarget) ? moveTarget : moveOptions[0]?.key;
+  const chosenTarget = moveOptions.some((d) => d.key === (move?.to ?? moveTarget)) ? (move?.to ?? moveTarget) : undefined;
+  // ย้ายไปแพ็กเกจตามที่เผยแพร่อยู่ ไม่ใช่ค่าที่กำลังแก้ค้างไว้
+  const movePkgs = [
+    { label: "จาก", pkg: pkgs.find((p) => p.key === editKey), box: "border-line bg-page" },
+    { label: "ย้ายเป็น", pkg: pkgs.find((p) => p.key === chosenTarget), box: "border-2 border-brand-yellow bg-yellow-50" },
+  ];
   // ต้องมีแพ็กเกจแสดงบนเว็บอย่างน้อย 1 ตัวเสมอ (ไม่นับตัวนี้)
   const others = webCount(drafts.filter((d) => d.key !== editKey));
-  const deleteBlocked = others === 0
-      ? "ต้องมีอย่างน้อย 1 แพ็กเกจที่แสดงบนเว็บแบบไม่มีวันสิ้นสุด · เปิดแพ็กเกจอื่นก่อน"
-      : n > 0 && moveOptions.length === 0
-        ? "ไม่มีแพ็กเกจปลายทางให้ย้ายลูกค้า"
+  const deleteBlocked =
+    accounts(editKey) > 0
+      ? `ลบไม่ได้ เพราะยังมีลูกค้าใช้อยู่ ${n.toLocaleString("en-US")} ราย · ย้ายลูกค้าออกก่อน`
+      : others === 0
+        ? "ต้องมีอย่างน้อย 1 แพ็กเกจที่แสดงบนเว็บแบบไม่มีวันสิ้นสุด · เปิดแพ็กเกจอื่นก่อน"
         : null;
-  const effective = deleting ? drafts.map((d) => (d.key === editKey ? { ...d, deleted: true, moveTo: n > 0 ? deleting.moveTo : undefined } : d)) : drafts;
+  const effective = deleting ? drafts.map((d) => (d.key === editKey ? { ...d, deleted: true } : d)) : drafts;
 
-  const { changes, impact } = buildChanges({ base, drafts: effective, features, edits, accounts });
+  const built = buildChanges({ base, drafts: effective, features, edits, accounts });
+  const moveText = move && `ย้ายลูกค้า ${n.toLocaleString("en-US")} ราย จาก ${displayName(base.find((d) => d.key === editKey)!)} ไป ${displayName(drafts.find((d) => d.key === move.to)!)}`;
+  const changes = moveText ? [{ text: moveText, before: "—", after: moveText }, ...built.changes] : built.changes;
+  const impact = built.impact + (move ? n : 0);
   const onWebCount = webCount(effective);
   const webOk = onWebCount >= 1;
   // ช่วงเดิมที่หมดไปแล้วไม่ขวางการแก้ส่วนอื่น
   const was = base.find((d) => d.key === editKey);
   const badSchedule = (draft.webFrom !== was?.webFrom || draft.webUntil !== was?.webUntil) && !!scheduleError(draft);
-  const canPublish = changes.length > 0 && webOk && (deleting !== null || (!nameError && !linkError && !badSchedule));
+  const canPublish = changes.length > 0 && webOk && (deleting || (!nameError && !linkError && !badSchedule));
 
   /** เก็บร่างไว้ก่อน ยังไม่เผยแพร่ — กลับมาแก้ต่อและเผยแพร่ทีหลังได้ */
   const saveDraft = () => {
     const key = storeKey ?? newDraftId();
     setStoreKey(key);
-    saveSavedDraft(key, { drafts, edits, fromKey });
+    saveSavedDraft(key, { drafts, edits, fromKey, move, deleting });
     router.push(LIST);
   };
   const discardDraft = () => {
@@ -267,17 +284,27 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
   };
   // ป้ายสถานะเดียวกับในตารางแพ็กเกจ
   const previewStatuses: { text: string; tone: "green" | "yellow" }[] =
-    mode === "new"
-      ? [{ text: "แบบร่าง · ยังไม่เผยแพร่", tone: "yellow" }]
-      : [{ text: "เผยแพร่แล้ว", tone: "green" }, ...(changes.length > 0 || saved ? [{ text: "กำลังแก้ไข", tone: "yellow" as const }] : [])];
+    mode === "new" || changes.length > 0 || saved
+      ? [{ text: "ยังไม่เผยแพร่", tone: "yellow" }]
+      : [{ text: "เผยแพร่แล้ว", tone: "green" }];
   const openConfirm = () => {
     setError(null);
+    // เหตุผลที่กรอกตอนย้ายไว้แล้ว ไม่ต้องพิมพ์ซ้ำ (แก้ได้)
+    if (move) setReason((r) => r || move.reason);
     setConfirmOpen(true);
   };
   const closeConfirm = () => {
     setConfirmOpen(false);
-    setDeleting(null);
     setReason("");
+  };
+  const closeMove = () => {
+    setMoving(false);
+    setReason("");
+  };
+  const confirmMove = () => {
+    if (!reason.trim() || !chosenTarget) return;
+    setMove({ to: chosenTarget, reason: reason.trim() });
+    closeMove();
   };
   const publish = async () => {
     if (!reason.trim() || busy) return;
@@ -285,6 +312,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
     setError(null);
     try {
       await api.publishPackages({
+        move: move && { from: editKey, to: move.to },
         packages: effective.map((d, i) => ({ ...d, order: i })),
         newFeatures: edits.extra.map((e) => ({ key: e.key, name: e.name, permissionKeys: [] })),
         renamedFeatures: Object.keys(edits.renamed)
@@ -299,6 +327,11 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
         impactAccounts: impact,
       });
       if (storeKey) clearSavedDraft(storeKey);
+      if (deleting) {
+        const gone = displayName(base.find((d) => d.key === editKey)!);
+        const moved = move ? ` · ย้ายลูกค้า ${n.toLocaleString("en-US")} ราย ไป ${displayName(drafts.find((d) => d.key === move.to)!)}` : "";
+        setNotice(`ลบ ${gone} แล้ว${moved}`);
+      }
       router.push(LIST);
     } catch (e) {
       setError(e instanceof Error ? e.message : "เผยแพร่ไม่สำเร็จ");
@@ -314,7 +347,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
     <>
       <PageHeader crumbs={crumbs(mode === "new" ? "สร้างแพ็กเกจใหม่" : displayName(draft))} title={title} />
 
-      <div className="grid items-start gap-5 2xl:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
+      <div className="grid items-start gap-5 2xl:grid-cols-2">
         <div className="flex flex-col gap-5">
           {saved && (
             <div className="flex flex-wrap items-center gap-3 rounded-card bg-yellow-50 px-4 py-3 text-sm">
@@ -410,7 +443,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                     <span aria-hidden="true" className="text-sm font-semibold">เริ่มจากแพ็กเกจ</span>
                     <Select
                       label="เริ่มจากแพ็กเกจ"
-                      className="flex-1"
+                      className="w-56"
                       value={fromKey}
                       onChange={(e) => {
                         const t = templates.find((x) => x.key === e.target.value);
@@ -436,9 +469,9 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                   >
                     <input autoFocus value={adding.name} onChange={(e) => setAdding({ ...adding, name: e.target.value, error: null })} placeholder="ชื่อฟีเจอร์ใหม่" aria-label="ชื่อฟีเจอร์ใหม่" className={inputCls} />
                     {adding.error && <p role="alert" className="text-sm text-danger-strong">{adding.error}</p>}
-                    <span className="flex gap-2">
+                    <span className="flex justify-end gap-2">
                       <Button onClick={() => setAdding(null)}>ยกเลิก</Button>
-                      <Button type="submit" variant="primary" className="ml-auto">เพิ่มฟีเจอร์</Button>
+                      <Button type="submit" variant="primary">เพิ่มฟีเจอร์</Button>
                     </span>
                   </form>
                 )}
@@ -496,9 +529,9 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                           >
                             <input autoFocus value={renaming.name} onChange={(e) => setRenaming({ ...renaming, name: e.target.value, error: null })} aria-label={`ชื่อใหม่ของ ${nm}`} className="h-10 rounded-xl border border-line-input bg-surface px-3 text-sm focus:border-brand-focus" />
                             {renaming.error && <span role="alert" className="text-xs text-danger-strong">{renaming.error}</span>}
-                            <span className="flex gap-2">
-                              <Button onClick={() => setRenaming(null)} className="h-9 px-3 text-sm">ยกเลิก</Button>
-                              <Button type="submit" variant="navy" className="ml-auto h-9 px-3 text-sm">บันทึก</Button>
+                            <span className="flex justify-end gap-2">
+                              <Button onClick={() => setRenaming(null)}>ยกเลิก</Button>
+                              <Button type="submit" variant="primary">บันทึก</Button>
                             </span>
                           </form>
                         ) : (
@@ -554,7 +587,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                         }}
                         className={`${inputCls} tabular-nums`}
                       />
-                      {t.hint && <span className="text-sm text-muted-strong">{t.hint}</span>}
+                      {t.hint && <span className="text-sm whitespace-pre-line text-muted-strong">{t.hint}</span>}
                     </label>
                   ))}
                   {LIMITS.map((l) => (
@@ -582,53 +615,61 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                 {!deleting && !webOk && <p role="alert" className="text-sm text-danger-strong">ต้องมีอย่างน้อย 1 แพ็กเกจที่แสดงบนเว็บแบบไม่มีวันสิ้นสุด · เปิดแพ็กเกจอื่นก่อน</p>}
               </Card>
 
-              {/* ---------- ลบแพ็กเกจ ---------- */}
-              {mode === "edit" && (
-                <Card className="flex flex-col gap-3 border-danger-strong/40 p-5">
-                  <h2 className={h2}>ลบแพ็กเกจ</h2>
-                  {deleteBlocked ? (
-                    <p className="text-sm text-muted-strong">{deleteBlocked}</p>
-                  ) : n > 0 ? (
+              {/* ---------- ย้ายลูกค้า ---------- */}
+              {mode === "edit" && n > 0 && (
+                <Card className="flex flex-col gap-3 p-5">
+                  <h2 className={h2}>ย้ายลูกค้า</h2>
+                  {move ? (
                     <>
-                      <p className="text-sm">ยังมีลูกค้า <strong>{n.toLocaleString("en-US")} ราย</strong> · ต้องย้ายลูกค้าทั้งหมดก่อนลบ</p>
+                      <p role="status" className="text-sm">
+                        จะย้ายลูกค้า <strong>{n.toLocaleString("en-US")} ราย</strong> ไป <strong>{displayName(drafts.find((d) => d.key === move.to)!)}</strong> เมื่อบันทึกและเผยแพร่
+                      </p>
+                      <span className="flex justify-end">
+                        <Button onClick={() => { setMoveTarget(move.to); setMove(undefined); setDeleting(false); }}>ยกเลิกการย้าย</Button>
+                      </span>
+                    </>
+                  ) : moveOptions.length === 0 ? (
+                    <p className="text-sm text-muted-strong">ไม่มีแพ็กเกจปลายทางให้ย้ายลูกค้า</p>
+                  ) : (
+                    <>
+                      <p className="text-sm">มีลูกค้าใช้แพ็กเกจนี้ <strong>{n.toLocaleString("en-US")} ราย</strong></p>
                       <label className="flex max-w-90 flex-col gap-1.5">
                         <span className="text-sm font-semibold">ย้ายลูกค้าทั้งหมดไปที่</span>
-                        <Select
-                          label="ย้ายลูกค้าทั้งหมดไปที่"
-                          value={chosenTarget}
-                          onChange={(e) => setMoveTarget(e.target.value)}
-                          className="w-full"
-                        >
+                        <Select label="ย้ายลูกค้าทั้งหมดไปที่" value={chosenTarget ?? ""} onChange={(e) => setMoveTarget(e.target.value)} className="w-full">
+                          <option value="" disabled>เลือกแพ็กเกจ</option>
                           {moveOptions.map((d) => (
                             <option key={d.key} value={d.key}>{displayName(d)}</option>
                           ))}
                         </Select>
                       </label>
-                      <span>
-                        <Button
-                          variant="danger"
-                          onClick={() => {
-                            setDeleting({ moveTo: chosenTarget });
-                            openConfirm();
-                          }}
-                        >
-                          ย้ายทั้งหมด {n.toLocaleString("en-US")} ราย ไป {displayName(drafts.find((d) => d.key === chosenTarget)!)} แล้วลบ
-                        </Button>
+                      <span className="flex justify-end">
+                        <Button onClick={() => setMoving(true)} disabled={!chosenTarget}>ย้ายลูกค้าทั้งหมด</Button>
                       </span>
                     </>
+                  )}
+                </Card>
+              )}
+
+              {/* ---------- ลบแพ็กเกจ ---------- */}
+              {mode === "edit" && (
+                <Card className="flex flex-col gap-3 border-danger-strong/40 p-5">
+                  <h2 className={h2}>ลบแพ็กเกจ</h2>
+                  {deleting ? (
+                    <p role="status" className="text-sm text-danger-strong">
+                      แพ็กเกจ <strong>{displayName(draft)}</strong> จะถูกลบเมื่อกดบันทึกและเผยแพร่
+                    </p>
                   ) : (
-                    <span>
-                      <Button
-                        variant="danger"
-                        onClick={() => {
-                          setDeleting({ moveTo: undefined });
-                          openConfirm();
-                        }}
-                      >
+                    deleteBlocked && <p className="text-sm text-muted-strong">{deleteBlocked}</p>
+                  )}
+                  <span className="flex justify-end">
+                    {deleting ? (
+                      <Button onClick={() => setDeleting(false)}>ยกเลิกการลบ</Button>
+                    ) : (
+                      <Button className="border-(--red-300)! enabled:text-(--red-700)!" disabled={!!deleteBlocked} onClick={() => setAskDelete(true)}>
                         <Icon name="trash" size={18} /> ลบแพ็กเกจนี้
                       </Button>
-                    </span>
-                  )}
+                    )}
+                  </span>
                 </Card>
               )}
           </>
@@ -636,53 +677,97 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
           {/* ---------- แถบเผยแพร่ ---------- */}
           <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-card border-2 border-brand-yellow bg-yellow-50 px-5 py-3.5 shadow-sm">
             <span className="w-full text-sm text-neutral-800">
-              {changes.length ? <strong>แก้ไข {changes.length} รายการ</strong> : "ยังไม่มีการแก้ไข"}
+              {mode === "new" ? <strong>แพ็กเกจใหม่ · ยังไม่เผยแพร่</strong> : changes.length ? <strong>แก้ไข {changes.length} รายการ</strong> : "ยังไม่มีการแก้ไข"}
               {mode === "edit" && changes.length > 0 && ` · กระทบลูกค้า ${impact.toLocaleString("en-US")} ราย`}
             </span>
-            <ButtonLink href={LIST}>ยกเลิก</ButtonLink>
-            <Button onClick={saveDraft} disabled={changes.length === 0} className="ml-auto">บันทึกร่าง</Button>
+            <ButtonLink href={LIST} className="ml-auto">ยกเลิก</ButtonLink>
+            <Button onClick={saveDraft} disabled={changes.length === 0}>บันทึกร่าง</Button>
             <Button variant="primary" onClick={openConfirm} disabled={!canPublish}>บันทึกและเผยแพร่</Button>
           </div>
         </div>
 
         <div className="2xl:sticky 2xl:top-24">
-          <CustomerPreview packages={effective.filter((d) => d.key === editKey && !d.deleted)} features={previewFeatures(features, edits)} statuses={previewStatuses} highlightKey={deleting ? undefined : editKey} />
+          {deleting ? (
+            <Card className="p-5">
+              <p className="text-center text-sm text-muted-strong">แพ็กเกจนี้จะหายจากหน้าเว็บเมื่อบันทึกและเผยแพร่</p>
+            </Card>
+          ) : (
+            <CustomerPreview packages={effective.filter((d) => d.key === editKey && !d.deleted)} features={previewFeatures(features, edits)} statuses={previewStatuses} highlightKey={editKey} />
+          )}
         </div>
       </div>
 
       <Modal
+        open={askDelete}
+        onClose={() => setAskDelete(false)}
+        title={`ลบ ${displayName(draft)}?`}
+        description="ยังไม่ลบตอนนี้ · ยกเลิกได้จนกว่าจะกดบันทึกและเผยแพร่"
+        footer={
+          <>
+            <Button onClick={() => setAskDelete(false)} className="ml-auto">ยกเลิก</Button>
+            <Button variant="danger" onClick={() => { setDeleting(true); setAskDelete(false); }}>
+              ลบแพ็กเกจ
+            </Button>
+          </>
+        }
+      >
+        <p className="flex items-start gap-3 rounded-control border border-red-300 bg-danger-tint px-3.5 py-3 text-sm text-danger-strong">
+          <Icon name="trash" size={20} className="shrink-0" />
+          <span>แพ็กเกจ <strong>{displayName(draft)}</strong> จะถูกลบเมื่อกดบันทึกและเผยแพร่</span>
+        </p>
+      </Modal>
+
+      <Modal
+        open={moving}
+        onClose={closeMove}
+        title="ยืนยันการย้ายลูกค้า"
+        description={`ลูกค้า ${n.toLocaleString("en-US")} ราย · จะมีผลเมื่อบันทึกและเผยแพร่`}
+        footer={
+          <>
+            <Button onClick={closeMove} className="ml-auto">ยกเลิก</Button>
+            <Button variant="primary" onClick={confirmMove} disabled={!reason.trim()}>
+              ย้ายลูกค้า
+            </Button>
+          </>
+        }
+      >
+        <dl className="mb-4 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
+          {movePkgs.map(({ label, pkg, box }, i) => (
+            <Fragment key={label}>
+              {i > 0 && <Icon name="arrowRight" size={22} strokeWidth={2.2} className="shrink-0 rotate-90 self-center sm:rotate-0" />}
+              {pkg && (
+                <div className={`flex flex-1 flex-col gap-0.5 rounded-control border px-3.5 py-3 ${box}`}>
+                  <dt className="text-xs font-medium text-muted-strong">{label}</dt>
+                  <dd className="text-base font-semibold">{pkg.name}</dd>
+                  <dd className="text-[13px] text-muted-strong">{pkg.priceYearly ? `${pkg.priceYearly.toLocaleString("en-US")} บาท ${pricePeriodLabel(pkg)}` : "ฟรี"}</dd>
+                </div>
+              )}
+            </Fragment>
+          ))}
+        </dl>
+        <ReasonField value={reason} onChange={setReason} />
+      </Modal>
+
+      <Modal
         open={confirmOpen}
         onClose={closeConfirm}
-        title={deleting ? `ลบ ${displayName(draft)}` : "ยืนยันการเผยแพร่"}
+        title="ยืนยันการเผยแพร่"
         description={mode === "new" ? "มีผลทันที" : `มีผลทันที · กระทบลูกค้า ${impact.toLocaleString("en-US")} ราย`}
         footer={
           <>
-            <Button onClick={closeConfirm}>ยกเลิก</Button>
-            <Button variant={deleting ? "danger" : "primary"} onClick={publish} disabled={!reason.trim() || busy} className="ml-auto">
+            <Button onClick={closeConfirm} className="ml-auto">ยกเลิก</Button>
+            <Button variant={deleting ? "danger" : "primary"} onClick={publish} disabled={!reason.trim() || busy}>
               {busy ? "กำลังเผยแพร่…" : deleting ? "ลบและเผยแพร่" : "เผยแพร่"}
             </Button>
           </>
         }
       >
-        <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
+        <ul className="flex list-disc flex-col gap-1.5 pl-5 text-base">
           {changes.map((c, i) => (
-            <li key={i}>{c.text}</li>
+            <li key={i} className={deleting && c.text === `ลบ ${displayName(base.find((d) => d.key === editKey)!)}` ? "text-danger-strong" : undefined}>{c.text}</li>
           ))}
         </ul>
-        <label className="mt-4 flex flex-col gap-1.5">
-          <span className="text-sm font-semibold">
-            เหตุผล <span className="text-danger-strong" aria-hidden="true">*</span>
-          </span>
-          <textarea
-            data-autofocus
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            rows={3}
-            placeholder="เช่น Marketing ปรับแพ็กเกจปี 2570"
-            className="rounded-xl border border-line-input bg-surface px-4 py-2.5 text-sm focus:border-brand-focus"
-          />
-          <span className="text-xs text-muted-strong">บันทึกในประวัติการแก้ไขพร้อมชื่อผู้แก้</span>
-        </label>
+        <ReasonField value={reason} onChange={setReason} className="mt-4" />
         {error && <p role="alert" className="mt-3 text-sm font-medium text-danger-strong">{error}</p>}
       </Modal>
     </>

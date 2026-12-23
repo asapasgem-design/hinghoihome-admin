@@ -44,9 +44,9 @@ export const priceUnit = (m: number | null) =>
 
 /** เงื่อนไขแพ็กเกจ — เว้นว่างหรือ 0 = ค่า "empty" */
 export const TERMS: { key: TermKey; name: string; hint?: string; unit: string; empty: string; fmt: (v: number | null) => string }[] = [
-  { key: "durationMonths", name: "ระยะเวลาใช้งาน", hint: "กรอกจำนวนเดือนต่อแพ็กเกจ · เว้นว่าง = ไม่มีหมดอายุ", unit: "เดือน", empty: "ไม่มีกำหนด", fmt: fmtDuration },
-  { key: "priceYearly", name: "ราคาแพ็กเกจ", hint: "ราคาต่อรอบระยะเวลาใช้งาน · เว้นว่าง = ฟรี", unit: "บาท", empty: "ฟรี", fmt: fmtPrice },
-  { key: "placeLimit", name: "เพิ่มสถานที่", hint: "จำนวนสถานที่ที่เพิ่มได้ · เว้นว่าง = ไม่จำกัด", unit: "แห่ง", empty: "ไม่จำกัด", fmt: fmtPlace },
+  { key: "durationMonths", name: "ระยะเวลาใช้งาน", hint: "กรอกจำนวนเดือนต่อแพ็กเกจ\nเว้นว่าง = ไม่มีหมดอายุ", unit: "เดือน", empty: "ไม่มีกำหนด", fmt: fmtDuration },
+  { key: "priceYearly", name: "ราคาแพ็กเกจ", hint: "ราคาต่อรอบระยะเวลาใช้งาน\nเว้นว่าง = ฟรี", unit: "บาท", empty: "ฟรี", fmt: fmtPrice },
+  { key: "placeLimit", name: "เพิ่มสถานที่", hint: "จำนวนสถานที่ที่เพิ่มได้\nเว้นว่าง = ไม่จำกัด", unit: "แห่ง", empty: "ไม่จำกัด", fmt: fmtPlace },
 ];
 
 /** "ไม่มีวันสิ้นสุด" หรือ "12 พ.ย. 2569 00:00 – ไม่มีวันสิ้นสุด" */
@@ -130,7 +130,6 @@ export function buildChanges({
 
   const changes: Change[] = [];
   const affected = new Set<PackageKey>();
-  let movedAccounts = 0;
   for (const d of drafts) {
     if (d.isNew) {
       if (!d.deleted) changes.push({ text: `เพิ่มแพ็กเกจ ${d.name}`, before: "—", after: d.name });
@@ -138,14 +137,7 @@ export function buildChanges({
     }
     const b = baseOf(d.key);
     if (d.deleted) {
-      const n = accounts(d.key);
-      movedAccounts += n;
-      const target = d.moveTo ? pkgName(d.moveTo) : null;
-      changes.push({
-        text: target && n ? `ลบ ${displayName(b)} · ย้ายลูกค้า ${n.toLocaleString("en-US")} ราย ไป ${target}` : `ลบ ${displayName(b)}`,
-        before: displayName(b),
-        after: target ? `ย้ายไป ${target}` : "—",
-      });
+      changes.push({ text: `ลบ ${displayName(b)}`, before: displayName(b), after: "—" });
       continue;
     }
     if (d.name.trim() !== b.name) changes.push({ text: `เปลี่ยนชื่อแพ็กเกจ ${displayName(b)} → ${d.name.trim()}`, before: b.name, after: d.name.trim() });
@@ -205,20 +197,30 @@ export function buildChanges({
     changes.push({ text: `เรียงลำดับฟีเจอร์ใหม่: ${seq}`, before: liveOrder({ ...edits, order: undefined }).map((k) => nameOf(k)).join(" → "), after: seq });
   }
   for (const c of changes) if (c.pkg) affected.add(c.pkg);
-  const impact = [...affected].reduce((t, k) => t + accounts(k), 0) + movedAccounts;
+  const impact = [...affected].reduce((t, k) => t + accounts(k), 0);
   return { changes, impact };
 }
 
 /** จำนวนแพ็กเกจหลักที่แสดงบนเว็บแบบไม่มีวันสิ้นสุด (ไม่นับ Enterprise และตัวที่มีวันสิ้นสุด/ยังไม่ถึงเวลา) */
 export const webCount = (drafts: PackageDraft[]) => drafts.filter((d) => !d.deleted && d.key !== "enterprise" && isAlwaysOnWeb(d, now())).length;
 
+export type PendingMove = { to: PackageKey; reason: string };
+
 /** ร่างที่บันทึกไว้ (ยังไม่เผยแพร่) ต่อหน้าแก้ไข: key แพ็กเกจ หรือ "new_1" สำหรับแพ็กเกจใหม่ · mock อยู่ในหน่วยความจำเหมือนข้อมูลอื่น รีโหลดหน้าแล้วหาย */
 export interface SavedDraft {
   drafts: PackageDraft[];
   edits: FeatureEdits;
   fromKey: PackageKey;
+  /** ย้ายลูกค้าที่รอเผยแพร่ */
+  move?: PendingMove;
+  /** ลบแพ็กเกจที่รอเผยแพร่ */
+  deleting?: boolean;
   savedAt: string;
 }
+/** ข้อความแจ้งผลหลังเผยแพร่ ให้หน้ารายการแสดงครั้งเดียว */
+let notice: string | null = null;
+export const getNotice = () => notice;
+export const setNotice = (v: string | null) => { notice = v; };
 const savedDrafts = new Map<string, SavedDraft>();
 export const getSavedDraft = (key: string) => savedDrafts.get(key);
 export const saveSavedDraft = (key: string, d: Omit<SavedDraft, "savedAt">) => savedDrafts.set(key, { ...d, savedAt: new Date().toISOString() });

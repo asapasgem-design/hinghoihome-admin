@@ -33,6 +33,8 @@ const all = (on: string[]) =>
 export const PACKAGES: PackageDef[] = [
   {
     key: "basic",
+    createdAt: "2025-06-02T10:00:00+07:00", // วันที่และผู้จัดทำเป็นตัวอย่าง
+    createdBy: "Admin A",
     name: "หิ่งห้อยเบสิค",
     order: 0,
     color: "gray",
@@ -47,6 +49,8 @@ export const PACKAGES: PackageDef[] = [
   },
   {
     key: "pro",
+    createdAt: "2025-06-02T10:00:00+07:00", // วันที่และผู้จัดทำเป็นตัวอย่าง
+    createdBy: "Admin A",
     name: "หิ่งห้อยโปร",
     paymentUrl: "https://example.com/pay/pro", // ลิงก์ตัวอย่าง
     order: 1,
@@ -63,6 +67,8 @@ export const PACKAGES: PackageDef[] = [
   },
   {
     key: "premium",
+    createdAt: "2025-06-02T10:00:00+07:00", // วันที่และผู้จัดทำเป็นตัวอย่าง
+    createdBy: "Admin A",
     name: "หิ่งห้อยพรีเมี่ยม",
     paymentUrl: "https://example.com/pay/premium", // ลิงก์ตัวอย่าง
     order: 2,
@@ -80,6 +86,8 @@ export const PACKAGES: PackageDef[] = [
   // ตัวอย่างสำหรับลองดูการเลื่อนในหน้าเว็บ (ชื่อ/ราคาสมมติ) — ลบได้เมื่อมีข้อมูลจริง
   {
     key: "plus",
+    createdAt: "2026-02-16T10:00:00+07:00", // วันที่และผู้จัดทำเป็นตัวอย่าง
+    createdBy: "Admin B",
     name: "หิ่งห้อยพลัส",
     order: 3,
     color: "green",
@@ -95,6 +103,8 @@ export const PACKAGES: PackageDef[] = [
   },
   {
     key: "max",
+    createdAt: "2026-10-20T10:00:00+07:00", // วันที่และผู้จัดทำเป็นตัวอย่าง
+    createdBy: "Admin A",
     name: "หิ่งห้อยแม็กซ์",
     order: 4,
     color: "purple",
@@ -111,6 +121,8 @@ export const PACKAGES: PackageDef[] = [
   },
   {
     key: "promo",
+    createdAt: "2026-08-17T10:00:00+07:00", // วันที่และผู้จัดทำเป็นตัวอย่าง
+    createdBy: "Admin B",
     name: "หิ่งห้อยโปรปลายฝน",
     order: 5,
     color: "orange",
@@ -127,6 +139,8 @@ export const PACKAGES: PackageDef[] = [
   },
   {
     key: "lite",
+    createdAt: "2026-05-11T10:00:00+07:00", // วันที่และผู้จัดทำเป็นตัวอย่าง
+    createdBy: "Admin A",
     name: "หิ่งห้อยไลต์",
     order: 6,
     color: "sky",
@@ -141,6 +155,8 @@ export const PACKAGES: PackageDef[] = [
   },
   {
     key: "enterprise",
+    createdAt: "2025-06-02T10:00:00+07:00", // วันที่และผู้จัดทำเป็นตัวอย่าง
+    createdBy: "Admin A",
     name: "แพ็กเกจเฉพาะลูกค้า",
     order: 7,
     color: "sky",

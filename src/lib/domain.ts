@@ -20,7 +20,7 @@ export const PACKAGE_COLORS: Record<
   gray: {
     label: "เทา",
     badge: "bg-line-soft text-navy-700",
-    card: "border-[#F5C542] bg-[linear-gradient(165deg,#FFF4C7_0%,#FFFFFF_38%)] text-ink",
+    card: "border-[#D1D5DB] bg-[linear-gradient(165deg,#E5E7EB_0%,#F3F4F6_42%,#FFFFFF_100%)] text-ink",
     dark: false,
     bar: "var(--neutral-400)",
   },
@@ -65,6 +65,27 @@ export const PACKAGE_COLORS: Record<
     card: "border-[#FDBA8C] bg-[linear-gradient(165deg,#FCD9BD_0%,#FFF8F1_42%,#FFFFFF_100%)] text-ink",
     dark: false,
     bar: "#FF5A1F",
+  },
+  pink: {
+    label: "ชมพู",
+    badge: "bg-[#FCE8F3] text-[#99154B]",
+    card: "border-[#F8B4D9] bg-[linear-gradient(165deg,#FAD1E8_0%,#FDF2F8_42%,#FFFFFF_100%)] text-ink",
+    dark: false,
+    bar: "#E74694",
+  },
+  red: {
+    label: "แดง",
+    badge: "bg-[#FBD5D5] text-[#771D1D]",
+    card: "border-[#F05252] bg-[linear-gradient(165deg,#F89B9B_0%,#FBD5D5_42%,#FEF2F2_100%)] text-ink",
+    dark: false,
+    bar: "#E02424",
+  },
+  brown: {
+    label: "น้ำตาล",
+    badge: "bg-[#F1E4D8] text-[#6B3F1D]",
+    card: "border-[#D6B89C] bg-[linear-gradient(165deg,#EBD9C8_0%,#F9F3EE_42%,#FFFFFF_100%)] text-ink",
+    dark: false,
+    bar: "#96633B",
   },
 };
 

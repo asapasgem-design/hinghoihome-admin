@@ -219,17 +219,13 @@ textarea::placeholder {
     display: none;
   }
 
-  /* ครึ่งจอ: ให้ที่กับช่องแพ็กเกจ วันที่ใต้สวิตช์ตัดบรรทัดแทน */
+  /* ครึ่งจอ: คำอธิบายแพ็กเกจกว้างเต็มช่องเท่าที่ตารางเหลือให้ */
   html[data-preview="half"] .pkg-desc {
-    width: 12.5rem;
+    width: auto;
+    max-width: 15rem;
   }
 
   html[data-preview="half"] .r-main th {
-    white-space: normal;
-  }
-
-  html[data-preview="half"] .web-dates span {
-    width: 5rem;
     white-space: normal;
   }
 
@@ -242,5 +238,14 @@ textarea::placeholder {
 /* ตารางที่คอลัมน์เยอะ: ใช้หน้าตา ds-table ของทีม แต่ลดระยะซ้ายขวาไม่ให้ล้นจอ */
 @media (min-width: 768px) {
   .ds-table.ds-dense th, .ds-table.ds-dense td { padding-inline: 8px !important; }
+  /* ทุกแถวสูงเท่ากัน: ข้อความยาวตัดด้วย line-clamp ในตาราง */
+  .ds-table.ds-short > tbody td { height: 80px; padding-block: 6px !important; }
+  .ds-table.ds-short [role="switch"] { height: 28px; }
   .ds-table.ds-dense tr > :first-child { padding-left: 16px !important; }
+}
+
+/* ครึ่งจอ: ลดระยะในช่องอีกนิด ให้วันที่อยู่บรรทัดละวันโดยตารางไม่ล้น */
+@media (min-width: 1240px) {
+  html[data-preview="half"] .ds-table.ds-dense th, html[data-preview="half"] .ds-table.ds-dense td { padding-inline: 4px !important; }
+  html[data-preview="half"] .ds-table.ds-dense tr > :first-child { padding-left: 12px !important; }
 }
