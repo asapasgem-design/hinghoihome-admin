@@ -33,7 +33,7 @@ function Mark({ on, dark }: { on: boolean; dark?: boolean }) {
       <span className="sr-only">มี</span>
     </span>
   ) : (
-    <span className={`flex size-5.5 shrink-0 items-center justify-center rounded-full border ${dark ? "border-white/30 text-white/40" : "border-[#9CA3AF] text-[#9CA3AF]"}`}>
+    <span className={`flex size-5.5 shrink-0 items-center justify-center rounded-full border ${dark ? "border-white/30 text-white/40" : "border-neutral-400 text-neutral-400"}`}>
       <Icon name="close" size={11} strokeWidth={2.6} />
       <span className="sr-only">ไม่มี</span>
     </span>
@@ -90,12 +90,12 @@ export function CustomerPreview({
   const paged = shown.length > perView;
 
   return (
-    <section id="customer-preview" aria-labelledby="customer-preview-title" className="@container overflow-clip rounded-card border border-line bg-surface">
+    <section id="customer-preview" aria-labelledby="customer-preview-title" className="@container overflow-clip rounded-card border border-line bg-surface shadow-card">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-surface px-5 py-4">
         <div className="flex min-w-40 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
         <h2 id="customer-preview-title" className="text-[17px] font-semibold">ตัวอย่างหน้าเว็บ</h2>
         {statuses?.map((s) => (
-          <span key={s.text} className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${s.tone === "green" ? "bg-green-100 text-green-800" : "bg-yellow-100 text-amber-text-strong"}`}>
+          <span key={s.text} className={`rounded-md px-2.5 py-0.5 text-xs font-medium ${s.tone === "green" ? "bg-green-100 text-green-800" : "bg-yellow-100 text-amber-text-strong"}`}>
             {s.text}
           </span>
         ))}
@@ -120,7 +120,7 @@ export function CustomerPreview({
         <p className="mt-1 text-xl font-semibold">เลือกแพ็กเกจ</p>
       </div>
 
-      <div className="flex flex-col gap-6 bg-[#F9FAFB] px-5 py-7">
+      <div className="flex flex-col gap-6 bg-neutral-50 px-5 py-7">
         {shown.length === 0 ? (
           highlightKey ? null : (
             <p className="rounded-card border border-dashed border-line-input bg-surface px-5 py-8 text-center text-sm text-muted-strong">
@@ -190,7 +190,7 @@ export function CustomerPreview({
             {compareOpen && (
               <div id="preview-compare" className="w-full overflow-x-auto rounded-lg border border-line bg-surface">
                 <table className="w-full min-w-max text-sm">
-                  <thead className="bg-[#F9FAFB] text-xs text-[#6B7280]">
+                  <thead className="bg-neutral-50 text-xs text-neutral-500">
                     <tr>
                       <th scope="col" className="px-4 py-3 text-left font-semibold">ฟีเจอร์</th>
                       {shown.map((p) => (
@@ -261,7 +261,7 @@ function PreviewCard({
     >
       <FireflyMark />
       {editing && (
-        <span className="relative mb-2 w-fit rounded-full bg-yellow-100 px-2.5 py-0.5 text-xs font-semibold text-amber-text-strong">กำลังแก้ไข</span>
+        <span className="relative mb-2 w-fit rounded-md bg-yellow-100 px-2.5 py-0.5 text-xs font-medium text-amber-text-strong">กำลังแก้ไข</span>
       )}
       <h3 className={`relative pr-12 text-[22px] leading-tight font-medium @4xl:text-2xl ${dark ? "text-brand-yellow" : "text-ink"}`}>{pkg.name}</h3>
       <p className="relative mt-3 flex flex-wrap items-end gap-x-2 gap-y-1">

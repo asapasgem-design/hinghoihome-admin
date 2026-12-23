@@ -28,7 +28,6 @@ async function load(): Promise<Data> {
 }
 
 const HEADER = {
-  crumbs: [{ label: "Admin" }, { label: "จัดการแพ็กเกจ" }],
   title: "จัดการแพ็กเกจ",
 };
 
@@ -48,7 +47,7 @@ function CopyLink({ url, name }: { url: string; name: string }) {
   const ok = result === "คัดลอกแล้ว";
   return (
     <span className="inline-flex items-center">
-      <button type="button" onClick={copy} title={result || `คัดลอกลิงก์: ${url}`} aria-label={`คัดลอกลิงก์ชำระเงิน ${name}`} className={`flex size-11 items-center justify-center rounded-[10px] hover:bg-line-soft ${ok ? "text-success" : result ? "text-danger-strong" : "text-muted-strong hover:text-ink"}`}>
+      <button type="button" onClick={copy} title={result || `คัดลอกลิงก์: ${url}`} aria-label={`คัดลอกลิงก์ชำระเงิน ${name}`} className={`flex size-11 items-center justify-center rounded-lg hover:bg-line-soft ${ok ? "text-success" : result ? "text-danger-strong" : "text-muted-strong hover:text-ink"}`}>
         <Icon name={ok ? "check" : result ? "close" : "copy"} size={18} />
       </button>
       <span aria-live="polite" className="sr-only">{result}</span>
@@ -64,7 +63,7 @@ export function PackagesView() {
   if (!data || query.status === "error") {
     return (
       <>
-        <PageHeader {...HEADER} description="แพ็กเกจที่แสดงในหน้าเลือกแพ็กเกจของลูกค้า" />
+        <PageHeader {...HEADER} description="กำหนดแพ็กเกจ ราคา และสิทธิ์ที่ลูกค้าเห็นในหน้าเลือกแพ็กเกจ" />
         <Card>
           {query.status === "error" ? <ErrorState error={query.error} onRetry={query.reload} /> : <LoadingState label="กำลังโหลดแพ็กเกจ…" rows={6} />}
         </Card>
@@ -172,8 +171,8 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
     }
   };
 
-  const th = "px-1 py-3 text-left text-xs font-semibold text-muted-strong md:whitespace-nowrap md:px-2 md:text-[13px]";
-  const td = "px-1 py-3 align-middle text-sm md:px-2 md:py-3.5 md:text-[15px]";
+  const th = "px-1 py-3 text-left text-xs font-semibold text-muted-strong md:whitespace-nowrap md:px-2";
+  const td = "px-1 py-3 align-middle text-sm md:px-2 md:py-3.5";
 
   return (
     <>
@@ -198,7 +197,7 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
 
       <Card>
         <div className="overflow-x-auto">
-          <table className="w-full">
+          <table className="ds-table ds-dense w-full">
             <thead className="border-b border-line bg-page">
               <tr>
                 <th scope="col" className={`${th} hidden text-center! md:table-cell`}>ลำดับ</th>
@@ -261,9 +260,9 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
                     <td className={td}>
                       <span className="flex flex-wrap items-center gap-1.5 font-semibold">
                         {displayName(d)}
-                        {getSavedDraft(d.key) && <span className="rounded-full bg-yellow-100 px-2 text-xs font-semibold text-amber-text-strong md:hidden">กำลังแก้ไข</span>}
+                        {getSavedDraft(d.key) && <span className="rounded-md bg-yellow-100 px-2.5 py-0.5 text-xs font-medium text-amber-text-strong md:hidden">กำลังแก้ไข</span>}
                       </span>
-                      {d.description && <span className="mt-0.5 pkg-desc block max-w-62 text-[13px] xl:w-62 text-muted-strong">{d.description}</span>}
+                      {d.description && <span className="mt-0.5 pkg-desc block max-w-62 text-sm xl:w-62 text-muted-strong">{d.description}</span>}
                       {d.note && <span className="mt-1 block text-xs text-muted">หมายเหตุ: {d.note}</span>}
                     </td>
                     <td className={`${td} tabular-nums md:whitespace-nowrap`}>
@@ -276,10 +275,10 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
                     </td>
                     <td className={`${td} preview-optional hidden text-center md:table-cell`}>
                       <span className="flex flex-col items-center gap-1.5">
-                        <span className="rounded-full bg-green-100 px-2 text-xs font-semibold text-green-800">เผยแพร่แล้ว</span>
-                        {webState(d, api.now()) === "scheduled" && <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-warn-soft px-2 py-0.5 text-xs font-semibold text-amber-text-strong"><Icon name="warning" size={12} />ยังไม่ถึงเวลาแสดง</span>}
-                        {webState(d, api.now()) === "ended" && <span className="rounded-full bg-line-soft px-2 text-xs font-semibold text-navy-700">หมดช่วงแสดง</span>}
-                        {getSavedDraft(d.key) && <span className="rounded-full bg-yellow-100 px-2 text-xs font-semibold text-amber-text-strong">กำลังแก้ไข</span>}
+                        <span className="rounded-md bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800">เผยแพร่แล้ว</span>
+                        {webState(d, api.now()) === "scheduled" && <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-warn-soft px-2.5 py-0.5 text-xs font-medium text-amber-text-strong"><Icon name="warning" size={12} />ยังไม่ถึงเวลาแสดง</span>}
+                        {webState(d, api.now()) === "ended" && <span className="rounded-md bg-line-soft px-2.5 py-0.5 text-xs font-medium text-navy-700">หมดช่วงแสดง</span>}
+                        {getSavedDraft(d.key) && <span className="rounded-md bg-yellow-100 px-2.5 py-0.5 text-xs font-medium text-amber-text-strong">กำลังแก้ไข</span>}
                       </span>
                     </td>
                     <td className={td}>
@@ -306,7 +305,7 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
                       </span>
                     </td>
                     <td className={`${td} text-right`}>
-                      <Link draggable={false} href={`/admin/packages/${encodeURIComponent(d.key)}`} aria-label={`แก้ไข ${displayName(d)}`} title="แก้ไข" className="inline-flex size-11 items-center justify-center rounded-[10px] border border-line bg-surface text-navy-700! hover:bg-page">
+                      <Link draggable={false} href={`/admin/packages/${encodeURIComponent(d.key)}`} aria-label={`แก้ไข ${displayName(d)}`} title="แก้ไข" className="inline-flex size-[34px] flex-none items-center justify-center rounded-lg border border-neutral-300 bg-white text-neutral-700! hover:text-neutral-700! hover:bg-page">
                         <Icon name="pencil" size={18} />
                       </Link>
                     </td>
@@ -319,9 +318,9 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
                   <td className={td}>
                     <span className="flex flex-wrap items-center gap-1.5 font-semibold">
                       {newDraft.name || "ยังไม่ตั้งชื่อ"}
-                      <span className="rounded-full bg-yellow-100 px-2 text-xs font-semibold text-amber-text-strong md:hidden">แบบร่าง</span>
+                      <span className="rounded-md bg-yellow-100 px-2.5 py-0.5 text-xs font-medium text-amber-text-strong md:hidden">แบบร่าง</span>
                     </span>
-                    {newDraft.description && <span className="mt-0.5 pkg-desc block max-w-62 text-[13px] xl:w-62 text-muted-strong">{newDraft.description}</span>}
+                    {newDraft.description && <span className="mt-0.5 pkg-desc block max-w-62 text-sm xl:w-62 text-muted-strong">{newDraft.description}</span>}
                     {newDraft.note && <span className="mt-1 block text-xs text-muted">หมายเหตุ: {newDraft.note}</span>}
                   </td>
                   <td className={`${td} tabular-nums md:whitespace-nowrap`}>
@@ -333,13 +332,13 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
                     <CopyLink url={newDraft.paymentUrl} name={newDraft.name || "แพ็กเกจใหม่"} />
                   </td>
                   <td className={`${td} preview-optional hidden text-center md:table-cell`}>
-                    <span className="rounded-full bg-yellow-100 px-2 text-xs font-semibold text-amber-text-strong">แบบร่าง · ยังไม่เผยแพร่</span>
+                    <span className="rounded-md bg-yellow-100 px-2.5 py-0.5 text-xs font-medium text-amber-text-strong">แบบร่าง · ยังไม่เผยแพร่</span>
                   </td>
                   <td className={td}>
                     <Switch label={`แสดงบนเว็บ ${newDraft.name || "แพ็กเกจใหม่"}`} checked={false} disabled onChange={() => {}} />
                   </td>
                   <td className={`${td} text-right`}>
-                    <Link href={`/admin/packages/new?draft=${id}`} aria-label={`แก้ต่อแบบร่าง ${newDraft.name || "แพ็กเกจใหม่"}`} title="แก้ต่อ" className="inline-flex size-11 items-center justify-center rounded-[10px] border border-line bg-surface text-navy-700! hover:bg-page">
+                    <Link href={`/admin/packages/new?draft=${id}`} aria-label={`แก้ต่อแบบร่าง ${newDraft.name || "แพ็กเกจใหม่"}`} title="แก้ต่อ" className="inline-flex size-[34px] flex-none items-center justify-center rounded-lg border border-neutral-300 bg-white text-neutral-700! hover:text-neutral-700! hover:bg-page">
                       <Icon name="pencil" size={18} />
                     </Link>
                   </td>
@@ -355,7 +354,7 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
             <Button variant="primary" onClick={() => setOrderOpen(true)}>บันทึกและเผยแพร่</Button>
           </div>
         )}
-        <p className="border-t border-line px-4 py-3 text-[13px] text-muted-strong">
+        <p className="border-t border-line px-4 py-3 text-sm text-muted-strong">
           กดลากรายการ เพื่อเรียงลำดับแพ็กเกจที่แสดงบนเว็บ
         </p>
       </Card>
@@ -394,9 +393,9 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
             onChange={(e) => setReason(e.target.value)}
             rows={3}
             placeholder="เช่น ปิดโปรโมชันชั่วคราว"
-            className="rounded-control border border-line-input bg-surface px-3.5 py-2.5 text-[15px] focus:border-navy-900"
+            className="rounded-xl border border-line-input bg-surface px-4 py-2.5 text-sm focus:border-brand-focus"
           />
-          <span className="text-[13px] text-muted-strong">บันทึกในประวัติการแก้ไขพร้อมชื่อผู้แก้</span>
+          <span className="text-xs text-muted-strong">บันทึกในประวัติการแก้ไขพร้อมชื่อผู้แก้</span>
         </label>
         {error && <p role="alert" className="mt-3 text-sm font-medium text-danger-strong">{error}</p>}
       </Modal>

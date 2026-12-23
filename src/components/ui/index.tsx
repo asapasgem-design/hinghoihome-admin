@@ -14,7 +14,7 @@ export function PageHeader({
   description,
   actions,
 }: {
-  crumbs: { label: string; href?: string }[];
+  crumbs?: { label: string; href?: string }[];
   title: string;
   description?: ReactNode;
   actions?: ReactNode;
@@ -22,24 +22,26 @@ export function PageHeader({
   return (
     <div className="flex flex-wrap items-end gap-4">
       <div className="flex min-w-65 flex-1 flex-col gap-1">
-        <nav aria-label="breadcrumb" className="text-sm text-muted">
-          <ol className="flex flex-wrap items-center gap-1">
+        {crumbs && crumbs.length > 0 && (
+        <nav aria-label="breadcrumb" className="text-[12.5px] text-neutral-400">
+          <ol className="flex flex-wrap items-center gap-1.5">
             {crumbs.map((c, i) => (
-              <li key={i} className="flex items-center gap-1">
-                {i > 0 && <span aria-hidden="true">›</span>}
+              <li key={i} className="flex items-center gap-1.5">
+                {i > 0 && <span aria-hidden="true">/</span>}
                 {c.href ? (
-                  <Link href={c.href} className="text-muted hover:text-link">
+                  <Link href={c.href} className="text-inherit! underline hover:text-inherit!">
                     {c.label}
                   </Link>
                 ) : (
-                  <span aria-current={i === crumbs.length - 1 ? "page" : undefined}>{c.label}</span>
+                  <span aria-current={i === crumbs.length - 1 ? "page" : undefined} className="text-neutral-700">{c.label}</span>
                 )}
               </li>
             ))}
           </ol>
         </nav>
-        <h1 className="text-[28px] leading-tight font-bold">{title}</h1>
-        {description && <p className="text-[15px] text-muted-strong">{description}</p>}
+        )}
+        <h1 className="text-2xl leading-tight font-semibold">{title}</h1>
+        {description && <p className="text-sm text-muted-strong">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2.5">{actions}</div>}
     </div>
@@ -50,7 +52,7 @@ export function PageHeader({
 
 export function Pill({ className, children }: { className: string; children: ReactNode }) {
   return (
-    <span className={cx("inline-block rounded-full px-2.5 py-0.5 text-[13px] font-semibold whitespace-nowrap", className)}>
+    <span className={cx("inline-block rounded-md px-2.5 py-0.5 text-xs leading-normal font-medium whitespace-nowrap", className)}>
       {children}
     </span>
   );
@@ -71,15 +73,15 @@ export function StatusBadge({ status }: { status: AccountStatus }) {
 type Variant = "primary" | "secondary" | "danger" | "navy" | "link";
 
 const BTN: Record<Variant, string> = {
-  primary: "bg-brand-yellow text-on-yellow! font-semibold hover:brightness-95",
-  secondary: "border border-line-input bg-surface text-ink! font-medium hover:bg-page",
-  danger: "bg-danger text-white! font-semibold hover:bg-danger-strong",
-  navy: "bg-navy-900 text-white! font-semibold hover:bg-navy-700",
-  link: "px-3! text-link font-semibold underline hover:text-link-hover",
+  primary: "bg-brand-yellow text-neutral-800! hover:text-neutral-800! font-semibold hover:brightness-95",
+  secondary: "border border-neutral-200 bg-surface text-neutral-800! hover:text-neutral-800! font-semibold hover:bg-page",
+  danger: "bg-danger text-white! hover:text-white! font-semibold hover:bg-danger-strong",
+  navy: "bg-navy-900 text-white! hover:text-white! font-semibold hover:bg-navy-700",
+  link: "px-3! text-link! font-semibold underline hover:text-link-hover!",
 };
 
 const btnBase =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-control px-4.5 text-[15px] transition disabled:cursor-not-allowed disabled:bg-line disabled:text-muted disabled:border-0";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm transition disabled:cursor-not-allowed disabled:bg-line disabled:text-muted disabled:border-0";
 
 export function Button({ variant = "secondary", className, ...p }: ComponentProps<"button"> & { variant?: Variant }) {
   return <button type="button" className={cx(btnBase, BTN[variant], className)} {...p} />;
@@ -107,8 +109,8 @@ export function IconLink({
         href={href}
         aria-label={label}
         className={cx(
-          "flex size-11 items-center justify-center rounded-[10px] border border-line bg-surface hover:bg-page",
-          tone === "danger" ? "text-danger" : "text-navy-700",
+          "flex size-[34px] items-center justify-center rounded-lg border border-neutral-300 bg-white hover:bg-page",
+          tone === "danger" ? "text-danger! hover:text-danger!" : "text-neutral-700! hover:text-neutral-700!",
         )}
       >
         <Icon name={icon} size={18} />
@@ -138,7 +140,7 @@ export function Select({
         aria-label={label}
         className={cx(
           // items-center: ใน Chromium ช่องเป็น flex (base-select) — จัดข้อความกึ่งกลางแนวตั้ง
-          "ui-select h-11 w-full cursor-pointer appearance-none items-center rounded-control border bg-surface pr-10 pl-3.5 text-[15px] text-ink",
+          "ui-select h-11 w-full cursor-pointer appearance-none items-center rounded-xl border bg-surface pr-10 pl-4 text-sm text-ink",
           active ? "border-navy-900" : "border-line-input",
         )}
         {...p}
@@ -157,9 +159,9 @@ export function Select({
 
 export function SearchInput({ label, className, ...p }: ComponentProps<"input"> & { label: string }) {
   return (
-    <label className={cx("flex h-11 min-w-60 flex-1 items-center gap-2 rounded-control border border-line-input bg-surface px-3.5 focus-within:border-navy-900", className)}>
+    <label className={cx("flex h-11 min-w-60 flex-1 items-center gap-2 rounded-xl border border-line-input bg-surface px-4 focus-within:border-brand-focus", className)}>
       <Icon name="search" size={18} strokeWidth={2} className="text-muted" />
-      <input type="search" aria-label={label} className="flex-1 bg-transparent text-[15px] outline-none" {...p} />
+      <input type="search" aria-label={label} className="ds-bare flex-1 bg-transparent text-sm outline-none" {...p} />
     </label>
   );
 }
@@ -179,7 +181,7 @@ function pageItems(page: number, count: number): (number | "…")[] {
 }
 
 const pageBtn =
-  "flex h-9 min-w-9 items-center justify-center rounded-control px-2 text-sm transition disabled:cursor-not-allowed disabled:opacity-40";
+  "flex min-h-9 min-w-10 items-center justify-center border-l border-line-input px-3 py-1.5 text-sm leading-normal font-medium transition first:border-l-0 disabled:cursor-not-allowed disabled:opacity-50";
 
 export function Pagination({
   page,
@@ -200,24 +202,24 @@ export function Pagination({
   return (
     <nav
       aria-label="การแบ่งหน้า"
-      className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3.5 text-sm"
+      className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3.5 text-sm"
     >
-      <p className="text-muted-strong">
+      <p className="text-neutral-700">
         แสดง {from}–{to} จาก {total} รายการ
       </p>
-      <div className="flex items-center gap-1">
+      <div className="flex overflow-hidden rounded-control border border-line-input">
         <button
           type="button"
           onClick={() => onPageChange(current - 1)}
           disabled={current <= 1}
           aria-label="หน้าก่อนหน้า"
-          className={`${pageBtn} border border-line bg-surface text-navy-700 hover:bg-page`}
+          className={`${pageBtn} bg-surface text-neutral-500 hover:bg-page hover:text-neutral-800`}
         >
           <Icon name="chevronRight" size={16} className="rotate-180" />
         </button>
         {pageItems(current, count).map((item, i) =>
           item === "…" ? (
-            <span key={`gap-${i}`} aria-hidden="true" className="px-2 text-muted">
+            <span key={`gap-${i}`} aria-hidden="true" className={`${pageBtn} text-neutral-500`}>
               …
             </span>
           ) : (
@@ -229,8 +231,8 @@ export function Pagination({
               aria-current={item === current ? "page" : undefined}
               className={
                 item === current
-                  ? `${pageBtn} bg-navy-900 font-semibold text-white`
-                  : `${pageBtn} border border-line bg-surface text-navy-700 hover:bg-page`
+                  ? `${pageBtn} bg-brand-50 text-yellow-800`
+                  : `${pageBtn} bg-surface text-neutral-500 hover:bg-page hover:text-neutral-800`
               }
             >
               {item}
@@ -242,7 +244,7 @@ export function Pagination({
           onClick={() => onPageChange(current + 1)}
           disabled={current >= count}
           aria-label="หน้าถัดไป"
-          className={`${pageBtn} border border-line bg-surface text-navy-700 hover:bg-page`}
+          className={`${pageBtn} bg-surface text-neutral-500 hover:bg-page hover:text-neutral-800`}
         >
           <Icon name="chevronRight" size={16} />
         </button>
@@ -254,7 +256,7 @@ export function Pagination({
 // ---------- Surfaces & states ----------
 
 export function Card({ className, ...p }: ComponentProps<"section">) {
-  return <section className={cx("overflow-hidden rounded-card border border-line bg-surface", className)} {...p} />;
+  return <section className={cx("overflow-hidden rounded-card border border-line bg-surface shadow-card", className)} {...p} />;
 }
 
 export function LoadingState({ label = "กำลังโหลดข้อมูล…", rows = 5 }: { label?: string; rows?: number }) {

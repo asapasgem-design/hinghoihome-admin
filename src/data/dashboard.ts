@@ -6,7 +6,7 @@ export const BASIC = 311;
 export const GRACE = 21;
 export const PACKAGES = [
   { name: 'หิ่งห้อยโปร', count: 604, c: '#F2CF4E' },
-  { name: 'หิ่งห้อยพรีเมี่ยม', count: 20, c: '#1E2235' },
+  { name: 'หิ่งห้อยพรีเมี่ยม', count: 20, c: 'var(--hhh-navy)' },
   { name: 'แพ็กเกจเฉพาะลูกค้า', count: 1, c: '#B45309' },
 ];
 
@@ -25,12 +25,11 @@ export const LEADS: Lead[] = [
 ];
 
 // 4. แพ็กเกจใกล้หมดอายุ (วันนี้ 12 พ.ย. 2569) — t: 'trial' | 'paid', d: วันที่เหลือ
-export interface Expiring { name: string; phone: string; pkg: string; t: 'trial' | 'paid'; exp: string; d: number }
+export interface Expiring { id: string; name: string; phone: string; pkg: string; t: 'trial' | 'paid'; exp: string; d: number }
 export const EXPIRING: Expiring[] = [
-  { name: 'คุณเอ', phone: '081-234-1102', pkg: 'หิ่งห้อยโปร', t: 'trial', exp: '17 พ.ย. 2569', d: 5 },
-  { name: 'คุณบี', phone: '089-555-2210', pkg: 'หิ่งห้อยโปร', t: 'trial', exp: '18 พ.ย. 2569', d: 6 },
-  { name: 'คุณจี', phone: '086-771-3304', pkg: 'หิ่งห้อยพรีเมี่ยม', t: 'paid', exp: '19 พ.ย. 2569', d: 7 },
-  { name: 'คุณไอ', phone: '092-418-6650', pkg: 'หิ่งห้อยโปร', t: 'trial', exp: '15 พ.ย. 2569', d: 3 },
-  { name: 'คุณเอช', phone: '083-902-1178', pkg: 'หิ่งห้อยโปร', t: 'paid', exp: '16 พ.ย. 2569', d: 4 },
-  { name: 'คุณเจ', phone: '095-330-4421', pkg: 'หิ่งห้อยโปร', t: 'paid', exp: '10 ธ.ค. 2569', d: 28 },
+  { id: 'H010624', name: 'เอกชัย อารีย์', phone: '081-234-1102', pkg: 'หิ่งห้อยโปร', t: 'trial', exp: '17 พ.ย. 2569', d: 5 },
+  { id: 'H010631', name: 'บุษบา บุญมี', phone: '089-555-2210', pkg: 'หิ่งห้อยโปร', t: 'trial', exp: '18 พ.ย. 2569', d: 6 },
+  { id: 'H010647', name: 'จิราพร จิตรา', phone: '086-771-3304', pkg: 'หิ่งห้อยพรีเมี่ยม', t: 'paid', exp: '19 พ.ย. 2569', d: 7 },
+  { id: 'H010612', name: 'ไอลดา รุ่งเรือง', phone: '092-418-6650', pkg: 'หิ่งห้อยโปร', t: 'trial', exp: '15 พ.ย. 2569', d: 3 },
+  { id: 'H010618', name: 'เฮม คำแก้ว', phone: '083-902-1178', pkg: 'หิ่งห้อยโปร', t: 'paid', exp: '16 พ.ย. 2569', d: 4 },
 ];

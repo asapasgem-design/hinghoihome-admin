@@ -6,39 +6,141 @@
 @theme {
   --font-sans: 'Anuphan', system-ui, sans-serif;
 
-  --color-navy-900: #1f2a37;
-  --color-navy-700: #374151;
-  --color-brand-yellow: #fcd326;
-  --color-on-yellow: #1f1b11;
-  --color-yellow-50: #fffbeb;
-  --color-yellow-200: #fce7a1;
-  --color-amber-text: #8a6200;
-  --color-amber-text-strong: #8a4b00;
+  --color-navy-900: var(--hhh-navy);
+  --color-navy-700: var(--neutral-700);
+  --color-brand-yellow: var(--hhh-yellow);
+  --color-brand-focus: var(--hhh-yellow-focus);
+  --color-brand-50: var(--hhh-yellow-50);
+  --color-on-yellow: var(--hhh-navy);
+  --color-amber-text: var(--yellow-800);
+  --color-amber-text-strong: var(--yellow-800);
 
-  --color-ink: #171717;
-  --color-muted: #6b7280;
-  --color-muted-strong: #4b5563;
-  --color-line: #e5e7eb;
-  --color-line-input: #d4d4d4;
-  --color-line-soft: #f3f4f6;
+  --color-ink: var(--neutral-900);
+  --color-muted: var(--neutral-500);
+  --color-muted-strong: var(--neutral-600);
+  --color-line: var(--neutral-200);
+  --color-line-input: var(--neutral-300);
+  --color-line-soft: var(--neutral-100);
   --color-surface: #ffffff;
-  --color-page: #f9fafb;
-  --color-link: #1a56db;
-  --color-link-hover: #1e429f;
+  --color-page: var(--neutral-50);
+  --color-link: var(--blue-700);
+  --color-link-hover: var(--blue-800);
 
-  --color-danger: #c81e1e;
-  --color-danger-strong: #9b1c1c;
-  --color-danger-soft: #fde8e8;
-  --color-danger-tint: #fdf2f2;
-  --color-success: #03543f;
-  --color-success-soft: #def7ec;
-  --color-info: #1e429f;
-  --color-info-soft: #e1effe;
-  --color-warn-soft: #fdf2e9;
-  --color-pro-soft: #fef3c7;
+  --color-danger: var(--red-700);
+  --color-danger-strong: var(--red-800);
+  --color-danger-soft: var(--red-100);
+  --color-danger-tint: var(--red-50);
+  --color-success: var(--green-800);
+  --color-success-soft: var(--green-100);
+  --color-info: var(--blue-800);
+  --color-info-soft: var(--blue-100);
+  --color-warn-soft: var(--orange-100);
+  --color-pro-soft: var(--yellow-100);
 
-  --radius-card: 16px;
-  --radius-control: 12px;
+  --radius-card: var(--card-radius);
+  --shadow-card: var(--card-shadow);
+  --color-neutral-50: var(--neutral-50);
+  --color-neutral-100: var(--neutral-100);
+  --color-neutral-200: var(--neutral-200);
+  --color-neutral-300: var(--neutral-300);
+  --color-neutral-400: var(--neutral-400);
+  --color-neutral-500: var(--neutral-500);
+  --color-neutral-600: var(--neutral-600);
+  --color-neutral-700: var(--neutral-700);
+  --color-neutral-800: var(--neutral-800);
+  --color-neutral-900: var(--neutral-900);
+  --radius-control: var(--radius-button);
+  /* พาเล็ต Figma ทับสีมาตรฐานของ Tailwind */
+  --color-blue-50: var(--blue-50);
+  --color-blue-100: var(--blue-100);
+  --color-blue-200: var(--blue-200);
+  --color-blue-300: var(--blue-300);
+  --color-blue-400: var(--blue-400);
+  --color-blue-500: var(--blue-500);
+  --color-blue-600: var(--blue-600);
+  --color-blue-700: var(--blue-700);
+  --color-blue-800: var(--blue-800);
+  --color-blue-900: var(--blue-900);
+  --color-red-50: var(--red-50);
+  --color-red-100: var(--red-100);
+  --color-red-200: var(--red-200);
+  --color-red-300: var(--red-300);
+  --color-red-400: var(--red-400);
+  --color-red-500: var(--red-500);
+  --color-red-600: var(--red-600);
+  --color-red-700: var(--red-700);
+  --color-red-800: var(--red-800);
+  --color-red-900: var(--red-900);
+  --color-orange-50: var(--orange-50);
+  --color-orange-100: var(--orange-100);
+  --color-orange-200: var(--orange-200);
+  --color-orange-300: var(--orange-300);
+  --color-orange-400: var(--orange-400);
+  --color-orange-500: var(--orange-500);
+  --color-orange-600: var(--orange-600);
+  --color-orange-700: var(--orange-700);
+  --color-orange-800: var(--orange-800);
+  --color-orange-900: var(--orange-900);
+  --color-yellow-50: var(--yellow-50);
+  --color-yellow-100: var(--yellow-100);
+  --color-yellow-200: var(--yellow-200);
+  --color-yellow-300: var(--yellow-300);
+  --color-yellow-400: var(--yellow-400);
+  --color-yellow-500: var(--yellow-500);
+  --color-yellow-600: var(--yellow-600);
+  --color-yellow-700: var(--yellow-700);
+  --color-yellow-800: var(--yellow-800);
+  --color-yellow-900: var(--yellow-900);
+  --color-green-50: var(--green-50);
+  --color-green-100: var(--green-100);
+  --color-green-200: var(--green-200);
+  --color-green-300: var(--green-300);
+  --color-green-400: var(--green-400);
+  --color-green-500: var(--green-500);
+  --color-green-600: var(--green-600);
+  --color-green-700: var(--green-700);
+  --color-green-800: var(--green-800);
+  --color-green-900: var(--green-900);
+  --color-teal-50: var(--teal-50);
+  --color-teal-100: var(--teal-100);
+  --color-teal-200: var(--teal-200);
+  --color-teal-300: var(--teal-300);
+  --color-teal-400: var(--teal-400);
+  --color-teal-500: var(--teal-500);
+  --color-teal-600: var(--teal-600);
+  --color-teal-700: var(--teal-700);
+  --color-teal-800: var(--teal-800);
+  --color-teal-900: var(--teal-900);
+  --color-indigo-50: var(--indigo-50);
+  --color-indigo-100: var(--indigo-100);
+  --color-indigo-200: var(--indigo-200);
+  --color-indigo-300: var(--indigo-300);
+  --color-indigo-400: var(--indigo-400);
+  --color-indigo-500: var(--indigo-500);
+  --color-indigo-600: var(--indigo-600);
+  --color-indigo-700: var(--indigo-700);
+  --color-indigo-800: var(--indigo-800);
+  --color-indigo-900: var(--indigo-900);
+  --color-purple-50: var(--purple-50);
+  --color-purple-100: var(--purple-100);
+  --color-purple-200: var(--purple-200);
+  --color-purple-300: var(--purple-300);
+  --color-purple-400: var(--purple-400);
+  --color-purple-500: var(--purple-500);
+  --color-purple-600: var(--purple-600);
+  --color-purple-700: var(--purple-700);
+  --color-purple-800: var(--purple-800);
+  --color-purple-900: var(--purple-900);
+  --color-pink-50: var(--pink-50);
+  --color-pink-100: var(--pink-100);
+  --color-pink-200: var(--pink-200);
+  --color-pink-300: var(--pink-300);
+  --color-pink-400: var(--pink-400);
+  --color-pink-500: var(--pink-500);
+  --color-pink-600: var(--pink-600);
+  --color-pink-700: var(--pink-700);
+  --color-pink-800: var(--pink-800);
+  --color-pink-900: var(--pink-900);
 }
 
 :focus-visible {
@@ -122,7 +224,7 @@ textarea::placeholder {
     width: 12.5rem;
   }
 
-  html[data-preview="half"] main th {
+  html[data-preview="half"] .r-main th {
     white-space: normal;
   }
 
@@ -135,4 +237,10 @@ textarea::placeholder {
   html[data-preview="half"] .r-side {
     display: none !important;
   }
+}
+
+/* ตารางที่คอลัมน์เยอะ: ใช้หน้าตา ds-table ของทีม แต่ลดระยะซ้ายขวาไม่ให้ล้นจอ */
+@media (min-width: 768px) {
+  .ds-table.ds-dense th, .ds-table.ds-dense td { padding-inline: 8px !important; }
+  .ds-table.ds-dense tr > :first-child { padding-left: 16px !important; }
 }

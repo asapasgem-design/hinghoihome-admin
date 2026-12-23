@@ -1,7 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import AdminLayout from '@/components/AdminLayout';
 import { Button, Select } from '@/components/ui';
 import { Icon, type IconName } from '@/components/ui/Icon';
@@ -32,27 +33,27 @@ function KpiCard({ label, value, tone, icon, selected, onClick }: { label: strin
     <button
       type="button"
       onClick={onClick}
-      style={sx(`text-align: left; font: inherit; cursor: pointer; background: #FFFFFF; border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; border: 1px solid ${selected ? '#1E2235' : '#E5E7EB'}; box-shadow: ${selected ? '0 0 0 2px rgba(30,34,53,0.12)' : 'none'}`)}
+      style={sx(`text-align: left; font: inherit; cursor: pointer; background: #FFFFFF; border-radius: var(--card-radius); padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; border: 1px solid ${selected ? 'var(--hhh-navy)' : 'var(--neutral-200)'}; box-shadow: ${selected ? '0 0 0 2px rgba(30,34,53,0.12), var(--card-shadow)' : 'var(--card-shadow)'}`)}
     >
       <span style={sx(`width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; ${tone}`)}><Icon name={icon} size={18} strokeWidth={2} /></span>
       <strong style={sx('font-size: 26px; font-weight: 700; line-height: 1.1')}>{value}</strong>
-      <span style={sx('font-size: 13px; color: #4B5563')}>{label}</span>
+      <span style={sx('font-size: 13px; color: var(--neutral-600)')}>{label}</span>
     </button>
   );
 }
 
 function ExpiryCell({ customer, pkg, left }: { customer: Customer; pkg?: PackageTier; left: number | null }) {
-  if (pkg?.yearlyPrice === 0) return <span style={sx('font-size: 13px; color: #9CA3AF')}>ฟรี</span>;
+  if (pkg?.yearlyPrice === 0) return <span style={sx('font-size: 13px; color: var(--neutral-400)')}>ฟรี</span>;
   if (pkg?.yearlyPrice === null) {
     return (
       <span style={sx('display: flex; flex-direction: column')}>
-        <span style={sx('font-size: 13px; color: #374151')}>ตามสัญญา</span>
-        {customer.renewsAt && <span style={sx('font-size: 11.5px; color: #9CA3AF')}>{fmtDate(customer.renewsAt)}</span>}
+        <span style={sx('font-size: 13px; color: var(--neutral-700)')}>ตามสัญญา</span>
+        {customer.renewsAt && <span style={sx('font-size: 12px; color: var(--neutral-400)')}>{fmtDate(customer.renewsAt)}</span>}
       </span>
     );
   }
   const dateIso = customer.renewsAt ?? customer.trialEndsAt;
-  if (!dateIso) return <span style={sx('font-size: 13px; color: #9CA3AF')}>-</span>;
+  if (!dateIso) return <span style={sx('font-size: 13px; color: var(--neutral-400)')}>-</span>;
   const sub = customer.status === 'grace'
     ? `(Grace เหลือ ${customer.graceDaysLeft ?? 0} วัน)`
     : left !== null && left < 0 ? `(เลยมา ${Math.abs(left)} วัน)`
@@ -60,19 +61,31 @@ function ExpiryCell({ customer, pkg, left }: { customer: Customer; pkg?: Package
   const urgent = customer.status === 'expired' || (left !== null && left <= 30);
   return (
     <span style={sx('display: flex; flex-direction: column')}>
-      <span style={sx('font-size: 13px; color: #374151')}>{fmtDate(dateIso)}</span>
-      {sub && <span style={sx(`font-size: 11.5px; ${urgent ? 'color: #B91C1C; font-weight: 600;' : 'color: #9CA3AF;'}`)}>{sub}</span>}
+      <span style={sx('font-size: 13px; color: var(--neutral-700)')}>{fmtDate(dateIso)}</span>
+      {sub && <span style={sx(`font-size: 12px; ${urgent ? 'color: var(--red-700); font-weight: 600;' : 'color: var(--neutral-400);'}`)}>{sub}</span>}
     </span>
   );
 }
 
 export default function CustomersPage() {
-  const [tab, setTab] = useState<PageTab>('accounts');
+  return (
+    <Suspense fallback={null}>
+      <CustomersContent />
+    </Suspense>
+  );
+}
+
+function CustomersContent() {
+  // เปิดแท็บคำขอติดต่อโดยตรงได้ด้วย /customers?tab=leads
+  const params = useSearchParams();
+  const initialTab: PageTab = params.get('tab') === 'leads' ? 'leads' : 'accounts';
+  const [tab, setTab] = useState<PageTab>(initialTab);
   const [customers, setCustomers] = useState<Customer[]>(CUSTOMERS);
   const [leads, setLeads] = useState<EnterpriseLead[]>(ENTERPRISE_LEADS);
 
   const [query, setQuery] = useState('');
-  const [status, setStatus] = useState<CustomerStatusFilter>('all');
+  // /customers?status=expiring7 = เฉพาะลูกค้าที่ใกล้หมดอายุภายใน 7 วัน (มาจากการ์ดหน้าภาพรวม)
+  const [status, setStatus] = useState<CustomerStatusFilter>(params.get('status') === 'expiring7' ? 'expiringIn7' : 'all');
   const [packageId, setPackageId] = useState('all');
   const [page, setPage] = useState(1);
 
@@ -102,7 +115,7 @@ export default function CustomersPage() {
   const confirmChangePackage = (input: ChangePackageInput) => {
     if (!changePackageTarget) return;
     setCustomers((prev) => prev.map((c) => (c.id === changePackageTarget.id ? { ...c, packageId: input.toPackageId } : c)));
-    setToast({ message: `เปลี่ยนแพ็กเกจของ ${changePackageTarget.orgName} เรียบร้อย` });
+    setToast({ message: `เปลี่ยนแพ็กเกจของ ${changePackageTarget.ownerName} เรียบร้อย` });
     setChangePackageTarget(null);
   };
 
@@ -123,18 +136,18 @@ export default function CustomersPage() {
         </Button>
       </div>
 
-      <div role="tablist" aria-label="มุมมองบัญชีลูกค้า" style={sx('display: flex; gap: 4px; border-bottom: 1px solid #E5E7EB')}>
+      <div role="tablist" aria-label="มุมมองบัญชีลูกค้า" style={sx('display: flex; gap: 32px; border-bottom: 1px solid var(--neutral-200); overflow-x: auto')}>
         {([
           ['accounts', 'บัญชีลูกค้า'],
-          ['leads', 'คำขอติดต่อ Enterprise'],
+          ['leads', 'คำขอติดต่อ'],
         ] as const).map(([key, label]) => (
           <button
             key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-            style={sx(`font: inherit; font-size: 13.5px; font-weight: 600; min-height: 40px; padding: 0 4px; margin-bottom: -1px; border: 0; border-bottom: 2px solid ${tab === key ? '#1E2235' : 'transparent'}; background: transparent; color: ${tab === key ? '#1F2937' : '#6B7280'}; cursor: pointer; display: inline-flex; align-items: center; gap: 8px`)}
+            style={sx(`font: inherit; font-size: 14px; font-weight: 500; line-height: 1.5; min-height: 44px; padding: 0; margin-bottom: -1px; border: 0; border-bottom: 2px solid ${tab === key ? 'var(--neutral-800)' : 'transparent'}; white-space: nowrap; flex-shrink: 0; background: transparent; color: ${tab === key ? 'var(--neutral-800)' : 'var(--neutral-500)'}; cursor: pointer; display: inline-flex; align-items: center; gap: 8px`)}
           >
             {label}
             {key === 'leads' && newLeadCount > 0 && (
-              <span style={sx('font-size: 11px; font-weight: 700; background: #FEF3C7; color: #92400E; border-radius: 999px; padding: 1px 8px')}>ใหม่ {newLeadCount}</span>
+              <span style={sx('font-size: 12px; font-weight: 500; background: var(--yellow-100); color: var(--yellow-800); border-radius: 6px; padding: 2px 10px')}>ใหม่ {newLeadCount}</span>
             )}
           </button>
         ))}
@@ -143,11 +156,18 @@ export default function CustomersPage() {
       {tab === 'accounts' ? (
         <div style={sx('display: flex; flex-direction: column; gap: 16px')}>
           <div style={sx('display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px')}>
-            <KpiCard label="ลูกค้าทั้งหมด" value={counts.all} tone="background: #F3F4F6; color: #374151;" icon="building" selected={status === 'all'} onClick={() => selectStatus('all')} />
-            <KpiCard label="ทดลองใช้" value={counts.trial} tone="background: #DBEAFE; color: #1E40AF;" icon="calendar" selected={status === 'trial'} onClick={() => selectStatus('trial')} />
-            <KpiCard label="อยู่ใน Grace Period" value={counts.grace} tone="background: #FEF3C7; color: #92400E;" icon="warning" selected={status === 'grace'} onClick={() => selectStatus('grace')} />
-            <KpiCard label="หมดอายุ" value={counts.expired} tone="background: #FEE2E2; color: #B91C1C;" icon="ban" selected={status === 'expired'} onClick={() => selectStatus('expired')} />
+            <KpiCard label="ลูกค้าทั้งหมด" value={counts.all} tone="background: var(--neutral-100); color: var(--neutral-700);" icon="building" selected={status === 'all'} onClick={() => selectStatus('all')} />
+            <KpiCard label="ทดลองใช้" value={counts.trial} tone="background: var(--blue-100); color: var(--blue-800);" icon="calendar" selected={status === 'trial'} onClick={() => selectStatus('trial')} />
+            <KpiCard label="อยู่ใน Grace Period" value={counts.grace} tone="background: var(--yellow-100); color: var(--yellow-800);" icon="warning" selected={status === 'grace'} onClick={() => selectStatus('grace')} />
+            <KpiCard label="หมดอายุ" value={counts.expired} tone="background: var(--red-100); color: var(--red-700);" icon="ban" selected={status === 'expired'} onClick={() => selectStatus('expired')} />
           </div>
+
+          {status === 'expiringIn7' && (
+            <div role="status" style={sx('display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--yellow-50); color: var(--yellow-800); border: 1px solid var(--yellow-200); border-radius: var(--card-radius); padding: 12px 16px; font-size: 14px; font-weight: 500')}>
+              แสดงเฉพาะลูกค้าที่ใกล้หมดอายุภายใน 7 วัน ({filtered.length} ราย)
+              <button type="button" onClick={() => { setStatus('all'); setPage(1); }} style={sx('font: inherit; border: 0; background: transparent; color: inherit; text-decoration: underline; cursor: pointer; padding: 0')}>ล้างตัวกรอง</button>
+            </div>
+          )}
 
           <div style={sx('display: flex; flex-wrap: wrap; gap: 10px')}>
             <input
@@ -164,14 +184,14 @@ export default function CustomersPage() {
             </Select>
           </div>
 
-          <div style={sx('background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; overflow: hidden')}>
+          <div style={sx('background: #FFFFFF; border: 1px solid var(--neutral-200); border-radius: var(--card-radius); box-shadow: var(--card-shadow); overflow: hidden')}>
             <div>
               <div style={{ overflowX: 'auto' }}>
-                <table style={sx('width: 100%; min-width: 1040px; border-collapse: collapse; font-size: 13.5px')}>
+                <table className="ds-table" style={sx('width: 100%; min-width: 1040px; border-collapse: collapse; font-size: 14px')}>
                   <thead>
-                    <tr style={sx('text-align: left; background: #F9FAFB; color: #4B5563; font-size: 12.5px')}>
+                    <tr style={sx('text-align: left; background: var(--neutral-50); color: var(--neutral-600); font-size: 12px')}>
                       <th scope="col" style={sx('padding: 12px 12px 12px 16px; font-weight: 600')}>Account ID</th>
-                      <th scope="col" style={sx('padding: 12px; font-weight: 600')}>ชื่อ</th>
+                      <th scope="col" style={sx('padding: 12px; font-weight: 600')}>Account</th>
                       <th scope="col" style={sx('padding: 12px; font-weight: 600')}>แพ็กเกจ</th>
                       <th scope="col" style={sx('padding: 12px; font-weight: 600')}>สถานะ</th>
                       <th scope="col" style={sx('padding: 12px; font-weight: 600')}>เริ่มใช้</th>
@@ -186,14 +206,14 @@ export default function CustomersPage() {
                       const pkg = PACKAGES.find((p) => p.id === customer.packageId);
                       const maxUsers = customer.effectiveMaxUsers ?? pkg?.maxUsers ?? '-';
                       return (
-                        <tr key={customer.id} style={sx('border-top: 1px solid #F3F4F6')}>
-                          <td style={sx('padding: 14px 12px 14px 16px; font-family: monospace; font-weight: 600; color: #374151')}>{customer.id}</td>
+                        <tr key={customer.id} style={sx('border-top: 1px solid var(--neutral-100)')}>
+                          <td style={sx('padding: 14px 12px 14px 16px; font-family: monospace; font-weight: 600; color: var(--neutral-700)')}>{customer.id}</td>
                           <td style={sx('padding: 14px 12px')}>
                             <Link href={`/customers/${customer.id}`} style={sx('display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit')}>
-                              <span style={sx('width: 34px; height: 34px; flex: none; border-radius: 50%; background: #EDE9FE; color: #5B21B6; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700')}>{customer.ownerName.charAt(0)}</span>
+                              <span style={sx('width: 34px; height: 34px; flex: none; border-radius: 50%; background: var(--purple-100); color: var(--purple-800); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700')}>{customer.ownerName.charAt(0)}</span>
                               <span style={sx('display: flex; flex-direction: column; min-width: 0')}>
-                                <b style={sx('font-size: 13.5px; font-weight: 600; color: #1F2937')}>{customer.ownerName}</b>
-                                <span style={sx('font-size: 12px; color: #6B7280')}>{customer.phone}</span>
+                                <b style={sx('font-size: 14px; font-weight: 600; color: var(--neutral-800)')}>{customer.ownerName}</b>
+                                <span style={sx('font-size: 12px; color: var(--neutral-500)')}>{customer.phone}</span>
                               </span>
                             </Link>
                           </td>
@@ -201,9 +221,9 @@ export default function CustomersPage() {
                             <PackageBadge packageId={customer.packageId} name={pkg?.name ?? customer.packageId} />
                           </td>
                           <td style={sx('padding: 14px 12px')}><CustomerStatusBadge status={customer.status} /></td>
-                          <td style={sx('padding: 14px 12px; color: #374151')}>{pkg?.yearlyPrice === 0 ? '-' : fmtDate(customer.joinedAt)}</td>
+                          <td style={sx('padding: 14px 12px; color: var(--neutral-700)')}>{pkg?.yearlyPrice === 0 ? '-' : fmtDate(customer.joinedAt)}</td>
                           <td style={sx('padding: 14px 12px')}><ExpiryCell customer={customer} pkg={pkg} left={left} /></td>
-                          <td style={sx('padding: 14px 12px; font-family: monospace; color: #374151')}>{customer.userCount} / {maxUsers}</td>
+                          <td style={sx('padding: 14px 12px; font-family: monospace; color: var(--neutral-700)')}>{customer.userCount} / {maxUsers}</td>
                           <td style={sx('padding: 14px 16px 14px 12px; text-align: right')}>
                             <span style={sx('display: inline-flex; gap: 6px')}>
                               <IconActionLink label="ดูรายละเอียด" href={`/customers/${customer.id}`}><EyeIcon /></IconActionLink>
@@ -216,19 +236,21 @@ export default function CustomersPage() {
                   </tbody>
                 </table>
                 {pageItems.length === 0 && (
-                  <div role="status" style={sx('padding: 48px 16px; text-align: center; color: #6B7280; font-size: 13.5px')}>ไม่พบลูกค้าตามเงื่อนไข ลองปรับตัวกรองหรือคำค้นหา</div>
+                  <div role="status" style={sx('padding: 48px 16px; text-align: center; color: var(--neutral-500); font-size: 14px')}>ไม่พบลูกค้าตามเงื่อนไข ลองปรับตัวกรองหรือคำค้นหา</div>
                 )}
               </div>
             </div>
 
             {pageItems.length > 0 && (
-              <div style={sx('display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-top: 1px solid #F3F4F6; flex-wrap: wrap')}>
-                <span style={sx('font-size: 13px; color: #4B5563')}>แสดงผล {(safePage - 1) * PAGE_SIZE + 1}-{Math.min(safePage * PAGE_SIZE, filtered.length)} จาก {filtered.length} รายการ</span>
-                <div style={sx('display: flex; gap: 6px')}>
-                  <button type="button" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)} style={sx(`font: inherit; font-size: 13px; min-height: 34px; padding: 0 12px; border: 1px solid #D1D5DB; border-radius: 8px; background: #FFFFFF; cursor: ${safePage <= 1 ? 'not-allowed' : 'pointer'}; opacity: ${safePage <= 1 ? '0.5' : '1'}`)}>ก่อนหน้า</button>
-                  <span style={sx('font-size: 13px; color: #374151; padding: 0 6px; display: flex; align-items: center')}>{safePage} / {pageCount}</span>
-                  <button type="button" disabled={safePage >= pageCount} onClick={() => setPage(safePage + 1)} style={sx(`font: inherit; font-size: 13px; min-height: 34px; padding: 0 12px; border: 1px solid #D1D5DB; border-radius: 8px; background: #FFFFFF; cursor: ${safePage >= pageCount ? 'not-allowed' : 'pointer'}; opacity: ${safePage >= pageCount ? '0.5' : '1'}`)}>ถัดไป</button>
-                </div>
+              <div style={sx('display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-top: 1px solid var(--neutral-200); flex-wrap: wrap')}>
+                <span style={sx('font-size: 14px; line-height: 1.5; color: var(--neutral-700)')}>แสดง <b style={sx('font-weight: 600; color: var(--neutral-900)')}>{(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, filtered.length)}</b> จาก <b style={sx('font-weight: 600; color: var(--neutral-900)')}>{filtered.length}</b> รายการ</span>
+                <nav aria-label="การแบ่งหน้า" style={sx('display: flex; border: 1px solid var(--neutral-300); border-radius: var(--radius-control); overflow: hidden')}>
+                  <button type="button" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)} style={sx(pageItemStyle(false, safePage <= 1, true))}>ก่อนหน้า</button>
+                  {pageNumbers(safePage, pageCount).map((n, i) => n === '…'
+                    ? <span key={`gap-${i}`} aria-hidden="true" style={sx(pageItemStyle(false, false) + '; cursor: default')}>…</span>
+                    : <button key={n} type="button" aria-label={`หน้า ${n}`} aria-current={n === safePage ? 'page' : undefined} onClick={() => setPage(n)} style={sx(pageItemStyle(n === safePage, false))}>{n}</button>)}
+                  <button type="button" disabled={safePage >= pageCount} onClick={() => setPage(safePage + 1)} style={sx(pageItemStyle(false, safePage >= pageCount))}>ถัดไป</button>
+                </nav>
               </div>
             )}
           </div>
@@ -244,7 +266,7 @@ export default function CustomersPage() {
               {([['all', 'ทั้งหมด'], ['new', 'ใหม่'], ['contacted', 'ติดต่อแล้ว']] as const).map(([key, label]) => (
                 <button
                   key={key} type="button" onClick={() => setLeadStatus(key)}
-                  style={sx(`font: inherit; font-size: 13px; font-weight: 600; min-height: 36px; padding: 0 14px; border-radius: 999px; cursor: pointer; ${leadStatus === key ? 'background: #1E2235; color: #FFFFFF; border: 1px solid #1E2235;' : 'background: #FFFFFF; color: #374151; border: 1px solid #D1D5DB;'}`)}
+                  style={sx(`font: inherit; font-size: 14px; font-weight: 500; line-height: 1.5; min-height: 40px; padding: 0 14px; border: 0; border-radius: 6px; cursor: pointer; ${leadStatus === key ? 'background: var(--hhh-navy); color: #FFFFFF;' : 'background: transparent; color: var(--neutral-500);'}`)}
                 >
                   {label} ({leadCounts[key]})
                 </button>
@@ -252,11 +274,11 @@ export default function CustomersPage() {
             </div>
           </div>
 
-          <div style={sx('background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; overflow: hidden')}>
+          <div style={sx('background: #FFFFFF; border: 1px solid var(--neutral-200); border-radius: var(--card-radius); box-shadow: var(--card-shadow); overflow: hidden')}>
             <div style={{ overflowX: 'auto' }}>
-              <table style={sx('width: 100%; min-width: 820px; border-collapse: collapse; font-size: 13.5px')}>
+              <table className="ds-table" style={sx('width: 100%; min-width: 820px; border-collapse: collapse; font-size: 14px')}>
                 <thead>
-                  <tr style={sx('text-align: left; background: #F9FAFB; color: #4B5563; font-size: 12.5px')}>
+                  <tr style={sx('text-align: left; background: var(--neutral-50); color: var(--neutral-600); font-size: 12px')}>
                     <th scope="col" style={sx('padding: 12px 12px 12px 16px; font-weight: 600')}>วันที่ลงทะเบียน</th>
                     <th scope="col" style={sx('padding: 12px; font-weight: 600')}>ชื่อ - นามสกุล</th>
                     <th scope="col" style={sx('padding: 12px; font-weight: 600')}>เบอร์โทร</th>
@@ -267,21 +289,21 @@ export default function CustomersPage() {
                 </thead>
                 <tbody>
                   {filteredLeads.map((lead) => (
-                    <tr key={lead.id} style={sx('border-top: 1px solid #F3F4F6')}>
-                      <td style={sx('padding: 14px 12px 14px 16px; color: #374151')}>{fmtDateTime(lead.registeredAt)}</td>
-                      <td style={sx('padding: 14px 12px; font-weight: 600; color: #1F2937')}>{lead.name}</td>
-                      <td style={sx('padding: 14px 12px; font-family: monospace; color: #374151')}>{lead.phone}</td>
+                    <tr key={lead.id} style={sx('border-top: 1px solid var(--neutral-100)')}>
+                      <td style={sx('padding: 14px 12px 14px 16px; color: var(--neutral-700)')}>{fmtDateTime(lead.registeredAt)}</td>
+                      <td style={sx('padding: 14px 12px; font-weight: 600; color: var(--neutral-800)')}>{lead.name}</td>
+                      <td style={sx('padding: 14px 12px; font-family: monospace; color: var(--neutral-700)')}>{lead.phone}</td>
                       <td style={sx('padding: 14px 12px')}>
                         {lead.status === 'new'
-                          ? <span style={sx('display: inline-flex; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; background: #FEF3C7; color: #92400E;')}>ใหม่</span>
-                          : <span style={sx('display: inline-flex; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; background: #DCFCE7; color: #166534;')}>ติดต่อแล้ว</span>}
+                          ? <span style={sx('display: inline-flex; border-radius: 6px; padding: 2px 10px; font-size: 12px; font-weight: 500; background: var(--yellow-100); color: var(--yellow-800);')}>ใหม่</span>
+                          : <span style={sx('display: inline-flex; border-radius: 6px; padding: 2px 10px; font-size: 12px; font-weight: 500; background: var(--green-100); color: var(--green-800);')}>ติดต่อแล้ว</span>}
                       </td>
-                      <td style={sx('padding: 14px 12px; color: #6B7280; max-width: 320px')}>
+                      <td style={sx('padding: 14px 12px; color: var(--neutral-500); max-width: 320px')}>
                         {lead.status === 'contacted' ? `${lead.contactedBy} · ${lead.contactedAt ? fmtDate(lead.contactedAt) : ''} · ${lead.note}` : '-'}
                       </td>
                       <td style={sx('padding: 14px 16px 14px 12px; text-align: right')}>
                         {lead.status === 'new' && (
-                          <button type="button" onClick={() => setMarkLeadTarget(lead)} style={sx('font: inherit; font-size: 12.5px; font-weight: 600; min-height: 34px; padding: 0 14px; border: 0; border-radius: 8px; background: #F6C945; color: #1E2235; cursor: pointer')}>ติดต่อแล้ว</button>
+                          <button type="button" onClick={() => setMarkLeadTarget(lead)} style={sx('font: inherit; font-size: 12px; font-weight: 600; line-height: 1.5; min-height: 34px; padding: 0 12px; border: 0; border-radius: var(--radius-button); background: var(--hhh-yellow); color: var(--neutral-800); cursor: pointer')}>ติดต่อแล้ว</button>
                         )}
                       </td>
                     </tr>
@@ -289,12 +311,12 @@ export default function CustomersPage() {
                 </tbody>
               </table>
               {filteredLeads.length === 0 && (
-                <div role="status" style={sx('padding: 48px 16px; text-align: center; color: #6B7280; font-size: 13.5px')}>ไม่พบรายการ ลองปรับตัวกรองหรือคำค้นหา</div>
+                <div role="status" style={sx('padding: 48px 16px; text-align: center; color: var(--neutral-500); font-size: 14px')}>ไม่พบรายการ ลองปรับตัวกรองหรือคำค้นหา</div>
               )}
             </div>
           </div>
 
-          <p style={sx('margin: 0; font-size: 12.5px; color: #6B7280')}>รายการที่ติดต่อแล้วจะไม่แสดงเป็นรายการใหม่อีก แต่ยังค้นหาและดูย้อนหลังได้ที่หน้านี้เสมอ</p>
+          <p style={sx('margin: 0; font-size: 12px; line-height: 1.5; color: var(--neutral-500)')}>รายการที่ติดต่อแล้วจะไม่แสดงเป็นรายการใหม่อีก แต่ยังค้นหาและดูย้อนหลังได้ที่หน้านี้เสมอ</p>
         </div>
       )}
 
@@ -313,4 +335,20 @@ export default function CustomersPage() {
       {toast && <Toast message={toast.message} action={toast.action} onClose={() => setToast(null)} />}
     </AdminLayout>
   );
+}
+
+/** ปุ่มเลขหน้าแบบ Figma (Pagination Default): ปุ่มติดกันเป็นกลุ่ม หน้าปัจจุบันพื้นเหลืองอ่อน */
+function pageItemStyle(active: boolean, disabled: boolean, first = false) {
+  return `font: inherit; font-size: 14px; font-weight: 500; line-height: 1.5; min-width: 40px; min-height: 36px; padding: 6px 12px; border: 0; ${first ? '' : 'border-left: 1px solid var(--neutral-300);'} background: ${active ? 'var(--hhh-yellow-50)' : '#FFFFFF'}; color: ${active ? 'var(--yellow-800)' : 'var(--neutral-500)'}; display: inline-flex; align-items: center; justify-content: center; cursor: ${disabled ? 'not-allowed' : 'pointer'}; opacity: ${disabled ? '0.5' : '1'}`;
+}
+
+/** หน้าที่ต้องแสดง: หน้าแรก, หน้าสุดท้าย, รอบๆ หน้าปัจจุบัน ที่เหลือเป็น "…" */
+function pageNumbers(page: number, count: number): (number | '…')[] {
+  const keep = [...new Set([1, count, page - 1, page, page + 1])].filter((n) => n >= 1 && n <= count).sort((a, b) => a - b);
+  const out: (number | '…')[] = [];
+  keep.forEach((n, i) => {
+    if (i > 0 && n - keep[i - 1] > 1) out.push('…');
+    out.push(n);
+  });
+  return out;
 }

@@ -86,7 +86,7 @@ export function RenewCustomerModal({ customer, packages, todayIso, onConfirm, on
       icon={<RenewIllustration />}
       iconWidth="md"
       title="ต่ออายุ"
-      description={`${customer.orgName} · ${customer.id}`}
+      description={`${customer.ownerName} · ${customer.id}`}
       footer={
         <>
           <Button className="flex-1" onClick={onClose}>ยกเลิก</Button>
@@ -109,7 +109,7 @@ export function RenewCustomerModal({ customer, packages, todayIso, onConfirm, on
               key={`${s.value}-${s.unit}`}
               type="button"
               onClick={() => selectShortcut(s.value, s.unit)}
-              className={`h-9 rounded-full px-4 text-[13px] font-semibold transition ${on ? 'bg-brand-yellow text-on-yellow' : 'border border-line-input bg-surface text-ink hover:bg-page'}`}
+              className={`h-9 rounded-full px-4 text-sm font-semibold transition ${on ? 'bg-brand-yellow text-on-yellow' : 'border border-line-input bg-surface text-ink hover:bg-page'}`}
             >
               {s.label}
             </button>
@@ -124,7 +124,7 @@ export function RenewCustomerModal({ customer, packages, todayIso, onConfirm, on
             type="number" min={1} step={1} inputMode="numeric" value={durationValue}
             onChange={(e) => setDurationValue(e.target.value)} onBlur={() => setDurationTouched(true)}
             aria-label="จำนวนระยะเวลาที่ต่ออายุ" placeholder="ระบุจำนวน"
-            className={`h-11 rounded-control border bg-surface px-3.5 text-[15px] font-normal text-ink focus-visible:outline-brand-yellow! ${durationError ? 'border-danger' : 'border-line-input focus:border-navy-900'}`}
+            className={`h-11 rounded-control border bg-surface px-3.5 text-base font-normal text-ink focus-visible:outline-brand-yellow! ${durationError ? 'border-danger' : 'border-line-input focus:border-navy-900'}`}
           />
           <Select label="หน่วยระยะเวลาที่ต่ออายุ" className="min-w-0" value={durationUnit} onChange={(e) => setDurationUnit(e.target.value as RenewalDurationUnit)}>
             <option value="day">วัน</option>
@@ -141,8 +141,8 @@ export function RenewCustomerModal({ customer, packages, todayIso, onConfirm, on
       </div>
 
       <div className="flex gap-2.5 rounded-control border border-yellow-200 bg-yellow-50 px-3.5 py-3">
-        <span aria-hidden="true" className="text-[15px] text-amber-text-strong">⚠</span>
-        <span className="text-[12.5px] leading-relaxed text-amber-text-strong">การต่ออายุจะเลื่อนการลดเป็นเบสิคอัตโนมัติออกไปตามระยะเวลาที่เลือก</span>
+        <span aria-hidden="true" className="text-base text-amber-text-strong">⚠</span>
+        <span className="text-xs leading-relaxed text-amber-text-strong">การต่ออายุจะเลื่อนการลดเป็นเบสิคอัตโนมัติออกไปตามระยะเวลาที่เลือก</span>
       </div>
 
       <label className="flex flex-col gap-1.5 text-sm font-semibold">
@@ -150,10 +150,10 @@ export function RenewCustomerModal({ customer, packages, todayIso, onConfirm, on
         <textarea
           value={reason} onChange={(e) => setReason(e.target.value)} onBlur={() => setReasonTouched(true)}
           placeholder="เช่น ลูกค้าโทรแจ้งว่ากำลังรอโอนเงิน อ้างอิงเคส #2481"
-          className="min-h-20 w-full resize-y rounded-control border border-line-input bg-surface px-3.5 py-2.5 text-[15px] font-normal text-ink focus:border-navy-900 focus-visible:outline-brand-yellow!"
+          className="min-h-20 w-full resize-y rounded-control border border-line-input bg-surface px-3.5 py-2.5 text-base font-normal text-ink focus:border-navy-900 focus-visible:outline-brand-yellow!"
         />
       </label>
-      <span className={`-mt-2.5 text-[12.5px] ${reasonError ? 'font-medium text-danger-strong' : 'text-muted'}`}>
+      <span className={`-mt-2.5 text-xs ${reasonError ? 'font-medium text-danger-strong' : 'text-muted'}`}>
         {reasonError ?? 'บันทึกใน Audit log พร้อมชื่อผู้ดำเนินการ'}
       </span>
     </Modal>

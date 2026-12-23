@@ -22,7 +22,7 @@ export const PACKAGE_COLORS: Record<
     badge: "bg-line-soft text-navy-700",
     card: "border-[#F5C542] bg-[linear-gradient(165deg,#FFF4C7_0%,#FFFFFF_38%)] text-ink",
     dark: false,
-    bar: "#9CA3AF",
+    bar: "var(--neutral-400)",
   },
   yellow: {
     label: "เหลือง",
@@ -36,7 +36,7 @@ export const PACKAGE_COLORS: Record<
     badge: "bg-navy-900 text-brand-yellow",
     card: "border-brand-yellow bg-[linear-gradient(165deg,#4B5563_0%,#1F2A37_42%,#191E29_100%)] text-white",
     dark: true,
-    bar: "#1F2A37",
+    bar: "var(--hhh-navy)",
   },
   sky: {
     label: "ฟ้า",
@@ -97,10 +97,10 @@ export function packageBadge(key: PackageKey): { label: string; className: strin
 export const STATUS_BADGE: Record<AccountStatus, { label: string; className: string }> = {
   trial: { label: "ทดลองใช้", className: "bg-info-soft text-info" },
   active: { label: "ใช้งาน", className: "bg-success-soft text-success" },
-  expiring_soon: { label: "ใกล้หมดอายุ", className: "bg-warn-soft text-amber-text-strong" },
-  grace: { label: "Grace Period", className: "bg-pro-soft text-amber-text-strong" },
+  expiring_soon: { label: "ใกล้หมดอายุ", className: "bg-orange-100 text-orange-800" },
+  grace: { label: "Grace Period", className: "bg-yellow-100 text-yellow-800" },
   expired: { label: "หมดอายุ", className: "bg-danger-soft text-danger-strong" },
-  suspended: { label: "ระงับชั่วคราว", className: "bg-line-soft text-navy-700" },
+  suspended: { label: "ระงับชั่วคราว", className: "bg-neutral-100 text-neutral-800" },
   deleted: { label: "ลบแล้ว", className: "bg-danger-soft text-danger-strong" },
 };
 

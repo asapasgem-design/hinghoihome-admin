@@ -25,7 +25,7 @@ export interface Series {
 /** สีเส้นที่กำหนดใน HANDOFF A4 — โปรใช้ #E9B500 ให้เห็นบนพื้นขาว · Enterprise เส้นประ */
 export const FIXED_SERIES: Record<string, Omit<Series, "key" | "name">> = {
   pro: { color: "#E9B500" },
-  premium: { color: "#1F2A37" },
+  premium: { color: "var(--hhh-navy)" },
   enterprise: { color: "#3F83F8", dash: "6 5", note: "รายได้ตามสัญญา มาเป็นก้อน" },
 };
 
@@ -91,8 +91,8 @@ export function RevenueChart({
         <div className="flex min-w-55 flex-1 flex-col gap-0.5">
           <h2 className="text-lg font-semibold">{title}</h2>
           <span className="text-sm font-medium text-muted-strong">ตั้งแต่ {dates.replace(" – ", " ถึง ")}</span>
-          {isLine && <span className="text-[13px] text-muted">กราฟเส้นแสดงรายได้ของแต่ละแพ็กเกจ</span>}
-          {unit === "สัปดาห์" && <span className="text-[13px] text-muted">กดสัปดาห์เพื่อดูรายวัน</span>}
+          {isLine && <span className="text-sm text-muted">กราฟเส้นแสดงรายได้ของแต่ละแพ็กเกจ</span>}
+          {unit === "สัปดาห์" && <span className="text-sm text-muted">กดสัปดาห์เพื่อดูรายวัน</span>}
           {onBack && (
             <button type="button" onClick={onBack} className="h-11 self-start text-[13px] font-semibold text-link hover:text-link-hover md:h-7">
               ← กลับไปรายสัปดาห์
@@ -140,7 +140,7 @@ export function RevenueChart({
                 viewBox={`0 0 ${n * 100} ${H}`}
                 preserveAspectRatio="none"
               >
-                <line x1={(selected + 0.5) * 100} x2={(selected + 0.5) * 100} y1={0} y2={H} stroke="#9CA3AF" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />
+                <line x1={(selected + 0.5) * 100} x2={(selected + 0.5) * 100} y1={0} y2={H} stroke="var(--neutral-400)" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />
                 {series.map((s) => (
                   <path
                     key={s.key}
@@ -213,7 +213,7 @@ export function RevenueChart({
                   <span className="mb-1 block font-semibold">{points[tip].full}</span>
                   {series.map((s) => (
                     <span key={s.key} className="flex items-center gap-1.5">
-                      <span className="size-2 rounded-sm" style={{ background: s.color.toUpperCase() === "#1F2A37" ? "#FFFFFF" : s.color }} />
+                      <span className="size-2 rounded-sm" style={{ background: s.color.toUpperCase() === "var(--hhh-navy)" ? "#FFFFFF" : s.color }} />
                       <span className="flex-1">{s.name}</span>
                       <span>{formatBaht(val(points[tip], s.key))}</span>
                     </span>
@@ -240,7 +240,7 @@ export function RevenueChart({
                       setHover(null);
                       onSelect(i);
                     }}
-                    className={`h-8 rounded-lg text-[13px] ${on ? "bg-pro-soft font-bold" : "font-medium text-muted-strong hover:bg-line-soft"}`}
+                    className={`h-8 rounded-lg text-xs ${on ? "bg-pro-soft font-bold" : "font-medium text-muted-strong hover:bg-line-soft"}`}
                   >
                     {p.label}
                   </button>
@@ -249,7 +249,7 @@ export function RevenueChart({
             </div>
 
             {isLine && (
-              <div className="flex flex-wrap gap-4.5 pt-3 text-[13px] text-muted-strong">
+              <div className="flex flex-wrap gap-4.5 pt-3 text-xs text-muted-strong">
                 {series.map((s) => (
                   <span key={s.key} className="flex items-center gap-1.5">
                     <svg width="22" height="6" aria-hidden="true">

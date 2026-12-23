@@ -46,9 +46,9 @@ async function load(): Promise<Data> {
 
 const NEW_KEY = "new_1";
 const LIST = "/admin/packages";
-const inputCls = "h-11 w-full rounded-control border border-line-input bg-surface px-3.5 text-[15px] focus:border-navy-900";
+const inputCls = "h-11 w-full rounded-xl border border-line-input bg-surface px-4 text-sm focus:border-brand-focus";
 const iconBtn = "flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-strong hover:bg-line-soft hover:text-ink";
-const crumbs = (label: string) => [{ label: "Admin" }, { label: "จัดการแพ็กเกจ", href: LIST }, { label }];
+const crumbs = (label: string) => [{ label: "จัดการแพ็กเกจ", href: LIST }, { label }];
 
 /** ร่างแพ็กเกจใหม่ (ซ่อนจากเว็บ) · ยังไม่มีฟีเจอร์ · Limit คัดลอกจากแพ็กเกจต้นแบบ · วางก่อน Enterprise */
 function withNewDraft(base: PackageDraft[], from: PackageDraft): PackageDraft[] {
@@ -308,7 +308,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
 
   const title = mode === "new" ? "สร้างแพ็กเกจใหม่" : `แก้ไข ${displayName(base.find((d) => d.key === editKey)!)}`;
   const section = "flex flex-col gap-4 p-5";
-  const h2 = "text-[17px] font-semibold";
+  const h2 = "text-lg leading-normal font-semibold text-neutral-900";
 
   return (
     <>
@@ -359,7 +359,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                 rows={2}
                 maxLength={120}
                 placeholder="เช่น สำหรับอาคารขนาดเล็ก เริ่มต้นใช้งานได้ทันที"
-                className="rounded-control border border-line-input bg-surface px-3.5 py-2.5 text-[15px] focus:border-navy-900"
+                className="rounded-xl border border-line-input bg-surface px-4 py-2.5 text-sm focus:border-brand-focus"
               />
             </label>
             <label className="flex flex-col gap-1.5">
@@ -385,7 +385,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                 onChange={(e) => set((d) => ({ ...d, note: e.target.value }))}
                 rows={2}
                 maxLength={200}
-                className="rounded-control border border-line-input bg-surface px-3.5 py-2.5 text-[15px] focus:border-navy-900"
+                className="rounded-xl border border-line-input bg-surface px-4 py-2.5 text-sm focus:border-brand-focus"
               />
             </label>
           </Card>
@@ -397,7 +397,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                 <div className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-4">
                   <span className="flex min-w-50 flex-1 flex-col">
                     <h2 className={h2}>ฟีเจอร์</h2>
-                    <span className="text-[13px] text-muted-strong">
+                    <span className="text-xs text-muted-strong">
                       {mode === "new" ? "รายการที่จะอยู่ในแพ็กเกจนี้" : "สวิตช์ = เปิด/ปิดในแพ็กเกจนี้ · ชื่อและการเพิ่ม/ลบฟีเจอร์ มีผลกับทุกแพ็กเกจ"}
                     </span>
                   </span>
@@ -494,7 +494,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                             }}
                             onKeyDown={(e) => e.key === "Escape" && setRenaming(null)}
                           >
-                            <input autoFocus value={renaming.name} onChange={(e) => setRenaming({ ...renaming, name: e.target.value, error: null })} aria-label={`ชื่อใหม่ของ ${nm}`} className="h-10 rounded-control border border-line-input bg-surface px-3 text-[15px] focus:border-navy-900" />
+                            <input autoFocus value={renaming.name} onChange={(e) => setRenaming({ ...renaming, name: e.target.value, error: null })} aria-label={`ชื่อใหม่ของ ${nm}`} className="h-10 rounded-xl border border-line-input bg-surface px-3 text-sm focus:border-brand-focus" />
                             {renaming.error && <span role="alert" className="text-xs text-danger-strong">{renaming.error}</span>}
                             <span className="flex gap-2">
                               <Button onClick={() => setRenaming(null)} className="h-9 px-3 text-sm">ยกเลิก</Button>
@@ -504,10 +504,10 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                         ) : (
                           <>
                             <span className="flex min-w-0 flex-1 flex-col gap-0.5 py-1.5">
-                              <span className={`text-[15px] font-medium ${deleted ? "text-muted line-through" : ""}`}>
+                              <span className={`text-sm font-medium ${deleted ? "text-muted line-through" : ""}`}>
                                 {nm}
-                                {r.isNew && <span className="ml-1.5 rounded-full bg-yellow-200 px-2 text-xs font-semibold text-amber-text-strong">ใหม่</span>}
-                                {deleted && <span className="ml-1.5 rounded-full bg-danger-soft px-2 text-xs font-semibold text-danger-strong">จะถูกลบจากทุกแพ็กเกจ</span>}
+                                {r.isNew && <span className="ml-1.5 rounded-md bg-yellow-200 px-2.5 py-0.5 text-xs font-medium text-amber-text-strong">ใหม่</span>}
+                                {deleted && <span className="ml-1.5 rounded-md bg-danger-soft px-2.5 py-0.5 text-xs font-medium text-danger-strong">จะถูกลบจากทุกแพ็กเกจ</span>}
                               </span>
                             </span>
                             {deleted ? (
@@ -554,7 +554,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                         }}
                         className={`${inputCls} tabular-nums`}
                       />
-                      {t.hint && <span className="text-[13px] text-muted-strong">{t.hint}</span>}
+                      {t.hint && <span className="text-sm text-muted-strong">{t.hint}</span>}
                     </label>
                   ))}
                   {LIMITS.map((l) => (
@@ -569,7 +569,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                         }}
                         className={`${inputCls} tabular-nums`}
                       />
-                      <span className="text-[13px] text-muted-strong">{l.hint}</span>
+                      <span className="text-sm text-muted-strong">{l.hint}</span>
                     </label>
                   ))}
                 </div>
@@ -635,7 +635,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
 
           {/* ---------- แถบเผยแพร่ ---------- */}
           <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-card border-2 border-brand-yellow bg-yellow-50 px-5 py-3.5 shadow-sm">
-            <span className="w-full text-[15px] text-[#4D4633]">
+            <span className="w-full text-sm text-neutral-800">
               {changes.length ? <strong>แก้ไข {changes.length} รายการ</strong> : "ยังไม่มีการแก้ไข"}
               {mode === "edit" && changes.length > 0 && ` · กระทบลูกค้า ${impact.toLocaleString("en-US")} ราย`}
             </span>
@@ -645,7 +645,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
           </div>
         </div>
 
-        <div className="2xl:sticky 2xl:top-4">
+        <div className="2xl:sticky 2xl:top-24">
           <CustomerPreview packages={effective.filter((d) => d.key === editKey && !d.deleted)} features={previewFeatures(features, edits)} statuses={previewStatuses} highlightKey={deleting ? undefined : editKey} />
         </div>
       </div>
@@ -679,9 +679,9 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
             onChange={(e) => setReason(e.target.value)}
             rows={3}
             placeholder="เช่น Marketing ปรับแพ็กเกจปี 2570"
-            className="rounded-control border border-line-input bg-surface px-3.5 py-2.5 text-[15px] focus:border-navy-900"
+            className="rounded-xl border border-line-input bg-surface px-4 py-2.5 text-sm focus:border-brand-focus"
           />
-          <span className="text-[13px] text-muted-strong">บันทึกในประวัติการแก้ไขพร้อมชื่อผู้แก้</span>
+          <span className="text-xs text-muted-strong">บันทึกในประวัติการแก้ไขพร้อมชื่อผู้แก้</span>
         </label>
         {error && <p role="alert" className="mt-3 text-sm font-medium text-danger-strong">{error}</p>}
       </Modal>

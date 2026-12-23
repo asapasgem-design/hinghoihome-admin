@@ -57,7 +57,7 @@ export function daysLeft(customer: Customer, todayIso: string): number | null {
   return Math.round((Date.parse(target) - Date.parse(todayIso)) / 86_400_000);
 }
 
-export type CustomerStatusFilter = 'all' | CustomerStatus | 'renewingSoon';
+export type CustomerStatusFilter = 'all' | CustomerStatus | 'renewingSoon' | 'expiringIn7';
 
 export interface CustomerFilters {
   query: string;
@@ -72,6 +72,10 @@ export function filterCustomers(customers: Customer[], packages: PackageTier[], 
     if (status === 'renewingSoon') {
       const left = daysLeft(c, todayIso);
       if (left === null || left < 0 || left > 30) return false;
+    } else if (status === 'expiringIn7') {
+      // ตรงกับการ์ด "แพ็กเกจใกล้หมดอายุ" ในหน้าภาพรวม (ภายใน 7 วัน)
+      const left = daysLeft(c, todayIso);
+      if (left === null || left < 0 || left > 7) return false;
     } else if (status !== 'all' && c.status !== status) {
       return false;
     }
