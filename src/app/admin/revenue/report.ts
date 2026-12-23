@@ -40,6 +40,8 @@ export function summarize(range: MonthlyRevenue[], pkgs: PackageDef[]) {
       pct: total ? Math.round((revenue / total) * 100) : 0,
     };
   });
+  // เรียงราคาแพ็กเกจสูง → ต่ำ (ใช้ทั้งหน้าจอและไฟล์ Excel)
+  rows.sort((a, b) => (b.pkg.priceYearly ?? 0) - (a.pkg.priceYearly ?? 0));
   const col = (f: (r: SummaryRow) => number) => rows.reduce((t, r) => t + f(r), 0);
   return { rows, total, payers: col((r) => r.payers), trials: col((r) => r.trials), lapsed: col((r) => r.lapsed) };
 }
@@ -85,9 +87,10 @@ export function reportSheets(part: ReportPart, i: ReportInput): Sheet[] {
     name: REPORT_PARTS.summary,
     rows: [
       ...head(REPORT_PARTS.summary),
-      ["แพ็กเกจ", "ราคาแพ็กเกจ", "ลูกค้าที่จ่ายเงิน (ราย)", "ทดลองใช้งาน ณ วันสุดท้ายของช่วง (ราย)", "ไม่ต่ออายุ (ราย)", "รายได้ (บาท)", "สัดส่วน (%)"],
-      ...s.rows.map((r) => [r.pkg.name + (r.pkg.deletedAt ? " (ลบแล้ว)" : ""), packagePriceText(r.pkg), r.payers, r.trials, r.lapsed, r.revenue, r.pct]),
-      ["รวม", "", s.payers, s.trials, s.lapsed, s.total, s.total ? 100 : 0],
+      ["แพ็กเกจ", "ราคาแพ็กเกจ", "ทดลองใช้งาน (ราย)", "ไม่ต่ออายุ (ราย)", "ลูกค้าที่จ่ายเงิน (ราย)", "รายได้ (บาท)", "สัดส่วนรายได้ (%)"],
+      ...s.rows.map((r) => [r.pkg.name + (r.pkg.deletedAt ? " (ลบแล้ว)" : ""), packagePriceText(r.pkg), r.trials, r.lapsed, r.payers, r.revenue, r.pct]),
+      ["รวม", "", s.trials, s.lapsed, s.payers, s.total, s.total ? 100 : 0],
+      ["ลูกค้าที่ทดลองใช้งาน นับ ณ วันสุดท้ายของช่วง"],
     ],
   };
 
@@ -95,23 +98,18 @@ export function reportSheets(part: ReportPart, i: ReportInput): Sheet[] {
     name: REPORT_PARTS.payments,
     rows: [
       ...head(REPORT_PARTS.payments),
-      ["วันที่ชำระ", "Account ID", "ชื่อ Account", "ประเภท", "แพ็กเกจ", "ราคาแพ็กเกจ", "ส่วนลด (บาท)", "ชำระจริง (บาท)", "ช่องทาง", "สถานะ", "เลขที่ใบเสร็จ"],
-      ...filterPayments(i.payments, i.period).map((p) => {
-        const def = i.pkgs.find((x) => x.key === p.package);
-        return [
-          p.paidAt.slice(0, 10),
-          p.accountId,
-          i.accountName(p.accountId),
-          TYPE_LABEL[p.type],
-          nameOf(p.package),
-          def ? packagePriceText(def) : "",
-          p.discount ?? 0,
-          p.amount,
-          p.method ?? "",
-          "สำเร็จ", // ดูหมายเหตุ Payment.status ใน RevenueView
-          p.receiptNo ?? "",
-        ];
-      }),
+      ["วันที่", "Account ID", "Account", "ประเภท", "แพ็กเกจ", "จำนวน (บาท)", "ช่องทาง", "สถานะ", "อ้างอิง"],
+      ...filterPayments(i.payments, i.period).map((p) => [
+        formatThaiDate(p.paidAt),
+        p.accountId,
+        i.accountName(p.accountId),
+        TYPE_LABEL[p.type],
+        nameOf(p.package),
+        p.amount,
+        p.method ?? "—",
+        "สำเร็จ", // ดูหมายเหตุ Payment.status ใน RevenueView
+        p.receiptNo ?? "—",
+      ]),
     ],
   };
 

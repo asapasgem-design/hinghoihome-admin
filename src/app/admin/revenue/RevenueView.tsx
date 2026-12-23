@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { CUSTOMERS } from "@/data/customers";
 import * as api from "@/lib/data/api";
 import { useQuery } from "@/lib/data/useQuery";
@@ -76,7 +76,7 @@ export function RevenueView() {
           query.status === "success" && (
             <>
               <PeriodPicker value={period} onChange={setPeriod} yms={query.data.months.map((m) => m.month)} />
-              <Button onClick={() => setDownloading(true)}>
+              <Button variant="primary" onClick={() => setDownloading(true)}>
                 <Icon name="download" size={16} />
                 Export รายงาน
               </Button>
@@ -274,7 +274,7 @@ function Loaded({ data, period }: { data: Data; period: Period }) {
           <span className="text-sm text-muted">{sel.full}</span>
           <span className="text-3xl leading-tight font-bold text-neutral-900">{formatBaht(sel.total)}</span>
           <span className="text-sm text-muted-strong">
-            {at === 0 ? `ไม่มีข้อมูล${unit}ก่อนหน้า` : diff === null ? `${prevName} ไม่มีรายได้` : `${diff >= 0 ? "+" : ""}${diff}% จาก ${prevName}`}
+            {at === 0 ? `ไม่มีข้อมูล${unit}ก่อนหน้า` : diff === null ? `${prevName} ไม่มีรายได้` : <>{diff >= 0 ? "+" : ""}{diff}% เทียบกับ <span className="inline-block">{prevName}</span></>}
           </span>
           <div className="mt-2 flex flex-col gap-2 border-t border-line pt-3">
             {series.map((s) => (
@@ -299,14 +299,12 @@ function Loaded({ data, period }: { data: Data; period: Period }) {
 }
 
 function PackageSummary({ range, pkgs, dates }: { range: MonthlyRevenue[]; pkgs: PackageDef[]; dates: string }) {
-  // เรียงราคาแพ็กเกจสูง → ต่ำ
   const s = summarize(range, pkgs);
-  s.rows.sort((a, b) => (b.pkg.priceYearly ?? 0) - (a.pkg.priceYearly ?? 0));
   const n = (v: number) => (v ? `${v.toLocaleString("en-US")} ราย` : "—");
 
   return (
     <Card aria-labelledby="sum-title">
-      <div className="flex flex-col gap-0.5 border-b border-line px-5.5 py-4">
+      <div className="flex flex-col gap-0.5 border-b border-line px-4 py-4">
         <h2 id="sum-title" className="text-lg font-semibold">สรุปรายได้ตามแพ็กเกจ</h2>
         <span className="text-sm text-muted">{dates}</span>
       </div>
@@ -315,12 +313,12 @@ function PackageSummary({ range, pkgs, dates }: { range: MonthlyRevenue[]; pkgs:
           <thead className="bg-page text-left text-xs font-semibold text-muted-strong">
             <tr className="border-b border-line">
               <th scope="col" className="px-3 py-3 xl:px-5.5">แพ็กเกจ</th>
-              <th scope="col" className="px-2 py-3 xl:px-3">ราคาแพ็กเกจ</th>
-              <th scope="col" className="px-2 py-3 xl:px-3 text-right">ลูกค้าที่จ่ายเงิน</th>
-              <th scope="col" className="px-2 py-3 xl:px-3 text-right">ทดลองใช้งาน</th>
-              <th scope="col" className="px-2 py-3 xl:px-3 text-right">ไม่ต่ออายุ</th>
-              <th scope="col" className="px-2 py-3 xl:px-3 text-right">รายได้</th>
-              <th scope="col" className="px-3 py-3 xl:px-5.5">สัดส่วนรายได้</th>
+              <th scope="col" className="px-2 py-3 xl:px-3 text-center">ราคาแพ็กเกจ</th>
+              <th scope="col" className="px-2 py-3 xl:px-3 text-center">ทดลองใช้งาน</th>
+              <th scope="col" className="px-2 py-3 xl:px-3 text-center">ไม่ต่ออายุ</th>
+              <th scope="col" className="px-2 py-3 xl:px-3 text-center">ลูกค้าที่จ่ายเงิน</th>
+              <th scope="col" className="px-2 py-3 xl:px-3 text-center">รายได้</th>
+              <th scope="col" className="px-3 py-3 xl:px-5.5 text-center">สัดส่วนรายได้</th>
             </tr>
           </thead>
           <tbody>
@@ -332,14 +330,12 @@ function PackageSummary({ range, pkgs, dates }: { range: MonthlyRevenue[]; pkgs:
                     {r.pkg.deletedAt && <span className="rounded-full bg-line-soft px-2 text-xs text-muted-strong">ลบแล้ว</span>}
                   </span>
                 </td>
-                <td className="px-2 py-3 xl:px-3">{packagePriceText(r.pkg)}</td>
-                <td className="px-2 py-3 xl:px-3 text-right">{n(r.payers)}</td>
-                <td className="px-2 py-3 xl:px-3 text-right">{n(r.trials)}</td>
-                <td className="px-2 py-3 xl:px-3 text-right">{n(r.lapsed)}</td>
-                <td className="px-2 py-3 xl:px-3 text-right font-semibold">{formatBaht(r.revenue)}</td>
-                <td className="px-3 py-3 xl:px-5.5">
-                  {r.pct}%
-                </td>
+                <td className="px-2 py-3 xl:px-3 text-center">{packagePriceText(r.pkg)}</td>
+                <td className="px-2 py-3 xl:px-3 text-center">{n(r.trials)}</td>
+                <td className="px-2 py-3 xl:px-3 text-center">{n(r.lapsed)}</td>
+                <td className="px-2 py-3 xl:px-3 text-center">{n(r.payers)}</td>
+                <td className="px-2 py-3 xl:px-3 text-center font-semibold">{formatBaht(r.revenue)}</td>
+                <td className="px-3 py-3 xl:px-5.5 text-center">{r.pct}%</td>
               </tr>
             ))}
           </tbody>
@@ -347,16 +343,16 @@ function PackageSummary({ range, pkgs, dates }: { range: MonthlyRevenue[]; pkgs:
             <tr className="font-bold">
               <th scope="row" className="px-3 py-3 xl:px-5.5 text-left">รวม</th>
               <td />
-              <td className="px-2 py-3 xl:px-3 text-right">{s.payers.toLocaleString("en-US")} ราย</td>
-              <td className="px-2 py-3 xl:px-3 text-right">{s.trials.toLocaleString("en-US")} ราย</td>
-              <td className="px-2 py-3 xl:px-3 text-right">{s.lapsed} ราย</td>
-              <td className="px-2 py-3 xl:px-3 text-right">{formatBaht(s.total)}</td>
-              <td className="px-3 py-3 xl:px-5.5">{s.total ? "100%" : "—"}</td>
+              <td className="px-2 py-3 xl:px-3 text-center">{s.trials.toLocaleString("en-US")} ราย</td>
+              <td className="px-2 py-3 xl:px-3 text-center">{s.lapsed} ราย</td>
+              <td className="px-2 py-3 xl:px-3 text-center">{s.payers.toLocaleString("en-US")} ราย</td>
+              <td className="px-2 py-3 xl:px-3 text-center">{formatBaht(s.total)}</td>
+              <td className="px-3 py-3 xl:px-5.5 text-center">{s.total ? "100%" : "—"}</td>
             </tr>
           </tfoot>
         </table>
       </div>
-      <p className="border-t border-line px-3 py-3 xl:px-5.5 text-sm text-muted">
+      <p className="border-t border-line px-4 py-3 text-sm text-muted">
         ลูกค้าที่ทดลองใช้งาน นับ ณ วันสุดท้ายของช่วง
       </p>
     </Card>
@@ -364,6 +360,45 @@ function PackageSummary({ range, pkgs, dates }: { range: MonthlyRevenue[]; pkgs:
 }
 
 const PREVIEW = 5;
+
+/** ชื่อแพ็กเกจ · ชี้ แตะ หรือโฟกัสแล้วแสดงราคาแพ็กเกจ พร้อมเหตุผลเมื่อยอดที่ชำระไม่เท่าราคา */
+function PackagePrice({ def, payment: p }: { def: PackageDef; payment: Payment }) {
+  const [at, setAt] = useState<{ left: number; top: number } | null>(null);
+  const tipId = useId();
+  const show = (e: { currentTarget: HTMLElement }) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setAt({ left: r.left + r.width / 2, top: r.top - 6 });
+  };
+  const hide = () => setAt(null);
+  return (
+    <>
+      <button
+        type="button"
+        aria-describedby={at ? tipId : undefined}
+        onMouseEnter={show}
+        onMouseLeave={hide}
+        onFocus={show}
+        onBlur={hide}
+        className="cursor-help underline decoration-neutral-300 decoration-dotted underline-offset-4 hover:decoration-neutral-500"
+      >
+        {def.name}
+      </button>
+      {/* fixed: ตารางเลื่อนแนวนอนได้ ถ้าใช้ absolute กล่องจะถูกตัด */}
+      {at && (
+        <span
+          id={tipId}
+          role="tooltip"
+          style={at}
+          className="pointer-events-none fixed z-50 flex -translate-x-1/2 -translate-y-full flex-col gap-0.5 rounded-lg bg-navy-900 px-3 py-2 text-left text-xs whitespace-nowrap text-white shadow-lg"
+        >
+          <span>ราคาแพ็กเกจ <strong className="font-semibold">{packagePriceText(def)}</strong></span>
+          {!!p.discount && <span className="text-neutral-300">ส่วนลด {formatBaht(p.discount)}</span>}
+          {p.type === "upgrade" && p.amount < (def.priceYearly ?? 0) && <span className="text-neutral-300">ชำระเฉพาะส่วนต่างอัปเกรด</span>}
+        </span>
+      )}
+    </>
+  );
+}
 
 function PaymentRows({ rows, pkgs }: { rows: Payment[]; pkgs: PackageDef[] }) {
   return (
@@ -375,7 +410,7 @@ function PaymentRows({ rows, pkgs }: { rows: Payment[]; pkgs: PackageDef[] }) {
           <th scope="col" className="px-2 py-3 xl:px-3">Account</th>
           <th scope="col" className="px-2 py-3 xl:px-3">ประเภท</th>
           <th scope="col" className="px-2 py-3 xl:px-3">แพ็กเกจ</th>
-          <th scope="col" className="px-2 py-3 xl:px-3">ราคาแพ็กเกจ</th>
+          <th scope="col" className="px-2 py-3 xl:px-3 text-center">จำนวน (บาท)</th>
           <th scope="col" className="px-2 py-3 xl:px-3 text-center">ช่องทาง</th>
           <th scope="col" className="px-2 py-3 xl:px-3 text-center">สถานะ</th>
           <th scope="col" className="px-3 xl:px-5.5 py-3 text-center">อ้างอิง</th>
@@ -398,8 +433,8 @@ function PaymentRows({ rows, pkgs }: { rows: Payment[]; pkgs: PackageDef[] }) {
                 )}
               </td>
               <td className="px-2 py-3 xl:px-3 whitespace-nowrap">{TYPE_LABEL[p.type]}</td>
-              <td className="px-2 py-3 whitespace-nowrap xl:px-3">{def?.name ?? p.package}</td>
-              <td className="px-2 py-3 xl:px-3 whitespace-nowrap">{def ? packagePriceText(def) : "—"}</td>
+              <td className="px-2 py-3 whitespace-nowrap xl:px-3">{def ? <PackagePrice def={def} payment={p} /> : p.package}</td>
+              <td className="px-2 py-3 xl:px-3 text-center tabular-nums">{p.amount.toLocaleString("en-US")}</td>
               <td className="px-2 py-3 xl:px-3 text-center xl:whitespace-nowrap">{p.method ?? "—"}</td>
               {/* shortcut: รายการในข้อมูลสำเร็จทั้งหมด — เมื่อ API มีสถานะรอ/ไม่สำเร็จ ให้เพิ่ม Payment.status */}
               <td className="px-2 py-3 xl:px-3 text-center">
@@ -420,7 +455,7 @@ function PaymentsTable({ payments, pkgs, period }: { payments: Payment[]; pkgs: 
 
   return (
     <Card aria-labelledby="tx-title">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5.5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-4">
         <div className="flex flex-col gap-0.5">
           <h2 id="tx-title" className="text-lg font-semibold">รายการชำระเงิน</h2>
           <span className="text-sm text-muted">{rangeText(period)}</span>
@@ -434,7 +469,7 @@ function PaymentsTable({ payments, pkgs, period }: { payments: Payment[]; pkgs: 
         {rows.length === 0 && <EmptyState>ไม่มีรายการชำระในช่วงนี้</EmptyState>}
       </div>
       {rows.length > PREVIEW && (
-        <p className="border-t border-line px-5.5 py-3 text-sm text-muted">แสดง {PREVIEW} จาก {rows.length} รายการ</p>
+        <p className="border-t border-line px-4 py-3 text-sm text-muted">แสดง {PREVIEW} จาก {rows.length} รายการ</p>
       )}
       <Modal
         open={all}
