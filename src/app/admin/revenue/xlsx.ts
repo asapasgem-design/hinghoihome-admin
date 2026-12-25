@@ -20,7 +20,12 @@ function colName(i: number): string {
 
 function sheetXml(rows: Cell[][]): string {
   const widths: number[] = [];
-  rows.forEach((r) => r.forEach((v, c) => (widths[c] = Math.max(widths[c] ?? 0, String(v).length))));
+  // แถวหัวรายงาน (2 ช่อง) นับเฉพาะคอลัมน์แรก ข้อความยาวช่องถัดไปจะล้นไปช่องว่างเอง ไม่ดันคอลัมน์ของตาราง
+  rows.forEach((r) =>
+    r.forEach((v, c) => {
+      if (r.length > 2 || (c === 0 && r.length > 1)) widths[c] = Math.max(widths[c] ?? 0, String(v).length);
+    }),
+  );
   const cols = widths.length
     ? `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${Math.min(60, Math.max(10, w + 2))}" customWidth="1"/>`).join("")}</cols>`
     : "";
@@ -146,5 +151,5 @@ export function downloadXlsx(filename: string, sheets: Sheet[]) {
   a.href = url;
   a.download = filename;
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000); // Safari ต้องใช้ url ต่ออีกครู่หนึ่ง
 }

@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
+import { CUSTOMERS } from "@/data/customers";
 import * as api from "@/lib/data/api";
 import { useQuery } from "@/lib/data/useQuery";
 import type { DailyRevenue, MonthlyRevenue, PackageDef, PackageKey, Payment } from "@/lib/data/types";
 import { formatBaht, formatThaiDate } from "@/lib/format";
 import { PACKAGE_COLORS, activePackages, packageBadge, packagePriceText } from "@/lib/domain";
-import { Button, Card, EmptyState, ErrorState, LoadingState, PackageBadge, PageHeader } from "@/components/ui";
+import { Button, Card, EmptyState, ErrorState, LoadingState, PackageBadge, PageHeader, Pill } from "@/components/ui";
 import { Icon } from "@/components/ui/Icon";
 import { FIXED_SERIES, RevenueChart, type MonthPoint, type Series } from "./RevenueChart";
 import { DownloadModal } from "./DownloadModal";
@@ -30,7 +31,14 @@ async function load(): Promise<Data> {
     api.listPayments(),
     api.listPackages(),
   ]);
-  return { months, days, payments, pkgs };
+  // ไม่มีแพ็กเกจ Enterprise แล้ว → ตัดที่จุดโหลดจุดเดียว ให้ KPI กราฟ ตาราง และไฟล์ดาวน์โหลดตรงกัน
+  const drop = (r: Record<PackageKey, number>) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== "enterprise"));
+  return {
+    months: months.map((m) => ({ ...m, amount: drop(m.amount), count: drop(m.count), payers: drop(m.payers), trials: drop(m.trials), lapsed: drop(m.lapsed) })),
+    days: days.map((d) => ({ ...d, amount: drop(d.amount), count: drop(d.count) })),
+    payments: payments.filter((p) => p.package !== "enterprise"),
+    pkgs: pkgs.filter((p) => p.key !== "enterprise"),
+  };
 }
 
 const TZ = "Asia/Bangkok";
@@ -39,8 +47,12 @@ const monthLong = new Intl.DateTimeFormat("th-TH", { month: "long", year: "numer
 /** "1 มกราคม 2569" */
 const dayLong = new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "long", year: "numeric", timeZone: TZ });
 const toDate = (ym: string) => new Date(`${ym}-01T00:00:00Z`);
+/** "1–12 ต.ค. 2569" */
+const dayRange = new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: TZ });
 /** "1 ต.ค. 2569 – 12 พ.ย. 2569" */
 const datesText = (p: Period) => periodDates(p, api.now()).map(formatThaiDate).join(" – ");
+/** "ตั้งแต่ 1 พ.ย. 2569 ถึง 12 พ.ย. 2569" */
+const rangeText = (p: Period) => `ตั้งแต่ ${periodDates(p, api.now()).map(formatThaiDate).join(" ถึง ")}`;
 
 export function RevenueView() {
   const query = useQuery(load);
@@ -57,7 +69,7 @@ export function RevenueView() {
         description={
           <>
             <span className="block">สรุปรายได้แยกตามแพ็กเกจ คำนวณจากราคาที่ลูกค้าชำระจริงหลังหักส่วนลด · ข้อมูลตัวอย่าง</span>
-            <span className="block text-sm text-muted">
+            <span className="block text-sm text-muted-strong">
               ข้อมูลวันที่ {dayLong.format(yearStart)} – {dayLong.format(today)}
             </span>
           </>
@@ -66,7 +78,7 @@ export function RevenueView() {
           query.status === "success" && (
             <>
               <PeriodPicker value={period} onChange={setPeriod} yms={query.data.months.map((m) => m.month)} />
-              <Button onClick={() => setDownloading(true)}>
+              <Button variant="primary" onClick={() => setDownloading(true)}>
                 <Icon name="download" size={16} />
                 Export รายงาน
               </Button>
@@ -105,39 +117,81 @@ function Loaded({ data, period }: { data: Data; period: Period }) {
   const range = idx.map((i) => months[i]);
   const last = idx[idx.length - 1] ?? cur;
 
-  // กราฟ: รายเดือน → แท่งรายวันของเดือนนั้น · ไตรมาส/ปี → แท่งรายเดือนในช่วง
-  // timeline ทั้งหมด (ไว้หา "ก่อนหน้า" ของแท่งแรก) + ช่วงที่แสดง [start, end]
+  // กราฟ: รายเดือน → แท่งรายสัปดาห์ กดแล้วดูรายวัน · ไตรมาส/ปี → แท่งรายเดือนในช่วง
   const daily = period.kind === "month";
-  const timeline = daily
-    ? days.map((d) => ({
-        point: { label: String(Number(d.date.slice(8))), full: formatThaiDate(`${d.date}T00:00:00+07:00`), values: d.amount, total: sumRecord(d.amount) },
-        count: d.count,
-      }))
-    : points.map((p, i) => ({ point: p, count: months[i].count }));
-  const inView = daily ? days.map((d, i) => (d.date.startsWith(period.key) ? i : -1)).filter((i) => i >= 0) : idx;
+  const [drill, setDrill] = useState<{ period: string; week: number } | null>(null);
+  const week = daily && drill?.period === period.key ? drill.week : null; // เปลี่ยนช่วง → กลับมารายสัปดาห์
+  const weekly = daily && week === null;
+  const [pick, setPick] = useState<string | null>(null);
+
+  // สัปดาห์ของเดือน: 1–7, 8–14, 15–21, 22–28, 29–สิ้นเดือน
+  const weekOf = (date: string) => Math.ceil(Number(date.slice(8)) / 7);
+  const thDay = (date: string) => formatThaiDate(`${date}T00:00:00+07:00`);
+  const add = (a: Record<PackageKey, number>, b: Record<PackageKey, number>) => {
+    const r: Record<PackageKey, number> = { ...a };
+    for (const [k, v] of Object.entries(b)) r[k] = (r[k] ?? 0) + v;
+    return r;
+  };
+  const weekGroups = [...new Set(days.map((d) => `${d.date.slice(0, 7)}-w${weekOf(d.date)}`))].map((id) => {
+    const list = days.filter((d) => `${d.date.slice(0, 7)}-w${weekOf(d.date)}` === id);
+    const [first, final] = [list[0].date, list[list.length - 1].date];
+    const values = list.reduce<Record<PackageKey, number>>((t, d) => add(t, d.amount), {});
+    return {
+      id,
+      point: { label: `${Number(first.slice(8))}–${Number(final.slice(8))}`, full: `${thDay(first)} – ${thDay(final)}`, values, total: sumRecord(values) },
+      count: list.reduce<Record<PackageKey, number>>((t, d) => add(t, d.count), {}),
+    };
+  });
+
+  // timeline ทั้งหมด (ไว้หา "ก่อนหน้า" ของแท่งแรก) + ช่วงที่แสดง [start, end]
+  const timeline = !daily
+    ? points.map((p, i) => ({ id: months[i].month, point: p, count: months[i].count }))
+    : weekly
+      ? weekGroups
+      : days.map((d) => ({
+          id: d.date,
+          point: { label: String(Number(d.date.slice(8))), full: thDay(d.date), values: d.amount, total: sumRecord(d.amount) },
+          count: d.count,
+        }));
+  const inView = !daily
+    ? idx
+    : timeline.map((t, i) => (t.id.startsWith(period.key) && (week === null || weekOf(t.id) === week) ? i : -1)).filter((i) => i >= 0);
   const start = inView[0] ?? 0;
   const end = inView[inView.length - 1] ?? timeline.length - 1;
-  const unit = daily ? "วัน" : "เดือน";
+  const unit = !daily ? "เดือน" : weekly ? "สัปดาห์" : "วัน";
+  // แท่งที่เลือก · ยังไม่ได้เลือก หรืออยู่นอกช่วงที่แสดง → แท่งล่าสุด
+  const found = timeline.findIndex((t) => t.id === pick);
+  const at = found >= start && found <= end ? found : end;
+  const chartDates = week === null ? datesText(period) : `${timeline[start].point.full} – ${timeline[end].point.full}`;
 
-  // เปลี่ยนช่วง → เลือกแท่งล่าสุดของช่วง
-  const [selected, setSelected] = useState(end);
-  const [seenKey, setSeenKey] = useState(period.key);
-  const changed = seenKey !== period.key;
-  if (changed) {
-    setSeenKey(period.key);
-    setSelected(end);
+  // กดแท่ง: มุมมองสัปดาห์ = เข้าไปดูรายวันของสัปดาห์นั้น · นอกนั้น = เลือกแท่ง
+  function selectBar(i: number) {
+    const { id } = timeline[i];
+    if (!weekly) return setPick(id);
+    setDrill({ period: period.key, week: Number(id.split("-w")[1]) });
+    setPick(null);
   }
-  // render นี้ยังเห็นค่าเก่า (index ของ timeline อีกแบบ) → ใช้แท่งล่าสุดของช่วงใหม่ไปก่อน
-  const at = changed ? end : selected;
+
+  // เทียบกับช่วงก่อนหน้า · ช่วงที่ยังไม่จบ (มีวันนี้อยู่) เทียบแค่จำนวนวันเท่ากัน ไม่เทียบกับทั้งช่วง
+  const compare = (now: DailyRevenue[], before: DailyRevenue[], name: string) => {
+    const part = now.length < before.length && now.some((d) => d.date === nowIso.slice(0, 10)) ? before.slice(0, now.length) : before;
+    const [first, final] = [part[0], part[part.length - 1]].map((d) => d && new Date(`${d.date}T00:00:00+07:00`));
+    const sum = (list: DailyRevenue[]) => list.reduce((t, d) => t + sumRecord(d.amount), 0);
+    return {
+      pct: sum(part) ? Math.round(((sum(now) - sum(part)) / sum(part)) * 100) : null,
+      name: part === before ? name : dayRange.formatRange(first, final),
+    };
+  };
+  const daysOf = (id: string) => days.filter((d) => d.date.startsWith(id) || `${d.date.slice(0, 7)}-w${weekOf(d.date)}` === id);
 
   // ---------- KPI ----------
   const rev = (k: PackageKey) => range.reduce((t, m) => t + (m.amount[k] ?? 0), 0);
 
 
   const revKeys = [...new Set(months.flatMap((m) => Object.keys(m.amount)))];
-  // เส้น/รายละเอียดต่อแพ็กเกจ: ทุกแพ็กเกจที่มีรายได้ (รวมแพ็กเกจที่แอดมินสร้างเพิ่มหรือลบแล้ว) เรียงตามลำดับแพ็กเกจ
+  // เส้น/รายละเอียดต่อแพ็กเกจ: ทุกแพ็กเกจในหน้าจัดการแพ็กเกจ + แพ็กเกจที่ลบแล้วแต่เคยมีรายได้ เรียงตามลำดับแพ็กเกจ
   const earning = new Set(revKeys.filter((k) => months.some((m) => (m.amount[k] ?? 0) > 0)));
-  const ordered = [...activePackages(pkgs), ...pkgs.filter((p) => p.deletedAt)].filter((p) => earning.has(p.key));
+  const ordered = [...activePackages(pkgs), ...pkgs.filter((p) => p.deletedAt && earning.has(p.key))];
   const series: Series[] = [
     ...ordered.map((p) => {
       const fixed: Partial<Series> | undefined = FIXED_SERIES[p.key];
@@ -153,18 +207,17 @@ function Loaded({ data, period }: { data: Data; period: Period }) {
   const soldIn = (p: Period) => months.filter((m) => inPeriod(p, m.month)).reduce((t, m) => t + sumRecord(m.count), 0);
   const sold = soldIn(period);
   const before = prevPeriod(period);
-  const soldPrev = soldIn(before.period);
   const revIn = (p: Period) => months.filter((m) => inPeriod(p, m.month)).reduce((t, m) => t + sumRecord(m.amount), 0);
   const revTotal = revIn(period);
-  const revPrev = revIn(before.period);
+  const daysIn = (p: Period) => days.filter((d) => inPeriod(p, d.date));
 
-  const kpis: { label: string; v: string; hint: string; note?: string; trend?: { pct: number | null; vs: string } }[] = [
+  const kpis: { label: string; v: string; hint: string; note?: string; trend?: { pct: number | null; name: string } }[] = [
     {
       // ยอดรวมของช่วงที่เลือก (เดือน/ไตรมาส/ปี) เทียบกับช่วงก่อนหน้าประเภทเดียวกัน
       label: `รายได้ ${periodLabel(period)}`,
       v: formatBaht(revTotal),
       hint: datesText(period),
-      trend: { pct: revPrev ? Math.round(((revTotal - revPrev) / revPrev) * 100) : null, vs: before.vs },
+      trend: compare(daysIn(period), daysIn(before.period), `${before.period.kind === "month" ? "เดือน " : ""}${periodLabel(before.period)}`),
     },
     {
       // นับเป็นจำนวน Account ID (ไม่ใช่จำนวนแพ็กเกจ) ณ วันสุดท้ายของช่วงที่เลือก (ถ้าช่วงยังไม่จบ = ณ วันนี้)
@@ -177,7 +230,6 @@ function Loaded({ data, period }: { data: Data; period: Period }) {
       label: "จำนวนแพ็กเกจที่ขายได้",
       v: `${sold.toLocaleString("en-US")} แพ็กเกจ`,
       hint: datesText(period),
-      trend: { pct: soldPrev ? Math.round(((sold - soldPrev) / soldPrev) * 100) : null, vs: before.vs },
     },
     {
       label: "แพ็กเกจที่ทำรายได้สูงสุด",
@@ -188,8 +240,7 @@ function Loaded({ data, period }: { data: Data; period: Period }) {
   ];
 
   const sel = timeline[at].point;
-  const prev = at > 0 ? timeline[at - 1].point.total : 0;
-  const diff = at > 0 && prev ? Math.round(((sel.total - prev) / prev) * 100) : null;
+  const { pct: diff, name: prevName } = at > 0 ? compare(daysOf(timeline[at].id), daysOf(timeline[at - 1].id), timeline[at - 1].point.full) : { pct: null, name: "" };
   const selCounts = timeline[at].count;
 
   return (
@@ -198,13 +249,13 @@ function Loaded({ data, period }: { data: Data; period: Period }) {
         {kpis.map((k) => (
           <div key={k.label} className="flex flex-col gap-1.5 rounded-card border border-line bg-surface px-5 py-4.5 shadow-card">
             <span className="text-sm text-muted-strong">{k.label}</span>
-            <span className="text-2xl leading-tight font-bold text-neutral-900 sm:text-3xl">{k.v}</span>
+            <span className="text-xl leading-tight font-bold text-neutral-900 sm:text-3xl">{k.v}</span>
             <span className="text-sm text-muted">{k.hint}</span>
             {k.note && <span className="text-sm text-muted">{k.note}</span>}
             {k.trend?.pct != null && (
               <span className={`text-sm font-semibold ${k.trend.pct >= 0 ? "text-success" : "text-danger"}`}>
                 {k.trend.pct >= 0 ? "+" : "−"}
-                {Math.abs(k.trend.pct)}% จาก{k.trend.vs}
+                {Math.abs(k.trend.pct)}% เทียบกับ {k.trend.name}
               </span>
             )}
           </div>
@@ -217,8 +268,17 @@ function Loaded({ data, period }: { data: Data; period: Period }) {
             points={timeline.slice(start, end + 1).map((t) => t.point)}
             series={series}
             selected={at - start}
-            onSelect={(i) => setSelected(i + start)}
-            title={`${daily ? "รายได้รายวัน" : "รายได้รายเดือน"} ${periodLabel(period)}`}
+            onSelect={(i) => selectBar(i + start)}
+            onBack={
+              daily && week !== null
+                ? () => {
+                    setDrill(null);
+                    setPick(`${period.key}-w${week}`);
+                  }
+                : undefined
+            }
+            title={`รายได้ราย${unit} ${periodLabel(period)}`}
+            dates={chartDates}
             unit={unit}
           />
         </div>
@@ -226,15 +286,15 @@ function Loaded({ data, period }: { data: Data; period: Period }) {
           <span className="text-sm text-muted">{sel.full}</span>
           <span className="text-3xl leading-tight font-bold text-neutral-900">{formatBaht(sel.total)}</span>
           <span className="text-sm text-muted-strong">
-            {at === 0 ? `ไม่มีข้อมูล${unit}ก่อนหน้า` : diff === null ? `${unit}ก่อนหน้าไม่มีรายได้` : `${diff >= 0 ? "+" : ""}${diff}% จาก${unit}ก่อน`}
+            {at === 0 ? `ไม่มีข้อมูล${unit}ก่อนหน้า` : diff === null ? `${prevName} ไม่มีรายได้` : <>{diff >= 0 ? "+" : "−"}{Math.abs(diff)}% เทียบกับ <span className="inline-block">{prevName}</span></>}
           </span>
           <div className="mt-2 flex flex-col gap-2 border-t border-line pt-3">
             {series.map((s) => (
               <div key={s.key} className="flex items-start gap-2 text-sm">
                 <span aria-hidden="true" className="mt-1.5 size-2.5 shrink-0 rounded-sm" style={{ background: s.color }} />
-                <span className="flex flex-1 flex-col">
-                  <span className="whitespace-nowrap">{s.name}</span>
-                  <span className="text-xs text-muted">{selCounts[s.key] ?? 0} รายการ</span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="wrap-anywhere">{s.name}</span>
+                  <span className="text-xs text-muted">{selCounts[s.key] ?? 0} แพ็กเกจ</span>
                 </span>
                 <span className="text-right font-semibold whitespace-nowrap">{formatBaht(sel.values[s.key] ?? 0)}</span>
               </div>
@@ -243,75 +303,68 @@ function Loaded({ data, period }: { data: Data; period: Period }) {
         </aside>
       </section>
 
-      <PackageSummary range={range} pkgs={pkgs} label={periodLabel(period)} />
+      <PackageSummary range={range} pkgs={pkgs} dates={rangeText(period)} />
 
       <PaymentsTable payments={payments} pkgs={pkgs} period={period} />
     </>
   );
 }
 
-function PackageSummary({ range, pkgs, label }: { range: MonthlyRevenue[]; pkgs: PackageDef[]; label: string }) {
+function PackageSummary({ range, pkgs, dates }: { range: MonthlyRevenue[]; pkgs: PackageDef[]; dates: string }) {
   const s = summarize(range, pkgs);
   const n = (v: number) => (v ? `${v.toLocaleString("en-US")} ราย` : "—");
 
   return (
     <Card aria-labelledby="sum-title">
-      <div className="flex flex-col gap-0.5 border-b border-line px-5.5 py-4">
+      <div className="flex flex-col gap-0.5 border-b border-line px-4 py-4">
         <h2 id="sum-title" className="text-lg font-semibold">สรุปรายได้ตามแพ็กเกจ</h2>
-        <span className="text-sm text-muted">{label}</span>
+        <span className="text-sm text-muted">{dates}</span>
       </div>
       <div className="overflow-x-auto">
-        <table className="ds-table w-full min-w-215 table-fixed text-sm">
+        <table className="ds-table ds-dense w-full min-w-180 table-fixed text-sm">
           <thead className="bg-page text-left text-xs font-semibold text-muted-strong">
             <tr className="border-b border-line">
-              <th scope="col" className="px-5.5 py-3">แพ็กเกจ</th>
-              <th scope="col" className="px-3 py-3">ราคาแพ็กเกจ</th>
-              <th scope="col" className="px-3 py-3 text-right">ลูกค้าที่จ่ายเงิน</th>
-              <th scope="col" className="px-3 py-3 text-right">ทดลองใช้งาน</th>
-              <th scope="col" className="px-3 py-3 text-right">ไม่ต่ออายุ</th>
-              <th scope="col" className="px-3 py-3 text-right">รายได้</th>
-              <th scope="col" className="px-5.5 py-3">สัดส่วนรายได้</th>
+              <th scope="col" className="px-3 py-3 xl:px-5.5">แพ็กเกจ</th>
+              <th scope="col" className="px-2 py-3 xl:px-3 text-center">ราคาแพ็กเกจ</th>
+              <th scope="col" className="px-2 py-3 xl:px-3 text-center">ทดลองใช้งาน</th>
+              <th scope="col" className="px-2 py-3 xl:px-3 text-center">ไม่ต่ออายุ</th>
+              <th scope="col" className="px-2 py-3 xl:px-3 text-center">ลูกค้าที่จ่ายเงิน</th>
+              <th scope="col" className="px-2 py-3 xl:px-3 text-center">รายได้</th>
+              <th scope="col" className="px-3 py-3 xl:px-5.5 text-center">สัดส่วนรายได้</th>
             </tr>
           </thead>
           <tbody>
             {s.rows.map((r) => (
               <tr key={r.pkg.key} className="border-b border-line-soft">
-                <td className="px-5.5 py-3">
+                <td className="px-3 py-3 xl:px-5.5">
                   <span className="flex flex-wrap items-center gap-1.5">
                     <PackageBadge pkg={r.pkg.key} />
                     {r.pkg.deletedAt && <span className="rounded-full bg-line-soft px-2 text-xs text-muted-strong">ลบแล้ว</span>}
                   </span>
                 </td>
-                <td className="px-3 py-3">{packagePriceText(r.pkg)}</td>
-                <td className="px-3 py-3 text-right">{n(r.payers)}</td>
-                <td className="px-3 py-3 text-right">{n(r.trials)}</td>
-                <td className="px-3 py-3 text-right">{n(r.lapsed)}</td>
-                <td className="px-3 py-3 text-right font-semibold">{formatBaht(r.revenue)}</td>
-                <td className="px-5.5 py-3">
-                  <span className="flex items-center gap-2">
-                    <span aria-hidden="true" className="h-2 max-w-35 flex-1 overflow-hidden rounded-full bg-line-soft">
-                      <span className="block h-full rounded-full" style={{ width: `${r.pct}%`, background: PACKAGE_COLORS[r.pkg.color]?.bar ?? "var(--neutral-400)" }} />
-                    </span>
-                    {r.pct}%
-                  </span>
-                </td>
+                <td className="px-2 py-3 xl:px-3 text-center">{packagePriceText(r.pkg)}</td>
+                <td className="px-2 py-3 xl:px-3 text-center">{n(r.trials)}</td>
+                <td className="px-2 py-3 xl:px-3 text-center">{n(r.lapsed)}</td>
+                <td className="px-2 py-3 xl:px-3 text-center">{n(r.payers)}</td>
+                <td className="px-2 py-3 xl:px-3 text-center font-semibold">{formatBaht(r.revenue)}</td>
+                <td className="px-3 py-3 xl:px-5.5 text-center">{r.pct}%</td>
               </tr>
             ))}
           </tbody>
           <tfoot>
             <tr className="font-bold">
-              <th scope="row" className="px-5.5 py-3 text-left">รวม</th>
+              <th scope="row" className="px-3 py-3 xl:px-5.5 text-left">รวม</th>
               <td />
-              <td className="px-3 py-3 text-right">{s.payers.toLocaleString("en-US")} ราย</td>
-              <td className="px-3 py-3 text-right">{s.trials.toLocaleString("en-US")} ราย</td>
-              <td className="px-3 py-3 text-right">{s.lapsed} ราย</td>
-              <td className="px-3 py-3 text-right">{formatBaht(s.total)}</td>
-              <td className="px-5.5 py-3">{s.total ? "100%" : "—"}</td>
+              <td className="px-2 py-3 xl:px-3 text-center">{s.trials.toLocaleString("en-US")} ราย</td>
+              <td className="px-2 py-3 xl:px-3 text-center">{s.lapsed} ราย</td>
+              <td className="px-2 py-3 xl:px-3 text-center">{s.payers.toLocaleString("en-US")} ราย</td>
+              <td className="px-2 py-3 xl:px-3 text-center">{formatBaht(s.total)}</td>
+              <td className="px-3 py-3 xl:px-5.5 text-center">{s.total ? "100%" : "—"}</td>
             </tr>
           </tfoot>
         </table>
       </div>
-      <p className="border-t border-line px-5.5 py-3 text-sm text-muted">
+      <p className="border-t border-line px-4 py-3 text-sm text-muted">
         ลูกค้าที่ทดลองใช้งาน นับ ณ วันสุดท้ายของช่วง
       </p>
     </Card>
@@ -320,43 +373,86 @@ function PackageSummary({ range, pkgs, label }: { range: MonthlyRevenue[]; pkgs:
 
 const PREVIEW = 5;
 
+/** ชื่อแพ็กเกจ · ชี้ แตะ หรือโฟกัสแล้วแสดงราคาแพ็กเกจ พร้อมเหตุผลเมื่อยอดที่ชำระไม่เท่าราคา */
+function PackagePrice({ def, payment: p }: { def: PackageDef; payment: Payment }) {
+  const [at, setAt] = useState<{ left: number; top: number } | null>(null);
+  const tipId = useId();
+  const show = (e: { currentTarget: HTMLElement }) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setAt({ left: r.left + r.width / 2, top: r.top - 6 });
+  };
+  const hide = () => setAt(null);
+  return (
+    <>
+      <button
+        type="button"
+        aria-describedby={at ? tipId : undefined}
+        onMouseEnter={show}
+        onMouseLeave={hide}
+        onFocus={show}
+        onBlur={hide}
+        className="cursor-help underline decoration-neutral-300 decoration-dotted underline-offset-4 hover:decoration-neutral-500"
+      >
+        {def.name}
+      </button>
+      {/* fixed: ตารางเลื่อนแนวนอนได้ ถ้าใช้ absolute กล่องจะถูกตัด */}
+      {at && (
+        <span
+          id={tipId}
+          role="tooltip"
+          style={at}
+          className="pointer-events-none fixed z-50 flex -translate-x-1/2 -translate-y-full flex-col gap-0.5 rounded-lg bg-navy-900 px-3 py-2 text-left text-xs whitespace-nowrap text-white shadow-lg"
+        >
+          <span>ราคาแพ็กเกจ <strong className="font-semibold">{packagePriceText(def)}</strong></span>
+          {!!p.discount && <span className="text-neutral-300">ส่วนลด {formatBaht(p.discount)}</span>}
+          {p.type === "upgrade" && p.amount < (def.priceYearly ?? 0) && <span className="text-neutral-300">ชำระเฉพาะส่วนต่างอัปเกรด</span>}
+        </span>
+      )}
+    </>
+  );
+}
+
 function PaymentRows({ rows, pkgs }: { rows: Payment[]; pkgs: PackageDef[] }) {
   return (
-    <table className="ds-table w-full min-w-225 text-sm">
+    <table className="ds-table ds-dense w-full min-w-180 text-sm">
       <thead className="bg-page text-left text-xs font-semibold text-muted-strong">
         <tr className="border-b border-line">
-          <th scope="col" className="px-5.5 py-3">วันที่</th>
-          <th scope="col" className="px-3 py-3">Account</th>
-          <th scope="col" className="px-3 py-3">ประเภท</th>
-          <th scope="col" className="px-3 py-3">แพ็กเกจ</th>
-          <th scope="col" className="px-3 py-3">ราคาแพ็กเกจ</th>
-          <th scope="col" className="px-3 py-3 text-right">ส่วนลด</th>
-          <th scope="col" className="px-3 py-3 text-right">ชำระจริง</th>
-          <th scope="col" className="px-5.5 py-3">ช่องทาง</th>
+          <th scope="col" className="px-3 xl:px-5.5 py-3">วันที่</th>
+          <th scope="col" className="px-2 py-3 xl:px-3">Account ID</th>
+          <th scope="col" className="px-2 py-3 xl:px-3">Account</th>
+          <th scope="col" className="px-2 py-3 xl:px-3">ประเภท</th>
+          <th scope="col" className="px-2 py-3 xl:px-3">แพ็กเกจ</th>
+          <th scope="col" className="px-2 py-3 xl:px-3 text-center">จำนวน (บาท)</th>
+          <th scope="col" className="px-2 py-3 xl:px-3 text-center">ช่องทาง</th>
+          <th scope="col" className="px-2 py-3 xl:px-3 text-center">สถานะ</th>
+          <th scope="col" className="px-3 xl:px-5.5 py-3 text-center">อ้างอิง</th>
         </tr>
       </thead>
       <tbody>
         {rows.map((p) => {
           const name = api.accountName(p.accountId);
-          const known = name !== p.accountId && api.accountExists(p.accountId);
+          const known = CUSTOMERS.some((c) => c.id === p.accountId);
           const def = pkgs.find((x) => x.key === p.package);
           return (
             <tr key={p.id} className="border-b border-line-soft last:border-0">
-              <td className="px-5.5 py-3 whitespace-nowrap">{formatThaiDate(p.paidAt)}</td>
-              <td className="px-3 py-3">
+              <td className="px-3 xl:px-5.5 py-3 whitespace-nowrap">{formatThaiDate(p.paidAt)}</td>
+              <td className="px-2 py-3 xl:px-3 whitespace-nowrap">{p.accountId}</td>
+              <td className="px-2 py-3 xl:px-3">
                 {known ? (
-                  <Link href={`/admin/customers/${p.accountId}`} className="block font-medium">{name}</Link>
+                  <Link href={`/customers/${p.accountId}`} className="block font-medium text-ink!">{name}</Link>
                 ) : (
                   <span className="block font-medium">{name}</span>
                 )}
-                <span className="text-xs text-muted">{p.accountId}</span>
               </td>
-              <td className="px-3 py-3 whitespace-nowrap">{TYPE_LABEL[p.type]}</td>
-              <td className="px-3 py-3">{def?.name ?? p.package}</td>
-              <td className="px-3 py-3 whitespace-nowrap">{def ? packagePriceText(def) : "—"}</td>
-              <td className="px-3 py-3 text-right">{p.discount ? formatBaht(p.discount) : "—"}</td>
-              <td className="px-3 py-3 text-right font-semibold">{formatBaht(p.amount)}</td>
-              <td className="px-5.5 py-3 whitespace-nowrap">{p.method ?? "—"}</td>
+              <td className="px-2 py-3 xl:px-3 whitespace-nowrap">{TYPE_LABEL[p.type]}</td>
+              <td className="px-2 py-3 whitespace-nowrap xl:px-3">{def ? <PackagePrice def={def} payment={p} /> : p.package}</td>
+              <td className="px-2 py-3 xl:px-3 text-center tabular-nums">{p.amount.toLocaleString("en-US")}</td>
+              <td className="px-2 py-3 xl:px-3 text-center xl:whitespace-nowrap">{p.method ?? "—"}</td>
+              {/* shortcut: รายการในข้อมูลสำเร็จทั้งหมด — เมื่อ API มีสถานะรอ/ไม่สำเร็จ ให้เพิ่ม Payment.status */}
+              <td className="px-2 py-3 xl:px-3 text-center">
+                <Pill className="bg-success-soft text-success">สำเร็จ</Pill>
+              </td>
+              <td className="px-3 xl:px-5.5 py-3 text-center whitespace-nowrap text-muted">{p.receiptNo ?? "—"}</td>
             </tr>
           );
         })}
@@ -371,26 +467,28 @@ function PaymentsTable({ payments, pkgs, period }: { payments: Payment[]; pkgs: 
 
   return (
     <Card aria-labelledby="tx-title">
-      <div className="flex flex-col gap-0.5 border-b border-line px-5.5 py-4">
-        <h2 id="tx-title" className="text-lg font-semibold">รายการชำระเงิน</h2>
-        <span className="text-sm text-muted">{periodLabel(period)}</span>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-4">
+        <div className="flex flex-col gap-0.5">
+          <h2 id="tx-title" className="text-lg font-semibold">รายการชำระเงิน</h2>
+          <span className="text-sm text-muted">{rangeText(period)}</span>
+        </div>
+        {rows.length > PREVIEW && (
+          <Button variant="link" onClick={() => setAll(true)}>ดูรายการทั้งหมด ({rows.length})</Button>
+        )}
       </div>
       <div className="overflow-x-auto">
         <PaymentRows rows={rows.slice(0, PREVIEW)} pkgs={pkgs} />
         {rows.length === 0 && <EmptyState>ไม่มีรายการชำระในช่วงนี้</EmptyState>}
       </div>
       {rows.length > PREVIEW && (
-        <div className="flex items-center justify-between gap-3 border-t border-line px-5.5 py-3">
-          <span className="text-sm text-muted">แสดง {PREVIEW} จาก {rows.length} รายการ</span>
-          <Button variant="link" onClick={() => setAll(true)}>ดูรายการทั้งหมด ({rows.length})</Button>
-        </div>
+        <p className="border-t border-line px-4 py-3 text-sm text-muted">แสดง {PREVIEW} จาก {rows.length} รายการ</p>
       )}
       <Modal
         open={all}
         onClose={() => setAll(false)}
         wide
         title="รายการชำระทั้งหมด"
-        description={`${periodLabel(period)} · ${rows.length} รายการ`}
+        description={`${rangeText(period)} · ${rows.length} รายการ`}
         footer={<Button onClick={() => setAll(false)} className="ml-auto">ปิด</Button>}
       >
         <div className="-mx-5.5 overflow-x-auto">

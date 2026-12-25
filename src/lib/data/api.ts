@@ -3,8 +3,9 @@
 //
 // ทดสอบ error state: เติม `?mock=error` ท้าย URL · ทดสอบ loading นานๆ: `?mock=slow`
 
+import { CUSTOMERS } from "@/data/customers";
 import * as F from "./fixtures";
-import { activePackages, addPeriod, packageRank, setPackageRegistry } from "@/lib/domain";
+import { activePackages, addPeriod, isAlwaysOnWeb, packageRank, setPackageRegistry } from "@/lib/domain";
 import type {
   Account,
   AccountStatus,
@@ -114,7 +115,8 @@ export function getDailyRevenue(): Promise<DailyRevenue[]> {
 
 /** ชื่อ Account จาก ID (รวม Account ที่อยู่นอกรายชื่อตัวอย่าง) */
 export function accountName(id: string): string {
-  return db.accounts.find((a) => a.id === id)?.ownerName ?? F.EXTRA_ACCOUNT_NAMES[id] ?? id;
+  // ใช้ชื่อเจ้าของจากหน้าบัญชีลูกค้าก่อน จะได้ตรงกับหน้าที่ลิงก์ไป
+  return CUSTOMERS.find((c) => c.id === id)?.ownerName ?? db.accounts.find((a) => a.id === id)?.ownerName ?? F.EXTRA_ACCOUNT_NAMES[id] ?? id;
 }
 
 // ---------- Mutations (เพิ่มตามหน้าที่ต้องใช้: A1.2, A1.3, A3) ----------
@@ -388,9 +390,13 @@ export interface PackageDraft {
   color: PackageColor;
   /** คำอธิบายแพ็กเกจ ว่าง = ไม่แสดง */
   description: string;
+  note: string;
+  paymentUrl: string;
   onSale: boolean;
   /** แสดงในหน้าเลือกแพ็กเกจของลูกค้า */
   showOnWeb: boolean;
+  webFrom?: string;
+  webUntil?: string;
   priceYearly: number | null;
   durationMonths: number | null;
   placeLimit: number | null;
@@ -403,7 +409,6 @@ export interface PackageDraft {
   /** ทำเครื่องหมายลบในร่างนี้ */
   deleted?: boolean;
   /** ปลายทางย้ายลูกค้า — ต้องมีเมื่อลบแพ็กเกจที่ยังมีลูกค้า */
-  moveTo?: PackageKey;
 }
 
 /** จำนวน Account ในแพ็กเกจ (ตามสถิติ) */
@@ -415,9 +420,11 @@ export function packageAccountCount(key: PackageKey): number {
  * เผยแพร่นิยามแพ็กเกจ: เพิ่ม/แก้/ลบ/เรียงแพ็กเกจ, อัตรา/ระยะเวลา/สถานที่, ฟีเจอร์ × แพ็กเกจ, Limit,
  * เปิด/ปิดการขาย, เพิ่ม/เปลี่ยนชื่อ/ลบฟีเจอร์ + audit log
  * มีผลทันที · ฟีเจอร์ที่ปิดหรือลบล็อก permission แต่ไม่ลบข้อมูลของลูกค้า ·
- * ลบแพ็กเกจ = ซ่อน (deletedAt) และย้ายลูกค้าทั้งหมดไปแพ็กเกจปลายทาง
+ * ลบแพ็กเกจ = ซ่อน (deletedAt) · ต้องไม่มีลูกค้าใช้อยู่ (ย้ายออกในการเผยแพร่เดียวกันได้ด้วย move)
  */
 export async function publishPackages(input: {
+  /** ย้ายลูกค้าทั้งหมดของแพ็กเกจ from ไป to */
+  move?: { from: PackageKey; to: PackageKey };
   packages: PackageDraft[];
   newFeatures: FeatureDef[];
   renamedFeatures?: { key: string; name: string }[];
@@ -437,24 +444,25 @@ export async function publishPackages(input: {
   // ---------- ตรวจก่อนแก้ข้อมูล ----------
   const kept = input.packages.filter((d) => !d.deleted);
   if (kept.length === 0) throw new ApiError("ต้องเหลือแพ็กเกจอย่างน้อย 1 แพ็กเกจ");
-  const onWeb = kept.filter((d) => d.key !== "enterprise" && d.showOnWeb && d.onSale).length;
-  if (onWeb === 0) throw new ApiError("ต้องมีแพ็กเกจแสดงบนเว็บอย่างน้อย 1 แพ็กเกจ");
-  if (onWeb > 3) throw new ApiError("แสดงบนเว็บได้สูงสุด 3 แพ็กเกจ");
+  const onWeb = kept.filter((d) => d.key !== "enterprise" && d.onSale && isAlwaysOnWeb(d, at)).length;
+  if (onWeb === 0) throw new ApiError("ต้องมีอย่างน้อย 1 แพ็กเกจที่แสดงบนเว็บแบบไม่มีวันสิ้นสุด");
   const names = new Set<string>();
   for (const d of kept) {
     const name = d.name.trim();
     if (!name) throw new ApiError("ชื่อแพ็กเกจต้องไม่ว่าง");
     if (names.has(name)) throw new ApiError(`มีแพ็กเกจชื่อ "${name}" อยู่แล้ว`);
     names.add(name);
+    if (d.showOnWeb && d.webFrom && d.webUntil && Date.parse(d.webUntil) <= Date.parse(d.webFrom)) throw new ApiError(`"${name}": วันสิ้นสุดต้องอยู่หลังวันเริ่มแสดง`);
+    const url = d.paymentUrl.trim();
+    if (url && !/^https?:\/\/\S+$/i.test(url)) throw new ApiError(`ลิงก์การชำระเงินของ "${name}" ต้องขึ้นต้นด้วย http:// หรือ https://`);
   }
   const keptKeys = new Set(kept.map((d) => d.key));
+  const move = input.move;
+  if (move && (move.from === move.to || move.to === "enterprise" || !keptKeys.has(move.to))) throw new ApiError("เลือกแพ็กเกจปลายทางไม่ถูกต้อง");
   for (const d of input.packages.filter((x) => x.deleted && !x.isNew)) {
     if (d.key === "enterprise") throw new ApiError("ลบ Enterprise ไม่ได้");
-    const hasCustomers = db.accounts.some((a) => a.package === d.key) || packageAccountCount(d.key) > 0;
-    if (hasCustomers) {
-      if (!d.moveTo || !keptKeys.has(d.moveTo) || d.moveTo === "enterprise")
-        throw new ApiError(`ต้องเลือกแพ็กเกจปลายทางให้ลูกค้าของ "${d.name}" ก่อนลบ`);
-    }
+    if (move?.from !== d.key && (db.accounts.some((a) => a.package === d.key) || packageAccountCount(d.key) > 0))
+      throw new ApiError(`ลบ "${d.name}" ไม่ได้ เพราะยังมีลูกค้าใช้อยู่`);
   }
 
   // ---------- ฟีเจอร์ ----------
@@ -489,16 +497,20 @@ export async function publishPackages(input: {
     keyMap.set(d.key, key);
     let p = db.packages.find((x) => x.key === key);
     if (!p) {
-      p = { key, name: "", color: d.color, order: 0, priceYearly: null, durationMonths: null, placeLimit: null, onSale: false, showOnWeb: false, features: {}, limits: { users: 1, customRoles: 1 } };
+      p = { key, name: "", createdAt: at, createdBy: CURRENT_ADMIN.name, color: d.color, order: 0, priceYearly: null, durationMonths: null, placeLimit: null, onSale: false, showOnWeb: false, features: {}, limits: { users: 1, customRoles: 1 } };
       db.packages.push(p);
       db.stats.push({ key, accounts: 0 });
     }
     p.name = d.name.trim();
     p.color = d.color;
     p.description = d.description.trim() || undefined;
+    p.note = d.note.trim() || undefined;
+    p.paymentUrl = d.paymentUrl.trim() || undefined;
     p.order = d.key === "enterprise" ? Number.MAX_SAFE_INTEGER : d.order;
     p.onSale = d.onSale;
     p.showOnWeb = d.showOnWeb && d.onSale;
+    p.webFrom = p.showOnWeb ? d.webFrom : undefined;
+    p.webUntil = p.showOnWeb ? d.webUntil : undefined;
     p.priceYearly = d.priceYearly && d.priceYearly > 0 ? Math.round(d.priceYearly) : null;
     p.durationMonths = positive(d.durationMonths);
     p.placeLimit = positive(d.placeLimit);
@@ -506,21 +518,13 @@ export async function publishPackages(input: {
     p.limits = { users: Math.max(1, d.limits.users), customRoles: Math.max(1, d.limits.customRoles) };
   }
 
-  // ---------- แพ็กเกจ: ลบ + ย้ายลูกค้า ----------
-  const removed = input.packages.filter((d) => d.deleted && !d.isNew);
-  const removedKeys = new Set(removed.map((d) => d.key));
-  for (const d of removed) {
-    const p = db.packages.find((x) => x.key === d.key);
-    if (!p) continue;
-    p.deletedAt = at;
-    p.onSale = false;
-    p.showOnWeb = false;
-    if (!d.moveTo) continue;
-    const target = keyMap.get(d.moveTo) ?? d.moveTo;
-    const next = db.packages.find((x) => x.key === target)!;
-    moveStat(d.key, target, packageAccountCount(d.key));
-    for (const acc of db.accounts.filter((a) => a.package === d.key)) {
-      acc.package = target;
+  // ---------- ย้ายลูกค้า (ก่อนลบ) ----------
+  if (move) {
+    const prev = db.packages.find((p) => p.key === move.from)!;
+    const next = db.packages.find((p) => p.key === move.to)!;
+    moveStat(move.from, move.to, packageAccountCount(move.from));
+    for (const acc of db.accounts.filter((a) => a.package === move.from)) {
+      acc.package = move.to;
       // จากแพ็กเกจที่ไม่มีวันหมด → แพ็กเกจที่มีรอบ: เริ่มรอบแรกวันที่เผยแพร่ (กฎเดียวกับหน้าแก้สิทธิ์)
       if (!acc.expiresAt && next.priceYearly && next.durationMonths) acc.expiresAt = addPeriod(at, next);
       db.activity.unshift({
@@ -529,13 +533,24 @@ export async function publishPackages(input: {
         accountId: acc.id,
         actor: CURRENT_ADMIN,
         category: "package",
-        action: `ย้ายแพ็กเกจเพราะแพ็กเกจเดิมถูกลบ: ${p.name} → ${next.name}`,
-        touchesMoney: (p.priceYearly ?? 0) !== (next.priceYearly ?? 0),
-        before: p.name,
+        action: `ย้ายแพ็กเกจ: ${prev.name} → ${next.name}`,
+        touchesMoney: (prev.priceYearly ?? 0) !== (next.priceYearly ?? 0),
+        before: prev.name,
         after: next.name,
         channel: "Admin Portal",
       });
     }
+  }
+
+  // ---------- แพ็กเกจ: ลบ (ลบได้เฉพาะแพ็กเกจที่ไม่มีลูกค้า) ----------
+  const removed = input.packages.filter((d) => d.deleted && !d.isNew);
+  const removedKeys = new Set(removed.map((d) => d.key));
+  for (const d of removed) {
+    const p = db.packages.find((x) => x.key === d.key);
+    if (!p) continue;
+    p.deletedAt = at;
+    p.onSale = false;
+    p.showOnWeb = false;
   }
   // ดาวน์เกรดที่ตั้งไว้ไปแพ็กเกจที่ถูกลบ → ยกเลิก (กันการเปลี่ยนไปแพ็กเกจที่ไม่มีอยู่)
   for (const acc of db.accounts) {

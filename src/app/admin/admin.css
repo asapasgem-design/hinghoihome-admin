@@ -148,6 +148,11 @@
   outline-offset: 2px;
 }
 
+/* แถบบันทึกลอยอยู่ด้านล่าง: เลื่อนด้วย Tab แล้วช่องที่เลือกต้องไม่ไปอยู่ใต้แถบ */
+body:has(.save-bar) :is(a, button, input, select, textarea):not(.save-bar *) {
+  scroll-margin-bottom: 8rem;
+}
+
 input::placeholder,
 textarea::placeholder {
   color: var(--color-muted);
@@ -203,4 +208,49 @@ textarea::placeholder {
   .ui-select option::checkmark {
     color: var(--color-navy-900);
   }
+}
+
+/* ตัวอย่างหน้าเว็บแบบครึ่งจอ (PreviewDialog) — หน้าแอดมินหลบซ้ายและซ่อนเมนูข้าง เมื่อจอกว้างพอ */
+:root {
+  --preview-w: min(100vw, clamp(380px, calc(100vw - 680px), 860px));
+}
+
+@media (min-width: 1240px) {
+  html[data-preview="half"] body {
+    padding-right: var(--preview-w);
+  }
+
+  html[data-preview="half"] .preview-optional {
+    display: none;
+  }
+
+  /* ครึ่งจอ: คำอธิบายแพ็กเกจกว้างเต็มช่องเท่าที่ตารางเหลือให้ */
+  html[data-preview="half"] .pkg-desc {
+    width: auto;
+    max-width: 15rem;
+  }
+
+  html[data-preview="half"] .r-main th {
+    white-space: normal;
+  }
+
+  /* !important: เมนูข้างของทีมตั้ง display ไว้ใน style ของ element */
+  html[data-preview="half"] .r-side {
+    display: none !important;
+  }
+}
+
+/* ตารางที่คอลัมน์เยอะ: ใช้หน้าตา ds-table ของทีม แต่ลดระยะซ้ายขวาไม่ให้ล้นจอ */
+@media (min-width: 768px) {
+  .ds-table.ds-dense th, .ds-table.ds-dense td { padding-inline: 8px !important; }
+  /* ทุกแถวสูงเท่ากัน: ข้อความยาวตัดด้วย line-clamp ในตาราง */
+  .ds-table.ds-short > tbody td { height: 80px; padding-block: 6px !important; }
+  .ds-table.ds-short [role="switch"] { height: 28px; }
+  .ds-table.ds-dense tr > :first-child { padding-left: 16px !important; }
+}
+
+/* ครึ่งจอ: ลดระยะในช่องอีกนิด ให้วันที่อยู่บรรทัดละวันโดยตารางไม่ล้น */
+@media (min-width: 1240px) {
+  html[data-preview="half"] .ds-table.ds-dense th, html[data-preview="half"] .ds-table.ds-dense td { padding-inline: 4px !important; }
+  html[data-preview="half"] .ds-table.ds-dense tr > :first-child { padding-left: 12px !important; }
 }
