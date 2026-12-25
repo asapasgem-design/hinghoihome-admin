@@ -65,6 +65,8 @@ export function CustomerPreview({
   /** ย่อทั้งหน้าเว็บให้พอดีกรอบ แทนการจัดเรียงใหม่ */
   fit?: boolean;
 }) {
+  // หน้าแก้ไข: ยังไม่ได้แก้อะไร (ป้าย "เผยแพร่แล้ว") → ไม่ชวนกดเผยแพร่ และไม่ขึ้น "กำลังแก้ไข"
+  const unpublished = !!statuses?.some((s) => s.tone === "yellow");
   const [startAt, setStartAt] = useState(0);
   const [compareOpen, setCompareOpen] = useState(false);
   const webRef = useRef<HTMLDivElement>(null);
@@ -100,11 +102,13 @@ export function CustomerPreview({
           </span>
         ))}
         <p className="w-full text-[13px] text-muted-strong">
-          {highlightKey
+          {highlightKey && unpublished
             ? "กดบันทึกและเผยแพร่ เพื่อเปิดการใช้งานแพ็กเกจ"
-            : statuses?.some((s) => s.tone === "yellow")
+            : unpublished
               ? "แสดงตัวอย่างหน้าเว็บตามการเรียงลำดับ · แก้ไขได้จนกว่าจะกด “บันทึกและเผยแพร่”"
-              : "แสดงตามที่เผยแพร่อยู่บนหน้าเว็บ"}
+              : hiddenEdited
+                ? "ตอนนี้ลูกค้าไม่เห็นแพ็กเกจนี้บนหน้าเว็บ"
+                : "แสดงตามที่เผยแพร่อยู่บนหน้าเว็บ"}
         </p>
         </div>
         {actions}
@@ -143,7 +147,7 @@ export function CustomerPreview({
             <ul className="flex flex-1 flex-wrap items-start justify-center gap-4">
               {page.map((p) => (
                 <li key={p.key} className={perView === 1 || highlightKey ? "w-full max-w-90" : "w-full @xl:w-[calc((100%-2rem)/3)]"}>
-                  <PreviewCard pkg={p} features={features} editing={p.key === highlightKey} />
+                  <PreviewCard pkg={p} features={features} editing={unpublished && p.key === highlightKey} />
                 </li>
               ))}
             </ul>
@@ -165,7 +169,7 @@ export function CustomerPreview({
             <p className="flex items-center gap-1.5 text-[13px] font-semibold text-muted-strong">
               <Icon name="eye" size={16} /> {webState(hiddenEdited, now()) === "scheduled" ? "ยังไม่ถึงช่วงแสดง" : "ไม่แสดงหน้าเว็บ"}
             </p>
-            <PreviewCard pkg={hiddenEdited} features={features} editing />
+            <PreviewCard pkg={hiddenEdited} features={features} editing={unpublished} />
           </div>
         )}
         {paged && (

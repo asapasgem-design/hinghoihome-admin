@@ -106,7 +106,7 @@ export function DownloadModal({
       description="เลือกช่วงเวลาและข้อมูล ดูตัวอย่างไฟล์ก่อนดาวน์โหลด · ไฟล์เป็น Excel (.xlsx)"
       footer={
         <>
-          <Button className="sm:ml-auto" onClick={onClose}>
+          <Button className="ml-auto" onClick={onClose}>
             ยกเลิก
           </Button>
           <Button

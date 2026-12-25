@@ -148,6 +148,11 @@
   outline-offset: 2px;
 }
 
+/* แถบบันทึกลอยอยู่ด้านล่าง: เลื่อนด้วย Tab แล้วช่องที่เลือกต้องไม่ไปอยู่ใต้แถบ */
+body:has(.save-bar) :is(a, button, input, select, textarea):not(.save-bar *) {
+  scroll-margin-bottom: 8rem;
+}
+
 input::placeholder,
 textarea::placeholder {
   color: var(--color-muted);

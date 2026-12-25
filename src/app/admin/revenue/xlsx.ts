@@ -151,5 +151,5 @@ export function downloadXlsx(filename: string, sheets: Sheet[]) {
   a.href = url;
   a.download = filename;
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000); // Safari ต้องใช้ url ต่ออีกครู่หนึ่ง
 }

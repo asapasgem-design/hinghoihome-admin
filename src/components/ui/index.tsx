@@ -23,7 +23,7 @@ export function PageHeader({
     <div className="flex flex-wrap items-end gap-4">
       <div className="flex min-w-65 flex-1 flex-col gap-1">
         {crumbs && crumbs.length > 0 && (
-        <nav aria-label="breadcrumb" className="text-[12.5px] text-neutral-400">
+        <nav aria-label="breadcrumb" className="text-[12.5px] text-muted-strong">
           <ol className="flex flex-wrap items-center gap-1.5">
             {crumbs.map((c, i) => (
               <li key={i} className="flex items-center gap-1.5">

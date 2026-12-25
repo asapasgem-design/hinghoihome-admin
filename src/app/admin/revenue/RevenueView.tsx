@@ -47,6 +47,8 @@ const monthLong = new Intl.DateTimeFormat("th-TH", { month: "long", year: "numer
 /** "1 มกราคม 2569" */
 const dayLong = new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "long", year: "numeric", timeZone: TZ });
 const toDate = (ym: string) => new Date(`${ym}-01T00:00:00Z`);
+/** "1–12 ต.ค. 2569" */
+const dayRange = new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: TZ });
 /** "1 ต.ค. 2569 – 12 พ.ย. 2569" */
 const datesText = (p: Period) => periodDates(p, api.now()).map(formatThaiDate).join(" – ");
 /** "ตั้งแต่ 1 พ.ย. 2569 ถึง 12 พ.ย. 2569" */
@@ -67,7 +69,7 @@ export function RevenueView() {
         description={
           <>
             <span className="block">สรุปรายได้แยกตามแพ็กเกจ คำนวณจากราคาที่ลูกค้าชำระจริงหลังหักส่วนลด · ข้อมูลตัวอย่าง</span>
-            <span className="block text-sm text-muted">
+            <span className="block text-sm text-muted-strong">
               ข้อมูลวันที่ {dayLong.format(yearStart)} – {dayLong.format(today)}
             </span>
           </>
@@ -170,6 +172,18 @@ function Loaded({ data, period }: { data: Data; period: Period }) {
     setPick(null);
   }
 
+  // เทียบกับช่วงก่อนหน้า · ช่วงที่ยังไม่จบ (มีวันนี้อยู่) เทียบแค่จำนวนวันเท่ากัน ไม่เทียบกับทั้งช่วง
+  const compare = (now: DailyRevenue[], before: DailyRevenue[], name: string) => {
+    const part = now.length < before.length && now.some((d) => d.date === nowIso.slice(0, 10)) ? before.slice(0, now.length) : before;
+    const [first, final] = [part[0], part[part.length - 1]].map((d) => d && new Date(`${d.date}T00:00:00+07:00`));
+    const sum = (list: DailyRevenue[]) => list.reduce((t, d) => t + sumRecord(d.amount), 0);
+    return {
+      pct: sum(part) ? Math.round(((sum(now) - sum(part)) / sum(part)) * 100) : null,
+      name: part === before ? name : dayRange.formatRange(first, final),
+    };
+  };
+  const daysOf = (id: string) => days.filter((d) => d.date.startsWith(id) || `${d.date.slice(0, 7)}-w${weekOf(d.date)}` === id);
+
   // ---------- KPI ----------
   const rev = (k: PackageKey) => range.reduce((t, m) => t + (m.amount[k] ?? 0), 0);
 
@@ -195,15 +209,15 @@ function Loaded({ data, period }: { data: Data; period: Period }) {
   const before = prevPeriod(period);
   const revIn = (p: Period) => months.filter((m) => inPeriod(p, m.month)).reduce((t, m) => t + sumRecord(m.amount), 0);
   const revTotal = revIn(period);
-  const revPrev = revIn(before.period);
+  const daysIn = (p: Period) => days.filter((d) => inPeriod(p, d.date));
 
-  const kpis: { label: string; v: string; hint: string; note?: string; trend?: { pct: number | null; vs: string } }[] = [
+  const kpis: { label: string; v: string; hint: string; note?: string; trend?: { pct: number | null; name: string } }[] = [
     {
       // ยอดรวมของช่วงที่เลือก (เดือน/ไตรมาส/ปี) เทียบกับช่วงก่อนหน้าประเภทเดียวกัน
       label: `รายได้ ${periodLabel(period)}`,
       v: formatBaht(revTotal),
       hint: datesText(period),
-      trend: { pct: revPrev ? Math.round(((revTotal - revPrev) / revPrev) * 100) : null, vs: `${before.period.kind === "month" ? "เดือน " : ""}${periodLabel(before.period)}` },
+      trend: compare(daysIn(period), daysIn(before.period), `${before.period.kind === "month" ? "เดือน " : ""}${periodLabel(before.period)}`),
     },
     {
       // นับเป็นจำนวน Account ID (ไม่ใช่จำนวนแพ็กเกจ) ณ วันสุดท้ายของช่วงที่เลือก (ถ้าช่วงยังไม่จบ = ณ วันนี้)
@@ -226,10 +240,8 @@ function Loaded({ data, period }: { data: Data; period: Period }) {
   ];
 
   const sel = timeline[at].point;
-  const prev = at > 0 ? timeline[at - 1].point.total : 0;
-  const diff = at > 0 && prev ? Math.round(((sel.total - prev) / prev) * 100) : null;
+  const { pct: diff, name: prevName } = at > 0 ? compare(daysOf(timeline[at].id), daysOf(timeline[at - 1].id), timeline[at - 1].point.full) : { pct: null, name: "" };
   const selCounts = timeline[at].count;
-  const prevName = at > 0 ? timeline[at - 1].point.full : "";
 
   return (
     <>
@@ -237,13 +249,13 @@ function Loaded({ data, period }: { data: Data; period: Period }) {
         {kpis.map((k) => (
           <div key={k.label} className="flex flex-col gap-1.5 rounded-card border border-line bg-surface px-5 py-4.5 shadow-card">
             <span className="text-sm text-muted-strong">{k.label}</span>
-            <span className="text-2xl leading-tight font-bold text-neutral-900 sm:text-3xl">{k.v}</span>
+            <span className="text-xl leading-tight font-bold text-neutral-900 sm:text-3xl">{k.v}</span>
             <span className="text-sm text-muted">{k.hint}</span>
             {k.note && <span className="text-sm text-muted">{k.note}</span>}
             {k.trend?.pct != null && (
               <span className={`text-sm font-semibold ${k.trend.pct >= 0 ? "text-success" : "text-danger"}`}>
                 {k.trend.pct >= 0 ? "+" : "−"}
-                {Math.abs(k.trend.pct)}% เทียบกับ {k.trend.vs}
+                {Math.abs(k.trend.pct)}% เทียบกับ {k.trend.name}
               </span>
             )}
           </div>
@@ -274,14 +286,14 @@ function Loaded({ data, period }: { data: Data; period: Period }) {
           <span className="text-sm text-muted">{sel.full}</span>
           <span className="text-3xl leading-tight font-bold text-neutral-900">{formatBaht(sel.total)}</span>
           <span className="text-sm text-muted-strong">
-            {at === 0 ? `ไม่มีข้อมูล${unit}ก่อนหน้า` : diff === null ? `${prevName} ไม่มีรายได้` : <>{diff >= 0 ? "+" : ""}{diff}% เทียบกับ <span className="inline-block">{prevName}</span></>}
+            {at === 0 ? `ไม่มีข้อมูล${unit}ก่อนหน้า` : diff === null ? `${prevName} ไม่มีรายได้` : <>{diff >= 0 ? "+" : "−"}{Math.abs(diff)}% เทียบกับ <span className="inline-block">{prevName}</span></>}
           </span>
           <div className="mt-2 flex flex-col gap-2 border-t border-line pt-3">
             {series.map((s) => (
               <div key={s.key} className="flex items-start gap-2 text-sm">
                 <span aria-hidden="true" className="mt-1.5 size-2.5 shrink-0 rounded-sm" style={{ background: s.color }} />
-                <span className="flex flex-1 flex-col">
-                  <span className="whitespace-nowrap">{s.name}</span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="wrap-anywhere">{s.name}</span>
                   <span className="text-xs text-muted">{selCounts[s.key] ?? 0} แพ็กเกจ</span>
                 </span>
                 <span className="text-right font-semibold whitespace-nowrap">{formatBaht(sel.values[s.key] ?? 0)}</span>

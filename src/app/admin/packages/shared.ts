@@ -208,7 +208,10 @@ export type PendingMove = { to: PackageKey; reason: string };
 
 /** ร่างที่บันทึกไว้ (ยังไม่เผยแพร่) ต่อหน้าแก้ไข: key แพ็กเกจ หรือ "new_1" สำหรับแพ็กเกจใหม่ · mock อยู่ในหน่วยความจำเหมือนข้อมูลอื่น รีโหลดหน้าแล้วหาย */
 export interface SavedDraft {
-  drafts: PackageDraft[];
+  /** เฉพาะแพ็กเกจที่แก้ — แพ็กเกจอื่นใช้ค่าที่เผยแพร่ล่าสุดเสมอ */
+  own: PackageDraft;
+  /** ค่าที่เผยแพร่อยู่ตอนบันทึกร่าง · ไม่มี = แพ็กเกจใหม่ */
+  was?: PackageDraft;
   edits: FeatureEdits;
   fromKey: PackageKey;
   /** ย้ายลูกค้าที่รอเผยแพร่ */
@@ -216,6 +219,12 @@ export interface SavedDraft {
   /** ลบแพ็กเกจที่รอเผยแพร่ */
   deleting?: boolean;
   savedAt: string;
+}
+/** เปิดร่างต่อ: ใช้ค่าในร่างเฉพาะช่องที่แก้ไว้ ช่องอื่นตามที่เผยแพร่ล่าสุด (ไม่ย้อนการแก้ที่เผยแพร่หลังบันทึกร่าง) */
+export function restoreOwn({ own, was }: SavedDraft, current?: PackageDraft): PackageDraft {
+  if (!was || !current) return own;
+  const edited = Object.entries(own).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(was[k as keyof PackageDraft]));
+  return { ...current, ...Object.fromEntries(edited) };
 }
 /** ข้อความแจ้งผลหลังเผยแพร่ ให้หน้ารายการแสดงครั้งเดียว */
 let notice: string | null = null;
@@ -231,7 +240,4 @@ export const newDraftId = () => `draft_${Date.now().toString(36)}`;
 export const listNewDrafts = () =>
   [...savedDrafts.entries()]
     .filter(([k]) => k.startsWith("draft_"))
-    .flatMap(([id, v]) => {
-      const draft = v.drafts.find((d) => d.isNew);
-      return draft ? [{ id, draft, savedAt: v.savedAt }] : [];
-    });
+    .map(([id, v]) => ({ id, draft: v.own, savedAt: v.savedAt }));

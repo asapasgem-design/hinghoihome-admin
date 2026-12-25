@@ -11,6 +11,8 @@ import Link from "next/link";
 import { Button, ButtonLink, Card, ErrorState, LoadingState, PageHeader, Pagination, SearchInput, Select } from "@/components/ui";
 import { Toast } from "@/components/customers-ui";
 import { PackageHistory } from "./PackageHistory";
+import { LeaveGuard } from "./LeaveGuard";
+import { MoveButtons, REVEAL } from "./MoveButtons";
 import { PreviewDialog } from "./PreviewDialog";
 import { WebSchedule, scheduleError } from "./WebSchedule";
 import { ReasonField } from "./ReasonField";
@@ -93,6 +95,7 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
   useEffect(() => setNotice(null), []);
   const closePreview = useCallback(() => setPreviewOpen(false), []);
   const [dragKey, setDragKey] = useState<PackageKey | null>(null);
+  const [moved, setMoved] = useState(""); // บอกโปรแกรมอ่านหน้าจอหลังเลื่อนลำดับ
   // แพ็กเกจที่แสดงบนเว็บอยู่บนเสมอ ตามลำดับที่เห็นบนเว็บ
   const isOn = (d: WebWindow) => isOnWeb(d, api.now());
   const webFirst = (list: typeof baseRows) => [...list.filter(isOn), ...list.filter((d) => !isOn(d))];
@@ -122,6 +125,7 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
     if (j < 0 || j >= keys.length || !isOn(rows[j])) return;
     [keys[i], keys[j]] = [keys[j], keys[i]];
     setOrder(keys);
+    setMoved(`${displayName(rows[i])} อยู่ลำดับที่ ${j + 1}`);
   };
   const onWeb = webCount(base);
   const stat = (k: PackageKey) => stats.find((s) => s.key === k);
@@ -170,6 +174,7 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
         after: changes.map((c) => c.text).join(" · "),
         impactAccounts: 0,
       });
+      setToast(target ? `${turnOn ? "แสดง" : showing ? "ปรับช่วงเวลาแสดง" : "ซ่อน"} ${displayName(target)} ${showing ? "บนเว็บ" : "จากเว็บ"}แล้ว` : "เรียงลำดับแพ็กเกจใหม่แล้ว");
       close();
       onChanged();
     } catch (e) {
@@ -239,14 +244,15 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
       </div>
 
       <Card>
-        <div className="overflow-x-auto">
+        {/* relative: ข้อความ sr-only ในตารางต้องถูกตัดตามกรอบ ไม่งั้นมือถือล้นจอ */}
+        <div className="relative overflow-x-auto">
           <table className="ds-table ds-dense ds-short w-full">
             <thead className="border-b border-line bg-page">
               <tr>
                 <th scope="col" className={`${th} hidden md:table-cell`}>ลำดับ</th>
-                <th scope="col" className={`${th} md:w-68`}>แพ็กเกจ</th>
+                <th scope="col" className={`${th} min-w-34 md:w-68`}>แพ็กเกจ</th>
                 <th scope="col" className={`${th} text-center!`}>ราคาแพ็กเกจ</th>
-                <th scope="col" className={`${th} preview-optional hidden text-center! xl:table-cell`}>สิทธิ์ (รวมเจ้าของ)</th>
+                <th scope="col" className={`${th} preview-optional hidden text-center! min-[1380px]:table-cell`}>สิทธิ์ (รวมเจ้าของ)</th>
                 <th scope="col" className={`${th} text-center!`}>จำนวน account</th>
                 <th scope="col" className={`${th} preview-optional text-center!`}>ลิงก์ชำระเงิน</th>
                 <th scope="col" className={`${th} preview-optional hidden text-center! min-[1500px]:table-cell`}>วันที่จัดทำ</th>
@@ -261,6 +267,7 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
                 const def = pkgs.find((p) => p.key === d.key)!;
                 const unit = priceUnit(d.durationMonths);
                 const blocked = blockReason(d);
+                const move = !filtering && isOn(d) && { name: displayName(d), first: i === 0, last: !rows[i + 1] || !isOn(rows[i + 1]), onMove: (dir: -1 | 1) => nudge(d.key, dir) };
                 return (
                                     <tr
                     key={d.key}
@@ -280,7 +287,7 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
                       e.preventDefault();
                       setDragKey(null);
                     }}
-                    className={dragKey === d.key ? "bg-yellow-50 opacity-40" : !filtering && isOn(d) ? "cursor-grab active:cursor-grabbing" : ""}
+                    className={`group/row ${dragKey === d.key ? "bg-yellow-50 opacity-40" : !filtering && isOn(d) ? "cursor-grab active:cursor-grabbing" : ""}`}
                   >
                     <td className={`${td} hidden md:table-cell`}>
                       {isOn(d) && (
@@ -301,12 +308,13 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
                         </button>
                       )}
                       <span className="tabular-nums text-muted-strong">{i + 1}</span>
+                      {move && <MoveButtons {...move} className={`-ml-1 flex-col ${REVEAL}`} />}
                       </span>
                       )}
                     </td>
                     <td className={td}>
                       <span className="flex flex-wrap items-center gap-1.5 font-semibold">
-                        {displayName(d)}
+                        <span title={displayName(d)} className="md:line-clamp-1">{displayName(d)}</span>
                         {getSavedDraft(d.key) && <span className="rounded-md bg-yellow-100 px-2.5 py-0.5 text-xs font-medium text-amber-text-strong md:hidden">ยังไม่เผยแพร่</span>}
                       </span>
                       {d.description && <span title={d.description} className={`mt-0.5 pkg-desc max-w-62 text-sm xl:w-62 text-muted-strong ${d.note ? "line-clamp-1" : "line-clamp-2"}`}>{d.description}</span>}
@@ -315,7 +323,7 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
                     <td className={`${td} text-center tabular-nums md:whitespace-nowrap`}>
                       {d.priceYearly ? `${d.priceYearly.toLocaleString("en-US")} ${unit ?? "บาท"}` : "ฟรี"}
                     </td>
-                    <td className={`${td} preview-optional hidden text-center tabular-nums xl:table-cell`}>{d.limits.users}</td>
+                    <td className={`${td} preview-optional hidden text-center tabular-nums min-[1380px]:table-cell`}>{d.limits.users}</td>
                     <td className={`${td} text-center tabular-nums`}>{(s?.accounts ?? 0).toLocaleString("en-US")}</td>
                     <td className={`${td} preview-optional text-center`}>
                       <span className="inline-flex items-center">
@@ -364,9 +372,12 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
                       </span>
                     </td>
                     <td className={`${td} text-center`}>
-                      <Link draggable={false} href={`/admin/packages/${encodeURIComponent(d.key)}`} aria-label={`แก้ไข ${displayName(d)}`} title="แก้ไข" className="inline-flex size-[34px] flex-none items-center justify-center rounded-lg border border-neutral-300 bg-white text-neutral-700! hover:text-neutral-700! hover:bg-page">
+                      <span className="flex items-center justify-end gap-1 md:justify-center">
+                      {move && <MoveButtons {...move} className="md:hidden" />}
+                      <Link draggable={false} href={`/admin/packages/${encodeURIComponent(d.key)}`} aria-label={`แก้ไข ${displayName(d)}`} title="แก้ไข" className="inline-flex size-[34px] max-md:size-11 flex-none items-center justify-center rounded-lg border border-neutral-300 bg-white text-neutral-700! hover:text-neutral-700! hover:bg-page">
                         <Icon name="pencil" size={18} />
                       </Link>
+                      </span>
                     </td>
                   </tr>
                 );
@@ -376,7 +387,7 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
                   <td className={`${td} hidden md:table-cell`} />
                   <td className={td}>
                     <span className="flex flex-wrap items-center gap-1.5 font-semibold">
-                      {newDraft.name || "ยังไม่ตั้งชื่อ"}
+                      <span title={newDraft.name} className="md:line-clamp-1">{newDraft.name || "ยังไม่ตั้งชื่อ"}</span>
                       <span className="rounded-md bg-yellow-100 px-2.5 py-0.5 text-xs font-medium text-amber-text-strong md:hidden">ยังไม่เผยแพร่</span>
                     </span>
                     {newDraft.description && <span title={newDraft.description} className={`mt-0.5 pkg-desc max-w-62 text-sm xl:w-62 text-muted-strong ${newDraft.note ? "line-clamp-1" : "line-clamp-2"}`}>{newDraft.description}</span>}
@@ -385,7 +396,7 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
                   <td className={`${td} text-center tabular-nums md:whitespace-nowrap`}>
                     {newDraft.priceYearly ? `${newDraft.priceYearly.toLocaleString("en-US")} ${priceUnit(newDraft.durationMonths) ?? "บาท"}` : "ฟรี"}
                   </td>
-                  <td className={`${td} preview-optional hidden text-center tabular-nums xl:table-cell`}>{newDraft.limits.users}</td>
+                  <td className={`${td} preview-optional hidden text-center tabular-nums min-[1380px]:table-cell`}>{newDraft.limits.users}</td>
                   <td className={`${td} text-center tabular-nums`}>0</td>
                   <td className={`${td} preview-optional text-center`}>
                     <CopyLink url={newDraft.paymentUrl} name={newDraft.name || "แพ็กเกจใหม่"} />
@@ -398,7 +409,7 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
                     <Switch label={`แสดงบนเว็บ ${newDraft.name || "แพ็กเกจใหม่"}`} checked={false} disabled onChange={() => {}} />
                   </td>
                   <td className={`${td} text-center`}>
-                    <Link href={`/admin/packages/new?draft=${id}`} aria-label={`แก้ต่อแบบร่าง ${newDraft.name || "แพ็กเกจใหม่"}`} title="แก้ต่อ" className="inline-flex size-[34px] flex-none items-center justify-center rounded-lg border border-neutral-300 bg-white text-neutral-700! hover:text-neutral-700! hover:bg-page">
+                    <Link href={`/admin/packages/new?draft=${id}`} aria-label={`แก้ต่อแบบร่าง ${newDraft.name || "แพ็กเกจใหม่"}`} title="แก้ต่อ" className="inline-flex size-[34px] max-md:size-11 flex-none items-center justify-center rounded-lg border border-neutral-300 bg-white text-neutral-700! hover:text-neutral-700! hover:bg-page">
                       <Icon name="pencil" size={18} />
                     </Link>
                   </td>
@@ -414,8 +425,14 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3">
           <p className="text-sm text-muted-strong">
-            {filtering ? "ล้างคำค้นหาและตัวกรองเพื่อเรียงลำดับแพ็กเกจ" : "สามารถกดลากรายการแพ็กเกจที่แสดงหน้าเว็บ เพื่อเรียงลำดับได้"}
+            {filtering ? "ล้างคำค้นหาและตัวกรองเพื่อเรียงลำดับแพ็กเกจ" : (
+              <>
+                <span className="max-md:hidden">สามารถกดลากรายการแพ็กเกจที่แสดงหน้าเว็บ เพื่อเรียงลำดับได้</span>
+                <span className="md:hidden">กดลูกศรท้ายรายการ เพื่อเรียงลำดับแพ็กเกจ</span>
+              </>
+            )}
           </p>
+          <span aria-live="polite" className="sr-only">{moved}</span>
           {total > PAGE_SIZE && (
             <Button variant="link" onClick={() => { setShowAll(!showAll); setPage(1); }}>
               {showAll ? `แสดงหน้าละ ${PAGE_SIZE} รายการ` : `ดูทั้งหมด (${total})`}
@@ -426,7 +443,7 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
       </Card>
 
       {orderChanged && (
-        <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-card border-2 border-brand-yellow bg-yellow-50 px-4 py-3 shadow-sm">
+        <div className="save-bar sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-card border-2 border-brand-yellow bg-yellow-50 px-4 py-3 shadow-sm">
           <span className="min-w-50 flex-1 text-sm">เรียงลำดับแพ็กเกจใหม่แล้ว · ยังไม่เผยแพร่</span>
           <Button onClick={() => setOrder(null)}>ยกเลิก</Button>
           <Button variant="primary" onClick={() => setOrderOpen(true)}>บันทึกและเผยแพร่</Button>
@@ -434,6 +451,7 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
       )}
 
       <PackageHistory />
+      <LeaveGuard when={orderChanged} message="ลำดับแพ็กเกจที่จัดใหม่ยังไม่ได้บันทึก จะกลับไปเป็นลำดับเดิม" />
 
       {previewOpen && <PreviewDialog packages={orderedBase} features={previewFeatures(features, NO_EDITS)} statuses={[orderChanged ? { text: "ยังไม่เผยแพร่", tone: "yellow" } : { text: "เผยแพร่แล้ว", tone: "green" }]} onClose={closePreview} />}
 

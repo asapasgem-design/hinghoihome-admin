@@ -32,7 +32,6 @@ export const FIXED_SERIES: Record<string, Omit<Series, "key" | "name">> = {
 const val = (p: MonthPoint, k: string) => p.values[k] ?? 0;
 
 type Mode = "bar" | "line";
-const H = 220; // ความสูงพื้นที่กราฟ (px)
 
 function niceStep(max: number) {
   const raw = Math.max(max, 1) / 3;
@@ -73,9 +72,14 @@ export function RevenueChart({
     if (el) el.scrollLeft = el.scrollWidth;
   }, []);
   const isLine = mode === "line";
+  // ความสูงพื้นที่กราฟ (px) · โหมดเส้นเตี้ยกว่าเพราะมีคำอธิบายสีด้านล่าง → กรอบสูงใกล้กันทั้งสองโหมด
+  const H = isLine ? 275 : 325;
+  // แพ็กเกจที่เป็น 0 ตลอดช่วงไม่ต้องวาด (เส้นทับกันที่ 0 จนแยกไม่ออก)
+  const shown = series.filter((s) => points.some((p) => val(p, s.key) > 0));
+  const zero = series.length - shown.length;
 
   const max = isLine
-    ? Math.max(...points.flatMap((p) => series.map((s) => val(p, s.key))))
+    ? Math.max(0, ...points.flatMap((p) => shown.map((s) => val(p, s.key))))
     : Math.max(...points.map((p) => p.total));
   const step = niceStep(max);
   const top = step * 3;
@@ -135,13 +139,13 @@ export function RevenueChart({
             {isLine && (
               <svg
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-5.5 w-full overflow-visible"
+                className="pointer-events-none absolute z-1 inset-x-0 top-5.5 w-full overflow-visible"
                 style={{ height: H }}
                 viewBox={`0 0 ${n * 100} ${H}`}
                 preserveAspectRatio="none"
               >
                 <line x1={(selected + 0.5) * 100} x2={(selected + 0.5) * 100} y1={0} y2={H} stroke="var(--neutral-400)" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />
-                {series.map((s) => (
+                {shown.map((s) => (
                   <path
                     key={s.key}
                     d={points.map((p, i) => `${i ? "L" : "M"}${(i + 0.5) * 100} ${y(val(p, s.key))}`).join(" ")}
@@ -156,9 +160,9 @@ export function RevenueChart({
               </svg>
             )}
             {isLine && (
-              <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-5.5" style={{ height: H }}>
+              <div aria-hidden="true" className="pointer-events-none absolute z-1 inset-x-0 top-5.5" style={{ height: H }}>
                 {points.map((p, i) =>
-                  series.map((s) => (
+                  shown.map((s) => (
                     <span
                       key={`${i}-${s.key}`}
                       className="absolute size-2.5 -translate-x-1/2 translate-y-1/2 rounded-full ring-2 ring-white"
@@ -170,7 +174,8 @@ export function RevenueChart({
             )}
 
             {/* คอลัมน์ต่อเดือน: แท่ง + พื้นที่กด/โฮเวอร์ */}
-            <div className="relative grid pt-5.5" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, height: H + 22 }}>
+            {/* แถวสูงคงที่ + ห้ามหด: แท่งที่สูงเกือบเต็มไม่ดันทั้งแถวเลยเส้น 0 ลงมา */}
+            <div className="relative grid pt-5.5" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, gridTemplateRows: "minmax(0, 1fr)", height: H + 22 }}>
               {points.map((p, i) => {
                 const on = i === selected;
                 return (
@@ -192,9 +197,9 @@ export function RevenueChart({
                     {!isLine && (
                       <>
                         {/* แท่งเยอะ (รายวัน) ตัวเลขจะทับกัน → แสดงเฉพาะแท่งที่เลือก ดูค่าอื่นใน tooltip */}
-                        {(n <= 12 || on) && <span className={`mb-1 text-xs whitespace-nowrap ${on ? "font-bold" : "font-medium"} text-ink`}>{short(p.total)}</span>}
+                        {(n <= 12 || on) && <span className={`mb-1 shrink-0 text-xs whitespace-nowrap ${on ? "font-bold" : "font-medium"} text-ink`}>{short(p.total)}</span>}
                         <span
-                          className={`w-[62%] max-w-11 rounded-t transition-colors ${on ? "bg-[#B88A00]" : "bg-brand-yellow group-hover:bg-[#E9B500] group-focus-visible:bg-[#E9B500]"}`}
+                          className={`w-[62%] max-w-11 shrink-0 rounded-t transition-colors ${on ? "bg-[#B88A00]" : "bg-brand-yellow group-hover:bg-[#E9B500] group-focus-visible:bg-[#E9B500]"}`}
                           style={{ height: Math.max(2, (p.total / top) * H) }}
                         />
                       </>
@@ -211,9 +216,9 @@ export function RevenueChart({
                   style={{ left: `clamp(96px, ${xPct(tip)}%, calc(100% - 96px))` }}
                 >
                   <span className="mb-1 block font-semibold">{points[tip].full}</span>
-                  {series.map((s) => (
+                  {shown.map((s) => (
                     <span key={s.key} className="flex items-center gap-1.5">
-                      <span className="size-2 rounded-sm" style={{ background: s.color.toUpperCase() === "var(--hhh-navy)" ? "#FFFFFF" : s.color }} />
+                      <span className="size-2 rounded-sm" style={{ background: s.color === "var(--hhh-navy)" ? "#FFFFFF" : s.color }} />
                       <span className="flex-1">{s.name}</span>
                       <span>{formatBaht(val(points[tip], s.key))}</span>
                     </span>
@@ -249,8 +254,8 @@ export function RevenueChart({
             </div>
 
             {isLine && (
-              <div className="flex flex-wrap gap-4.5 pt-3 text-xs text-muted-strong">
-                {series.map((s) => (
+              <div className="flex flex-wrap gap-x-4.5 gap-y-1 pt-3 text-xs text-muted-strong">
+                {shown.map((s) => (
                   <span key={s.key} className="flex items-center gap-1.5">
                     <svg width="22" height="6" aria-hidden="true">
                       <line x1="1" x2="21" y1="3" y2="3" stroke={s.color} strokeWidth="3" strokeDasharray={s.dash} strokeLinecap="round" />
@@ -259,6 +264,7 @@ export function RevenueChart({
                     {s.note && ` (${s.note})`}
                   </span>
                 ))}
+                {zero > 0 && <span>{shown.length ? `อีก ${zero} แพ็กเกจไม่มีรายได้ในช่วงนี้` : "ไม่มีรายได้ในช่วงนี้"}</span>}
               </div>
             )}
           </div>

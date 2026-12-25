@@ -13,6 +13,8 @@ import { Modal } from "@/components/ui/Modal";
 import { Button, ButtonLink, Card, ErrorState, LoadingState, PageHeader, Select } from "@/components/ui";
 import { formatThaiDateTime } from "@/lib/format";
 import { CustomerPreview } from "./CustomerPreview";
+import { LeaveGuard } from "./LeaveGuard";
+import { MoveButtons, REVEAL } from "./MoveButtons";
 import { WebSchedule, scheduleError } from "./WebSchedule";
 import { ReasonField } from "./ReasonField";
 import {
@@ -24,6 +26,7 @@ import {
   newDraftId,
   saveSavedDraft,
   orderedKeys,
+  restoreOwn,
   TERMS,
   buildChanges,
   displayName,
@@ -132,18 +135,21 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
   const [storeKey, setStoreKey] = useState<string | undefined>(mode === "edit" ? editKey : draftId);
   const [saved] = useState(() => (storeKey ? getSavedDraft(storeKey) : undefined));
   const [fromKey, setFromKey] = useState(saved?.fromKey ?? "");
-  const [drafts, setDrafts] = useState<PackageDraft[]>(() =>
-    saved ? saved.drafts : mode === "new" ? withNewDraft(base, base.find((d) => d.key === fromKey) ?? base[0]) : base,
-  );
+  const [drafts, setDrafts] = useState<PackageDraft[]>(() => {
+    const list = mode === "new" ? withNewDraft(base, base.find((d) => d.key === fromKey) ?? base[0]) : base;
+    return saved ? list.map((d) => (d.key === editKey ? restoreOwn(saved, base.find((b) => b.key === editKey)) : d)) : list;
+  });
   const [edits, setEdits] = useState<FeatureEdits>(saved?.edits ?? NO_EDITS);
   // ย้ายลูกค้า: รอไว้จนกด "บันทึกและเผยแพร่" · ระหว่างรอ แพ็กเกจนี้นับว่าไม่มีลูกค้า (ลบพร้อมกันได้)
-  const [move, setMove] = useState<PendingMove | undefined>(saved?.move);
+  // แพ็กเกจปลายทางถูกลบไปหลังบันทึกร่าง → ต้องเลือกใหม่
+  const lostMove = !!saved?.move && !base.some((d) => d.key === saved.move!.to);
+  const [move, setMove] = useState<PendingMove | undefined>(lostMove ? undefined : saved?.move);
   const accounts = (k: PackageKey) => (move && k === editKey ? 0 : rawAccounts(k));
   // ---------- ฟีเจอร์: แก้ชื่อ/คำอธิบาย และเพิ่มใหม่ ----------
   const [renaming, setRenaming] = useState<{ key: string; name: string; error: string | null } | null>(null);
   const [adding, setAdding] = useState<{ name: string; error: string | null } | null>(null);
   // ---------- ลบแพ็กเกจ ----------
-  const [deleting, setDeleting] = useState(saved?.deleting ?? false);
+  const [deleting, setDeleting] = useState(!lostMove && !!saved?.deleting);
   const [askDelete, setAskDelete] = useState(false);
   const [moving, setMoving] = useState(false);
   // ---------- เผยแพร่ ----------
@@ -171,6 +177,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
     .filter((k) => mode === "edit" || draft.features[k])
     .map((k) => ({ key: k, isNew: edits.extra.some((x) => x.key === k) }));
   const [dragKey, setDragKey] = useState<string | null>(null);
+  const [moved, setMoved] = useState(""); // บอกโปรแกรมอ่านหน้าจอหลังเลื่อนลำดับ
   /** ระหว่างลาก: ย้ายแถวที่ลากไปอยู่ตำแหน่งของแถวที่เมาส์ชี้ทันที (ช่องว่างจางๆ ย้ายตาม · ตัวอย่างเปลี่ยนตาม) */
   const reorderOver = (targetKey: string) => {
     if (!dragKey || dragKey === targetKey) return;
@@ -181,13 +188,15 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
     setEdits((e) => ({ ...e, order: keys }));
   };
   const nudgeFeature = (k: string, dir: -1 | 1) => {
-    const other = rows[rows.findIndex((r) => r.key === k) + dir]?.key;
+    const at = rows.findIndex((r) => r.key === k) + dir;
+    const other = rows[at]?.key;
     if (!other) return;
     const keys = orderedKeys(features, edits);
     const i = keys.indexOf(k);
     const j = keys.indexOf(other);
     [keys[i], keys[j]] = [keys[j], keys[i]];
     setEdits((e) => ({ ...e, order: keys }));
+    setMoved(`${fName(k)} อยู่ลำดับที่ ${at + 1}`);
   };
   const fName = (k: string) => featureName(k, features, edits);
   const toggleFeature = (k: string, v: boolean) => set((d) => ({ ...d, features: { ...d.features, [k]: v } }));
@@ -271,11 +280,17 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
   const badSchedule = (draft.webFrom !== was?.webFrom || draft.webUntil !== was?.webUntil) && !!scheduleError(draft);
   const canPublish = changes.length > 0 && webOk && (deleting || (!nameError && !linkError && !badSchedule));
 
+  // มีสิ่งที่แก้หลังเปิดหน้านี้ (เทียบกับตอนเปิด · ร่างที่บันทึกไว้แล้วไม่นับ)
+  const snapshot = JSON.stringify([draft, edits, move, deleting]);
+  const [opened] = useState(snapshot);
+  const dirty = changes.length > 0 && snapshot !== opened;
+
   /** เก็บร่างไว้ก่อน ยังไม่เผยแพร่ — กลับมาแก้ต่อและเผยแพร่ทีหลังได้ */
   const saveDraft = () => {
     const key = storeKey ?? newDraftId();
     setStoreKey(key);
-    saveSavedDraft(key, { drafts, edits, fromKey, move, deleting });
+    saveSavedDraft(key, { own: draft, was, edits, fromKey, move, deleting });
+    setNotice(`บันทึกร่าง ${name || "แพ็กเกจใหม่"} แล้ว`);
     router.push(LIST);
   };
   const discardDraft = () => {
@@ -331,7 +346,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
         const gone = displayName(base.find((d) => d.key === editKey)!);
         const moved = move ? ` · ย้ายลูกค้า ${n.toLocaleString("en-US")} ราย ไป ${displayName(drafts.find((d) => d.key === move.to)!)}` : "";
         setNotice(`ลบ ${gone} แล้ว${moved}`);
-      }
+      } else setNotice(`เผยแพร่ ${displayName({ ...draft, name })} แล้ว`);
       router.push(LIST);
     } catch (e) {
       setError(e instanceof Error ? e.message : "เผยแพร่ไม่สำเร็จ");
@@ -347,11 +362,13 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
     <>
       <PageHeader crumbs={crumbs(mode === "new" ? "สร้างแพ็กเกจใหม่" : displayName(draft))} title={title} />
 
-      <div className="grid items-start gap-5 2xl:grid-cols-2">
+      <div className="grid items-start gap-5 min-[1180px]:grid-cols-2">
         <div className="flex flex-col gap-5">
           {saved && (
             <div className="flex flex-wrap items-center gap-3 rounded-card bg-yellow-50 px-4 py-3 text-sm">
-              <span className="min-w-50 flex-1">แก้ต่อจากแบบร่างที่บันทึกไว้เมื่อ {formatThaiDateTime(saved.savedAt)} · ยังไม่ได้เผยแพร่</span>
+              <span className="min-w-50 flex-1">แก้ต่อจากแบบร่างที่บันทึกไว้เมื่อ {formatThaiDateTime(saved.savedAt)} · ยังไม่ได้เผยแพร่
+                {lostMove && <span className="block font-medium text-danger-strong">แพ็กเกจปลายทางที่เลือกย้ายลูกค้าไว้ถูกลบแล้ว · เลือกปลายทางใหม่</span>}
+              </span>
               <Button onClick={discardDraft} className="h-9 px-3 text-sm">ทิ้งร่าง</Button>
             </div>
           )}
@@ -365,6 +382,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
               <input
                 value={draft.name}
                 onChange={(e) => set((d) => ({ ...d, name: e.target.value }))}
+                maxLength={60}
                 placeholder="เช่น หิ่งห้อยพลัส"
                 aria-invalid={!!nameError}
                 aria-describedby="pkg-name-error"
@@ -478,8 +496,9 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                 {rows.length === 0 && (
                   <p className="px-5 py-8 text-center text-sm text-muted-strong">ยังไม่มีฟีเจอร์</p>
                 )}
+                <span aria-live="polite" className="sr-only">{moved}</span>
                 <ul className="divide-y divide-line-soft">
-                  {rows.map((r) => {
+                  {rows.map((r, i) => {
                     const deleted = edits.deletedKeys.includes(r.key);
                     const nm = fName(r.key);
                     return (
@@ -494,7 +513,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                           e.preventDefault();
                           setDragKey(null);
                         }}
-                        className={`flex items-center gap-2 px-5 py-3 transition-colors ${dragKey === r.key ? "bg-yellow-50 opacity-40 ring-2 ring-inset ring-brand-yellow/70" : deleted ? "bg-danger-soft/40" : r.isNew ? "bg-yellow-50" : ""}`}
+                        className={`group/row flex items-center gap-2 px-5 py-3 transition-colors max-md:gap-1 max-md:px-3 max-md:py-1.5 ${dragKey === r.key ? "bg-yellow-50 opacity-40 ring-2 ring-inset ring-brand-yellow/70" : deleted ? "bg-danger-soft/40" : r.isNew ? "bg-yellow-50" : ""}`}
                       >
                         <button
                           type="button"
@@ -514,10 +533,11 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                           }}
                           aria-label={`เรียงลำดับ ${nm} · กด ↑ ↓ หรือลาก`}
                           title="ลากหรือกด ↑ ↓ เพื่อเรียงลำดับ"
-                          className="flex h-10 w-6 shrink-0 cursor-grab items-center justify-center rounded text-muted-strong hover:text-ink active:cursor-grabbing"
+                          className="flex h-10 w-6 shrink-0 cursor-grab max-md:hidden items-center justify-center rounded text-muted-strong hover:text-ink active:cursor-grabbing"
                         >
                           <Icon name="grip" size={18} strokeWidth={3} />
                         </button>
+                        <MoveButtons name={nm} first={i === 0} last={i === rows.length - 1} onMove={(dir) => nudgeFeature(r.key, dir)} className={`flex-col md:-mx-2 ${REVEAL}`} />
                         {renaming?.key === r.key ? (
                           <form
                             className="flex min-w-0 flex-1 flex-col gap-1.5"
@@ -595,11 +615,13 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                       <span className="text-sm font-semibold">{l.name}</span>
                       <input
                         inputMode="numeric"
-                        value={draft.limits[l.key]}
+                        value={draft.limits[l.key] || ""}
                         onChange={(e) => {
                           const v = Number(e.target.value.replace(/\D/g, "").slice(0, 4));
-                          set((d) => ({ ...d, limits: { ...d.limits, [l.key]: Math.max(1, v) } }));
+                          set((d) => ({ ...d, limits: { ...d.limits, [l.key]: v } }));
                         }}
+                        // ลบจนว่างเพื่อพิมพ์ใหม่ได้ · ออกจากช่องแล้วอย่างน้อย 1
+                        onBlur={() => set((d) => ({ ...d, limits: { ...d.limits, [l.key]: Math.max(1, d.limits[l.key]) } }))}
                         className={`${inputCls} tabular-nums`}
                       />
                       <span className="text-sm text-muted-strong">{l.hint}</span>
@@ -636,7 +658,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                       <label className="flex max-w-90 flex-col gap-1.5">
                         <span className="text-sm font-semibold">ย้ายลูกค้าทั้งหมดไปที่</span>
                         <Select label="ย้ายลูกค้าทั้งหมดไปที่" value={chosenTarget ?? ""} onChange={(e) => setMoveTarget(e.target.value)} className="w-full">
-                          <option value="" disabled>เลือกแพ็กเกจ</option>
+                          <option value="">เลือกแพ็กเกจ</option>
                           {moveOptions.map((d) => (
                             <option key={d.key} value={d.key}>{displayName(d)}</option>
                           ))}
@@ -675,18 +697,18 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
           </>
 
           {/* ---------- แถบเผยแพร่ ---------- */}
-          <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-card border-2 border-brand-yellow bg-yellow-50 px-5 py-3.5 shadow-sm">
+          <div className={`${dirty || saved ? "save-bar sticky bottom-3 z-10" : ""} flex flex-wrap items-center gap-3 rounded-card border-2 border-brand-yellow bg-yellow-50 px-5 py-3.5 shadow-sm max-sm:gap-2 max-sm:px-3`}>
             <span className="w-full text-sm text-neutral-800">
-              {mode === "new" ? <strong>แพ็กเกจใหม่ · ยังไม่เผยแพร่</strong> : changes.length ? <strong>แก้ไข {changes.length} รายการ</strong> : "ยังไม่มีการแก้ไข"}
+              {mode === "new" ? <><strong>แพ็กเกจใหม่ · ยังไม่เผยแพร่</strong>{!name && " · กรอกชื่อแพ็กเกจก่อนเผยแพร่"}</> : changes.length ? <strong>แก้ไข {changes.length} รายการ</strong> : "ยังไม่มีการแก้ไข"}
               {mode === "edit" && changes.length > 0 && ` · กระทบลูกค้า ${impact.toLocaleString("en-US")} ราย`}
             </span>
-            <ButtonLink href={LIST} className="ml-auto">ยกเลิก</ButtonLink>
-            <Button onClick={saveDraft} disabled={changes.length === 0}>บันทึกร่าง</Button>
-            <Button variant="primary" onClick={openConfirm} disabled={!canPublish}>บันทึกและเผยแพร่</Button>
+            <ButtonLink href={LIST} className="ml-auto max-sm:px-3">ยกเลิก</ButtonLink>
+            <Button onClick={saveDraft} disabled={changes.length === 0} className="max-sm:px-3">บันทึกร่าง</Button>
+            <Button variant="primary" onClick={openConfirm} disabled={!canPublish} className="max-sm:px-3">บันทึกและเผยแพร่</Button>
           </div>
         </div>
 
-        <div className="2xl:sticky 2xl:top-24">
+        <div className="min-[1180px]:sticky min-[1180px]:top-24">
           {deleting ? (
             <Card className="p-5">
               <p className="text-center text-sm text-muted-strong">แพ็กเกจนี้จะหายจากหน้าเว็บเมื่อบันทึกและเผยแพร่</p>
@@ -696,6 +718,8 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
           )}
         </div>
       </div>
+
+      <LeaveGuard when={dirty} message={`การแก้ไข ${displayName(draft) || "แพ็กเกจใหม่"} ที่ยังไม่บันทึกจะหายไป · ถ้าจะกลับมาทำต่อ ให้กด "บันทึกร่าง" ก่อน`} />
 
       <Modal
         open={askDelete}
