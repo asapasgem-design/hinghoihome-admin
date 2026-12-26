@@ -1,9 +1,11 @@
 // ข้อมูลตัวอย่างของหน้าภาพรวม (แทนที่ด้วยข้อมูลจาก API จริงได้)
+import { CUSTOMERS } from './customers';
 
 // 1. ลูกค้า
 export const TRIAL = 312;
 export const BASIC = 311;
-export const GRACE = 21;
+// นับจากรายชื่อลูกค้าจริงในหน้าบัญชีลูกค้า ตัวเลขจึงตรงกับตอนกดการ์ดแล้วกรอง Grace
+export const GRACE = CUSTOMERS.filter((c) => c.status === 'grace').length;
 export const LOCATIONS = 1532; // จำนวนสถานที่ (หอพัก/อาคาร) ของลูกค้าทั้งหมดรวมกัน
 export const PACKAGES = [
   { name: 'หิ่งห้อยโปร', count: 604, c: '#F2CF4E' },
