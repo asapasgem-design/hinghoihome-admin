@@ -11,7 +11,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const active: NavKey = path.startsWith('/admin/revenue') ? 'revenue' : 'packages';
   return (
     <AdminLayout active={active} pad={[32, 36]} gap={20}>
-      {children}
+      <main className="flex min-w-0 flex-col gap-5">{children}</main>
     </AdminLayout>
   );
 }

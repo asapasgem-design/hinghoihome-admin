@@ -45,13 +45,20 @@ function ReportPreview({ sheets }: { sheets: Sheet[] }) {
                 const isHead = ri === HEAD_AT;
                 const isMeta = ri < HEAD_AT;
                 const isTotal = r[0] === "รวม";
+                if (r.length === 1)
+                  return (
+                    <tr key={ri}>
+                      <td colSpan={cols} className="px-2.5 py-1.5 text-muted-strong">{r[0]}</td>
+                    </tr>
+                  );
                 return (
                   <tr key={ri} className={isHead ? "bg-neutral-100" : isTotal ? "bg-[#FFFBEB]" : ""}>
-                    {Array.from({ length: cols }, (_, ci) => {
+                    {Array.from({ length: isMeta ? 2 : cols }, (_, ci) => {
                       const v = r[ci];
                       return (
                         <td
                           key={ci}
+                          colSpan={isMeta && ci === 1 ? cols - 1 : 1}
                           className={`border border-neutral-200 px-2.5 py-1.5 whitespace-nowrap ${isHead || isTotal ? "font-semibold" : ""} ${isMeta ? "border-0 text-muted-strong" : ""} ${typeof v === "number" ? "text-right tabular-nums" : ""}`}
                         >
                           {typeof v === "number" ? v.toLocaleString("th-TH") : v}
@@ -99,7 +106,7 @@ export function DownloadModal({
       description="เลือกช่วงเวลาและข้อมูล ดูตัวอย่างไฟล์ก่อนดาวน์โหลด · ไฟล์เป็น Excel (.xlsx)"
       footer={
         <>
-          <Button className="sm:ml-auto" onClick={onClose}>
+          <Button className="ml-auto" onClick={onClose}>
             ยกเลิก
           </Button>
           <Button

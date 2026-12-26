@@ -1,14 +1,15 @@
 import type { PackageDraft } from "@/lib/data/api";
 import type { FeatureDef, LimitKey, PackageDef, PackageKey } from "@/lib/data/types";
-import { PACKAGE_COLORS, activePackages } from "@/lib/domain";
+import { now } from "@/lib/data/api";
+import { PACKAGE_COLORS, activePackages, isAlwaysOnWeb, type WebWindow } from "@/lib/domain";
+import { formatThaiDateTime } from "@/lib/format";
 
 /** ชื่อที่แสดงของแพ็กเกจ (Enterprise ใช้ "หิ่งห้อย Enterprise") */
 export const displayName = (d: { key: PackageKey; name: string }) =>
   d.key === "enterprise" && d.name === "Enterprise" ? "หิ่งห้อย Enterprise" : d.name;
 
 export const LIMITS: { key: LimitKey; name: string; hint: string }[] = [
-  { key: "users", name: "จำนวนสิทธิ์", hint: "จำนวนบัญชีที่ใช้งานร่วมกันได้" },
-  { key: "customRoles", name: "สร้างตำแหน่ง", hint: "การกำหนดสิทธิ์การใช้ฟีเจอร์แต่ละตำแหน่ง" },
+  { key: "users", name: "จำนวนสิทธิ์", hint: "จำนวนบัญชีที่ใช้งานร่วมกันได้ (รวมเจ้าของ)" },
 ];
 
 export function toDrafts(pkgs: PackageDef[]): PackageDraft[] {
@@ -17,9 +18,13 @@ export function toDrafts(pkgs: PackageDef[]): PackageDraft[] {
     name: p.name,
     color: p.color,
     description: p.description ?? "",
+    note: p.note ?? "",
+    paymentUrl: p.paymentUrl ?? "",
     order: i,
     onSale: p.onSale,
     showOnWeb: p.showOnWeb,
+    webFrom: p.webFrom,
+    webUntil: p.webUntil,
     priceYearly: p.priceYearly,
     durationMonths: p.durationMonths,
     placeLimit: p.placeLimit,
@@ -39,10 +44,14 @@ export const priceUnit = (m: number | null) =>
 
 /** เงื่อนไขแพ็กเกจ — เว้นว่างหรือ 0 = ค่า "empty" */
 export const TERMS: { key: TermKey; name: string; hint?: string; unit: string; empty: string; fmt: (v: number | null) => string }[] = [
-  { key: "durationMonths", name: "ระยะเวลาใช้งาน", hint: "กรอกจำนวนเดือนต่อแพ็กเกจ · เว้นว่าง = ไม่มีหมดอายุ", unit: "เดือน", empty: "ไม่มีกำหนด", fmt: fmtDuration },
-  { key: "priceYearly", name: "ราคาแพ็กเกจ", hint: "ราคาต่อรอบระยะเวลาใช้งาน · เว้นว่าง = ฟรี", unit: "บาท", empty: "ฟรี", fmt: fmtPrice },
-  { key: "placeLimit", name: "เพิ่มสถานที่", hint: "จำนวนสถานที่ที่เพิ่มได้ · เว้นว่าง = ไม่จำกัด", unit: "แห่ง", empty: "ไม่จำกัด", fmt: fmtPlace },
+  { key: "durationMonths", name: "ระยะเวลาใช้งาน", hint: "กรอกจำนวนเดือนต่อแพ็กเกจ\nเว้นว่าง = ไม่มีหมดอายุ", unit: "เดือน", empty: "ไม่มีกำหนด", fmt: fmtDuration },
+  { key: "priceYearly", name: "ราคาแพ็กเกจ", hint: "ราคาต่อรอบระยะเวลาใช้งาน\nเว้นว่าง = ฟรี", unit: "บาท", empty: "ฟรี", fmt: fmtPrice },
+  { key: "placeLimit", name: "เพิ่มสถานที่", hint: "จำนวนสถานที่ที่เพิ่มได้\nเว้นว่าง = ไม่จำกัด", unit: "แห่ง", empty: "ไม่จำกัด", fmt: fmtPlace },
 ];
+
+/** "ไม่มีวันสิ้นสุด" หรือ "12 พ.ย. 2569 00:00 – ไม่มีวันสิ้นสุด" */
+const fmtWindow = (w: WebWindow) =>
+  w.webFrom || w.webUntil ? `${w.webFrom ? formatThaiDateTime(w.webFrom) : "ทันที"} – ${w.webUntil ? formatThaiDateTime(w.webUntil) : "ไม่มีวันสิ้นสุด"}` : "ไม่มีวันสิ้นสุด";
 
 export interface NewFeature {
   key: string;
@@ -60,9 +69,9 @@ export interface FeatureEdits {
 
 export const NO_EDITS: FeatureEdits = { extra: [], renamed: {}, deletedKeys: [] };
 
-/** ลำดับฟีเจอร์ทั้งหมด (รวมที่ถูกลบในร่าง) — ตามลำดับที่แอดมินจัด ถ้าไม่ได้จัดใช้ลำดับเดิม + ที่เพิ่มใหม่ต่อท้าย */
+/** ลำดับฟีเจอร์ทั้งหมด (รวมที่ถูกลบในร่าง) — ตามลำดับที่แอดมินจัด ถ้าไม่ได้จัดใช้ที่เพิ่มใหม่ (ล่าสุดก่อน) + ลำดับเดิม */
 export const orderedKeys = (features: FeatureDef[], e: FeatureEdits): string[] => {
-  const base = [...features.map((f) => f.key), ...e.extra.map((x) => x.key)];
+  const base = [...e.extra.map((x) => x.key).reverse(), ...features.map((f) => f.key)];
   if (!e.order) return base;
   const rank = (k: string) => {
     const i = e.order!.indexOf(k);
@@ -121,7 +130,6 @@ export function buildChanges({
 
   const changes: Change[] = [];
   const affected = new Set<PackageKey>();
-  let movedAccounts = 0;
   for (const d of drafts) {
     if (d.isNew) {
       if (!d.deleted) changes.push({ text: `เพิ่มแพ็กเกจ ${d.name}`, before: "—", after: d.name });
@@ -129,23 +137,20 @@ export function buildChanges({
     }
     const b = baseOf(d.key);
     if (d.deleted) {
-      const n = accounts(d.key);
-      movedAccounts += n;
-      const target = d.moveTo ? pkgName(d.moveTo) : null;
-      changes.push({
-        text: target && n ? `ลบ ${displayName(b)} · ย้ายลูกค้า ${n.toLocaleString("en-US")} ราย ไป ${target}` : `ลบ ${displayName(b)}`,
-        before: displayName(b),
-        after: target ? `ย้ายไป ${target}` : "—",
-      });
+      changes.push({ text: `ลบ ${displayName(b)}`, before: displayName(b), after: "—" });
       continue;
     }
     if (d.name.trim() !== b.name) changes.push({ text: `เปลี่ยนชื่อแพ็กเกจ ${displayName(b)} → ${d.name.trim()}`, before: b.name, after: d.name.trim() });
     if (d.description !== b.description)
       changes.push({ text: `เปลี่ยนคำอธิบาย ${pkgName(d.key)}`, before: b.description || "—", after: d.description || "—" });
+    if (d.note !== b.note) changes.push({ text: `เปลี่ยนหมายเหตุ ${pkgName(d.key)}`, before: b.note || "—", after: d.note || "—" });
+    if (d.paymentUrl !== b.paymentUrl) changes.push({ text: `เปลี่ยนลิงก์การชำระเงิน ${pkgName(d.key)}`, before: b.paymentUrl || "—", after: d.paymentUrl || "—" });
     if (d.color !== b.color)
       changes.push({ text: `เปลี่ยนสี ${pkgName(d.key)} → ${PACKAGE_COLORS[d.color].label}`, before: PACKAGE_COLORS[b.color].label, after: PACKAGE_COLORS[d.color].label });
     if (d.showOnWeb !== b.showOnWeb)
       changes.push({ text: `${d.showOnWeb ? "แสดงบนเว็บ" : "ซ่อนจากเว็บ"} ${pkgName(d.key)}`, before: b.showOnWeb ? "แสดงบนเว็บ" : "ไม่แสดง", after: d.showOnWeb ? "แสดงบนเว็บ" : "ไม่แสดง" });
+    if (d.showOnWeb && fmtWindow(d) !== fmtWindow(b))
+      changes.push({ text: `ช่วงเวลาแสดงบนเว็บ ${pkgName(d.key)}: ${fmtWindow(d)}`, before: b.showOnWeb ? fmtWindow(b) : "ไม่แสดง", after: fmtWindow(d) });
     if (d.onSale !== b.onSale)
       changes.push({ text: `${d.onSale ? "เปิดขาย" : "ปิดขาย"} ${pkgName(d.key)}`, before: b.onSale ? "เปิดขาย" : "ปิดขาย", after: d.onSale ? "เปิดขาย" : "ปิดขาย" });
   }
@@ -192,21 +197,39 @@ export function buildChanges({
     changes.push({ text: `เรียงลำดับฟีเจอร์ใหม่: ${seq}`, before: liveOrder({ ...edits, order: undefined }).map((k) => nameOf(k)).join(" → "), after: seq });
   }
   for (const c of changes) if (c.pkg) affected.add(c.pkg);
-  const impact = [...affected].reduce((t, k) => t + accounts(k), 0) + movedAccounts;
+  const impact = [...affected].reduce((t, k) => t + accounts(k), 0);
   return { changes, impact };
 }
 
-/** จำนวนแพ็กเกจหลักที่แสดงบนเว็บ (ไม่นับ Enterprise) */
-export const webCount = (drafts: PackageDraft[]) => drafts.filter((d) => !d.deleted && d.key !== "enterprise" && d.showOnWeb).length;
-export const MAX_ON_WEB = 3;
+/** จำนวนแพ็กเกจหลักที่แสดงบนเว็บแบบไม่มีวันสิ้นสุด (ไม่นับ Enterprise และตัวที่มีวันสิ้นสุด/ยังไม่ถึงเวลา) */
+export const webCount = (drafts: PackageDraft[]) => drafts.filter((d) => !d.deleted && d.key !== "enterprise" && isAlwaysOnWeb(d, now())).length;
+
+export type PendingMove = { to: PackageKey; reason: string };
 
 /** ร่างที่บันทึกไว้ (ยังไม่เผยแพร่) ต่อหน้าแก้ไข: key แพ็กเกจ หรือ "new_1" สำหรับแพ็กเกจใหม่ · mock อยู่ในหน่วยความจำเหมือนข้อมูลอื่น รีโหลดหน้าแล้วหาย */
 export interface SavedDraft {
-  drafts: PackageDraft[];
+  /** เฉพาะแพ็กเกจที่แก้ — แพ็กเกจอื่นใช้ค่าที่เผยแพร่ล่าสุดเสมอ */
+  own: PackageDraft;
+  /** ค่าที่เผยแพร่อยู่ตอนบันทึกร่าง · ไม่มี = แพ็กเกจใหม่ */
+  was?: PackageDraft;
   edits: FeatureEdits;
   fromKey: PackageKey;
+  /** ย้ายลูกค้าที่รอเผยแพร่ */
+  move?: PendingMove;
+  /** ลบแพ็กเกจที่รอเผยแพร่ */
+  deleting?: boolean;
   savedAt: string;
 }
+/** เปิดร่างต่อ: ใช้ค่าในร่างเฉพาะช่องที่แก้ไว้ ช่องอื่นตามที่เผยแพร่ล่าสุด (ไม่ย้อนการแก้ที่เผยแพร่หลังบันทึกร่าง) */
+export function restoreOwn({ own, was }: SavedDraft, current?: PackageDraft): PackageDraft {
+  if (!was || !current) return own;
+  const edited = Object.entries(own).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(was[k as keyof PackageDraft]));
+  return { ...current, ...Object.fromEntries(edited) };
+}
+/** ข้อความแจ้งผลหลังเผยแพร่ ให้หน้ารายการแสดงครั้งเดียว */
+let notice: string | null = null;
+export const getNotice = () => notice;
+export const setNotice = (v: string | null) => { notice = v; };
 const savedDrafts = new Map<string, SavedDraft>();
 export const getSavedDraft = (key: string) => savedDrafts.get(key);
 export const saveSavedDraft = (key: string, d: Omit<SavedDraft, "savedAt">) => savedDrafts.set(key, { ...d, savedAt: new Date().toISOString() });
@@ -217,7 +240,4 @@ export const newDraftId = () => `draft_${Date.now().toString(36)}`;
 export const listNewDrafts = () =>
   [...savedDrafts.entries()]
     .filter(([k]) => k.startsWith("draft_"))
-    .flatMap(([id, v]) => {
-      const draft = v.drafts.find((d) => d.isNew);
-      return draft ? [{ id, draft, savedAt: v.savedAt }] : [];
-    });
+    .map(([id, v]) => ({ id, draft: v.own, savedAt: v.savedAt }));

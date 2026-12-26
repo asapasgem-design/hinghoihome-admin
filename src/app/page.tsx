@@ -246,7 +246,7 @@ export default function DashboardPage() {
       <section aria-labelledby="rev" style={sx('display: flex; flex-direction: column; gap: 12px')}>
         <div style={sx('display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap')}>
           <h2 id="rev" style={sx('margin: 0; font-size: 18px; font-weight: 600')}>รายได้รายเดือน ปี 2569</h2>
-          <Link href="/not-included/revenue" style={sx('font-size: 14px; font-weight: 600')}>ดูหน้ารายได้ →</Link>
+          <Link href="/admin/revenue" style={sx('font-size: 14px; font-weight: 600')}>ดูหน้ารายได้ →</Link>
         </div>
       <div className="r-rev" style={sx('display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px 16px; background: #FFFFFF; border: 1px solid var(--neutral-200); border-radius: var(--card-radius); box-shadow: var(--card-shadow); padding: 24px')}>
         <div style={sx('grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap')}>
