@@ -4,6 +4,7 @@
 export const TRIAL = 312;
 export const BASIC = 311;
 export const GRACE = 21;
+export const LOCATIONS = 1532; // จำนวนสถานที่ (หอพัก/อาคาร) ของลูกค้าทั้งหมดรวมกัน
 export const PACKAGES = [
   { name: 'หิ่งห้อยโปร', count: 604, c: '#F2CF4E' },
   { name: 'หิ่งห้อยพรีเมี่ยม', count: 20, c: 'var(--hhh-navy)' },

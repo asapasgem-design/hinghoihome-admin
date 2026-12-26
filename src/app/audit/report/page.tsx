@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { sx } from '@/lib/sx';
 import { TM, rangeOf, fromParam, type YMD } from '@/lib/thaiDate';
-import { AUDIT_ROWS, TYPE_TEXT, filterRows, splitRow, type AuditType } from '@/data/audit';
+import { AUDIT_ROWS, filterRows, splitRow, type AuditType } from '@/data/audit';
 
 // ตัวกรองเริ่มต้น (ใช้เมื่อเปิดหน้านี้ตรง ๆ โดยไม่ได้กดมาจากหน้าประวัติการแก้ไข)
 const DEF_START: YMD = [2026, 10, 1];
@@ -69,24 +69,22 @@ function Report() {
             </dl>
           </header>
 
-          <section aria-label="ตัวกรองของรายงาน" style={sx('display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; font-size: 12px')}>
-            <div style={chip}><span style={chipLabel}>ช่วงวันที่</span><b style={chipValue}>{rangeOf(start, end)}</b></div>
-            <div style={chip}><span style={chipLabel}>การกระทำ</span><b style={chipValue}>{TYPE_TEXT[type]}</b></div>
+          <section aria-label="ตัวกรองของรายงาน" style={sx('display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; font-size: 12px')}>
+            <div style={chip}><span style={chipLabel}>ชื่อ Account / Account ID</span><b style={{ ...chipValue, overflowWrap: 'anywhere' }}>{q.trim() || 'ทั้งหมด'}</b></div>
             <div style={chip}><span style={chipLabel}>ผู้กระทำ</span><b style={chipValue}>{actor === 'all' ? 'ทั้งหมด' : actor}</b></div>
-            <div style={chip}><span style={chipLabel}>จำนวนรายการ</span><b style={chipValue}>{rows.length} รายการ</b></div>
+            <div style={chip}><span style={chipLabel}>ช่วงวันที่</span><b style={chipValue}>{rangeOf(start, end)}</b></div>
           </section>
 
           <table style={sx('width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12px; line-height: 1.5')}>
             <thead>
               <tr style={sx('text-align: left; background: var(--hhh-navy); color: #FFFFFF')}>
                 <th scope="col" style={th('4%', ' text-align: center')}>#</th>
-                <th scope="col" style={th('12%')}>วันที่ / เวลา</th>
-                <th scope="col" style={th('9%')}>ผู้กระทำ</th>
-                <th scope="col" style={th('13%')}>การกระทำ</th>
+                <th scope="col" style={th('13%')}>วันที่ / เวลา</th>
                 <th scope="col" style={th('10%')}>Account ID</th>
-                <th scope="col" style={th('9%')}>Account</th>
-                <th scope="col" style={th('24%')}>ก่อน → หลัง</th>
-                <th scope="col" style={th('19%')}>เหตุผล</th>
+                <th scope="col" style={th('13%')}>ชื่อ Account</th>
+                <th scope="col" style={th('27%')}>การกระทำ</th>
+                <th scope="col" style={th('9%')}>ผู้กระทำ</th>
+                <th scope="col" style={th('24%')}>เหตุผล</th>
               </tr>
             </thead>
             <tbody>
@@ -94,16 +92,15 @@ function Report() {
                 <tr key={r.t + r.act} style={sx('vertical-align: top; border-bottom: 1px solid var(--neutral-200);' + (i % 2 ? ' background: var(--neutral-50);' : ''))}>
                   <td style={sx('padding: 10px; text-align: center; color: var(--neutral-500)')}>{i + 1}</td>
                   <td style={sx('padding: 10px; white-space: nowrap')}>{r.date}<br /><span style={sx('color: var(--neutral-500)')}>{r.time} น.</span></td>
-                  <td style={sx('padding: 10px')}>{r.by}</td>
-                  <td style={sx('padding: 10px; font-weight: 600')}>{r.act}</td>
                   <td style={sx('padding: 10px; font-variant-numeric: tabular-nums')}>{r.accText}</td>
                   <td style={sx('padding: 10px')}>{r.target}</td>
-                  <td style={sx('padding: 10px; overflow-wrap: anywhere')}><span style={sx('color: var(--neutral-500)')}>ก่อน: {r.before}</span><br /><span style={sx('font-weight: 500')}>หลัง: {r.after}</span></td>
+                  <td style={sx('padding: 10px; font-weight: 600; overflow-wrap: anywhere')}>{r.detail}</td>
+                  <td style={sx('padding: 10px')}>{r.by}</td>
                   <td style={sx('padding: 10px; color: var(--neutral-700); overflow-wrap: anywhere')}>{r.why}</td>
                 </tr>
               ))}
               {rows.length === 0 && (
-                <tr><td colSpan={8} style={sx('padding: 20px; text-align: center; color: var(--neutral-500)')}>ไม่มีรายการตามตัวกรองที่เลือก</td></tr>
+                <tr><td colSpan={7} style={sx('padding: 20px; text-align: center; color: var(--neutral-500)')}>ไม่มีรายการตามตัวกรองที่เลือก</td></tr>
               )}
             </tbody>
           </table>
