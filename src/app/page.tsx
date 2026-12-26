@@ -5,7 +5,7 @@ import Link from 'next/link';
 import AdminLayout from '@/components/AdminLayout';
 import { sx } from '@/lib/sx';
 import {
-  TRIAL, BASIC, GRACE, PACKAGES, PRICE_PRO, PRICE_PREM, MONTH_COUNTS, LEADS, EXPIRING,
+  TRIAL, BASIC, GRACE, LOCATIONS, PACKAGES, PRICE_PRO, PRICE_PREM, MONTH_COUNTS, LEADS, EXPIRING,
 } from '@/data/dashboard';
 
 const TMF = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน'];
@@ -34,15 +34,12 @@ export default function DashboardPage() {
   const total = TRIAL + paid + BASIC;
   const split = ([
     ['ทดลองใช้', TRIAL, 'var(--blue-500)', 'หิ่งห้อยโปร ฟรี 3 เดือน'],
-    ['จ่ายเงินแล้ว', paid, 'var(--green-500)', ''],
     ['เบสิค (ฟรี)', BASIC, 'var(--neutral-400)', ''],
   ] as const).map(([label, v, c, sub]) => ({
-    label, sub, count: n(v) + ' บัญชี', pct: pct(v, total), dot: dot(c),
-    bar: 'display: block; height: 100%; border-radius: 999px; background: ' + c + '; width: ' + Math.max(1.5, v / total * 100).toFixed(1) + '%;',
+    label, sub, count: n(v), dot: dotFlat(c),
   }));
   const pkgs = PACKAGES.map((k) => ({
     name: k.name, count: n(k.count) + ' บัญชี', pct: pct(k.count, paid), dot: dotFlat(k.c),
-    bar: 'display: block; height: 100%; border-radius: 999px; background: ' + k.c + '; width: ' + Math.max(1.5, k.count / paid * 100).toFixed(1) + '%;',
   }));
 
   // ---------- 2. รายได้ ----------
@@ -99,7 +96,7 @@ export default function DashboardPage() {
   // เรียง: วันที่เหลือน้อยก่อน → ถ้าเท่ากัน ลูกค้าที่จ่ายเงินแล้วก่อนทดลองใช้ → ชื่อ ก–ฮ
   const follow = EXPIRING.filter((f) => f.d <= 7)
     .sort((x, y) => x.d - y.d || (x.t === 'paid' ? 0 : 1) - (y.t === 'paid' ? 0 : 1) || x.name.localeCompare(y.name, 'th'))
-    .slice(0, 5);
+    .slice(0, 3);
 
   return (
     <AdminLayout active="overview" pad={[32, 36]} gap={24}>
@@ -199,73 +196,69 @@ export default function DashboardPage() {
           <h2 id="cus" style={sx('margin: 0; font-size: 18px; font-weight: 600')}>ภาพรวมลูกค้า</h2>
           <Link href="/customers" style={sx('font-size: 14px; font-weight: 600')}>ดูบัญชีลูกค้าทั้งหมด →</Link>
         </div>
-        <div className="r-cus" style={sx('display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: stretch')}>
-          <Link href="/not-included/customers" className="r-paid" style={sx('background: #FFFFFF; border: 1px solid var(--neutral-200); border-radius: var(--card-radius); box-shadow: var(--card-shadow); padding: 24px; text-decoration: none; color: var(--neutral-800); display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); column-gap: 28px; row-gap: 16px; align-items: start')}>
-            <span style={sx('display: flex; flex-direction: column; gap: 10px')}>
+        <div style={sx('background: #FFFFFF; border: 1px solid var(--neutral-200); border-radius: var(--card-radius); box-shadow: var(--card-shadow); padding: 24px; color: var(--neutral-800); display: flex; flex-direction: column; gap: 20px')}>
+          {/* แถวบน: ยอดรวม | ทดลองใช้ | เบสิค */}
+          <div className="r-cus" style={sx('display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: stretch')}>
+            <div style={sx('display: flex; flex-direction: column; justify-content: center; gap: 6px')}>
               <span style={sx('font-size: 14px; font-weight: 500; color: var(--neutral-700)')}>ลูกค้าทั้งหมด</span>
               <span style={sx('font-size: 36px; font-weight: 700; line-height: 1.1')}>{n(total)} <span style={sx('font-size: 14px; font-weight: 400; color: var(--neutral-600)')}>บัญชี</span></span>
-              <span style={sx('font-size: 13px; color: var(--neutral-700)')}>บัญชีเจ้าของหอ ทุกกลุ่มรวมกัน</span>
-            </span>
-            <span style={sx('display: flex; flex-direction: column; min-width: 0')}>
-              {split.map((x) => (
-                <span key={x.label} className="r-pkgrow" style={sx('display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr) 90px 40px; align-items: center; column-gap: 12px; padding: 10px 0; border-top: 1px solid var(--neutral-100); font-size: 14px; line-height: 1.4')}>
-                  <span style={sx('display: flex; align-items: flex-start; gap: 8px; min-width: 0')}>
-                    <span style={sx(x.dot)} />
-                    <span style={sx('display: flex; flex-direction: column; gap: 2px; min-width: 0')}>
-                      <span style={{ color: 'var(--neutral-700)' }}>{x.label}</span>
-                      {x.sub && <span style={sx('font-size: 12px; line-height: 1.4; color: var(--neutral-500)')}>{x.sub}</span>}
-                    </span>
-                  </span>
-                  <span className="r-pkgbar" style={sx('height: 8px; border-radius: 999px; background: var(--neutral-100); overflow: hidden')}><span style={sx(x.bar)} /></span>
-                  <b style={sx('font-weight: 600; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums')}>{x.count}</b>
-                  <span style={sx('text-align: right; font-size: 13px; color: var(--neutral-500); font-variant-numeric: tabular-nums')}>{x.pct}</span>
-                </span>
-              ))}
-            </span>
-          </Link>
-
-          <div className="r-paid" style={sx('background: #FFFFFF; border: 1px solid var(--neutral-200); border-radius: var(--card-radius); box-shadow: var(--card-shadow); padding: 24px; color: var(--neutral-800); display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); column-gap: 28px; align-items: start')}>
-            <span style={sx('display: flex; flex-direction: column; gap: 10px; align-self: start')}>
-              <Link href="/not-included/customers-active" style={sx('display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: inherit')}>
-                <span style={sx('font-size: 14px; font-weight: 500; color: var(--neutral-700)')}>ลูกค้าที่จ่ายเงินจริง</span>
-                <span style={sx('font-size: 36px; font-weight: 700; line-height: 1.1; color: var(--green-700)')}>{n(paid)} <span style={sx('font-size: 14px; font-weight: 400; color: var(--neutral-600)')}>บัญชี</span></span>
+              <span style={sx('font-size: 13px; color: var(--neutral-700)')}>แบ่งเป็น {n(LOCATIONS)} สถานที่</span>
+            </div>
+            {split.map((x) => (
+              <Link key={x.label} href="/not-included/customers" style={sx('background: var(--neutral-50); border: 1px solid var(--neutral-200); border-radius: var(--card-radius); padding: 20px; text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 8px')}>
+                <span style={sx('display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--neutral-700)')}><span style={sx(x.dot)} />{x.label}</span>
+                <span style={sx('font-size: 28px; font-weight: 700; line-height: 1.1')}>{x.count} <span style={sx('font-size: 14px; font-weight: 400; color: var(--neutral-600)')}>บัญชี</span></span>
+                {x.sub && <span style={sx('font-size: 12px; color: var(--neutral-500)')}>{x.sub}</span>}
               </Link>
-              <Link href="/not-included/customers-grace" aria-label={`ดูลูกค้าที่อยู่ในช่วง Grace ${GRACE} ราย`} style={sx('display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid var(--orange-200); background: var(--orange-50); border-radius: var(--card-radius); padding: 10px 14px; text-decoration: none')}>
-                <span style={sx('display: flex; flex-direction: column; gap: 4px')}>
-                  <span style={sx('font-size: 13px; color: var(--orange-800)')}>อยู่ในช่วง Grace</span>
-                  <b style={sx('font-size: 22px; font-weight: 700; line-height: 1.2; color: var(--orange-700)')}>{GRACE} <span style={sx('font-size: 13px; font-weight: 400; color: var(--orange-800)')}>ราย</span></b>
-                </span>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--orange-700)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
-              </Link>
-            </span>
-            <Link href="/not-included/customers-active" style={sx('display: flex; flex-direction: column; text-decoration: none; color: inherit')}>
-              <span style={sx('font-size: 13px; font-weight: 500; color: var(--neutral-700); padding-bottom: 8px')}>แบ่งตามแพ็กเกจ</span>
-              {pkgs.map((k) => (
-                <span key={k.name} className="r-pkgrow" style={sx('display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr) 80px 40px; align-items: center; column-gap: 12px; padding: 10px 0; border-top: 1px solid var(--neutral-100); font-size: 14px; line-height: 1.4')}>
-                  <span style={sx('display: flex; align-items: center; gap: 8px; min-width: 0')}><span style={sx(k.dot)} /><span style={sx('white-space: nowrap; overflow: hidden; text-overflow: ellipsis')}>{k.name}</span></span>
-                  <span className="r-pkgbar" style={sx('height: 8px; border-radius: 999px; background: var(--neutral-100); overflow: hidden')}><span style={sx(k.bar)} /></span>
-                  <b style={sx('font-weight: 600; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums')}>{k.count}</b>
-                  <span style={sx('text-align: right; font-size: 13px; color: var(--neutral-500); font-variant-numeric: tabular-nums')}>{k.pct}</span>
-                </span>
-              ))}
-            </Link>
+            ))}
           </div>
+
+          {/* แถวล่าง: ลูกค้าที่จ่ายเงิน (การ์ดใหญ่สุด เต็มความกว้าง) */}
+            <div className="r-paid" style={sx('background: var(--neutral-50); border: 1px solid var(--neutral-200); border-radius: var(--card-radius); padding: 20px; display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); column-gap: 32px; align-items: start')}>
+              <span style={sx('display: flex; flex-direction: column; gap: 10px; align-self: start')}>
+                <Link href="/not-included/customers-active" style={sx('display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: inherit')}>
+                  <span style={sx('display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--neutral-700)')}><span style={sx(dotFlat('var(--green-500)'))} />ลูกค้าที่จ่ายเงิน</span>
+                  <span style={sx('font-size: 32px; font-weight: 700; line-height: 1.1; color: var(--green-700)')}>{n(paid)} <span style={sx('font-size: 14px; font-weight: 400; color: var(--neutral-600)')}>บัญชี</span></span>
+                </Link>
+                <Link href="/not-included/customers-grace" aria-label={`ดูลูกค้าที่อยู่ในช่วง Grace ${GRACE} ราย`} style={sx('display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid var(--orange-200); background: var(--orange-50); border-radius: var(--card-radius); padding: 10px 14px; text-decoration: none')}>
+                  <span style={sx('display: flex; flex-direction: column; gap: 4px')}>
+                    <span style={sx('font-size: 13px; color: var(--orange-800)')}>อยู่ในช่วง Grace</span>
+                    <b style={sx('font-size: 22px; font-weight: 700; line-height: 1.2; color: var(--orange-700)')}>{GRACE} <span style={sx('font-size: 13px; font-weight: 400; color: var(--orange-800)')}>ราย</span></b>
+                  </span>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--orange-700)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
+                </Link>
+              </span>
+              <Link href="/not-included/customers-active" style={sx('display: flex; flex-direction: column; text-decoration: none; color: inherit')}>
+                <span style={sx('font-size: 13px; font-weight: 500; color: var(--neutral-700); padding-bottom: 8px')}>แบ่งตามแพ็กเกจ</span>
+                {pkgs.map((k) => (
+                  <span key={k.name} className="r-pkgrow" style={sx('display: grid; grid-template-columns: minmax(0, 1fr) 80px 40px; align-items: center; column-gap: 12px; padding: 10px 0; border-top: 1px solid var(--neutral-200); font-size: 14px; line-height: 1.4')}>
+                    <span style={sx('display: flex; align-items: center; gap: 8px; min-width: 0')}><span style={sx(k.dot)} /><span style={sx('white-space: nowrap; overflow: hidden; text-overflow: ellipsis')}>{k.name}</span></span>
+                    <b style={sx('font-weight: 600; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums')}>{k.count}</b>
+                    <span style={sx('text-align: right; font-size: 13px; color: var(--neutral-500); font-variant-numeric: tabular-nums')}>{k.pct}</span>
+                  </span>
+                ))}
+              </Link>
+            </div>
         </div>
       </section>
 
       {/* กราฟรายได้ */}
-      <section aria-labelledby="rev" className="r-rev" style={sx('display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; background: #FFFFFF; border: 1px solid var(--neutral-200); border-radius: var(--card-radius); box-shadow: var(--card-shadow); padding: 24px')}>
-        <div style={sx('min-width: 0; display: flex; flex-direction: column; gap: 14px')}>
-          <div style={sx('display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap')}>
-            <div>
-              <h2 id="rev" style={sx('margin: 0; font-size: 18px; font-weight: 600')}>รายได้รายเดือน ปี 2569</h2>
-              <p style={sx('margin: 2px 0 0; font-size: 13px; color: var(--neutral-600)')}>{chartHint}</p>
-            </div>
+      <section aria-labelledby="rev" style={sx('display: flex; flex-direction: column; gap: 12px')}>
+        <div style={sx('display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap')}>
+          <h2 id="rev" style={sx('margin: 0; font-size: 18px; font-weight: 600')}>รายได้รายเดือน ปี 2569</h2>
+          <Link href="/admin/revenue" style={sx('font-size: 14px; font-weight: 600')}>ดูหน้ารายได้ →</Link>
+        </div>
+      <div className="r-rev" style={sx('display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px 16px; background: #FFFFFF; border: 1px solid var(--neutral-200); border-radius: var(--card-radius); box-shadow: var(--card-shadow); padding: 24px')}>
+        <div style={sx('grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap')}>
+          <p style={sx('margin: 0; flex: 1 1 240px; font-size: 13px; color: var(--neutral-600)')}>{chartHint}</p>
+          <div style={sx('margin-left: auto; flex: none')}>
             <div role="group" aria-label="มุมมองกราฟ" style={sx('display: flex; background: var(--neutral-100); border-radius: var(--radius-button); padding: 3px')}>
               <button type="button" aria-pressed={!isSplit} onClick={() => setMode('total')} style={sx(seg(!isSplit))}>รายได้รวม</button>
               <button type="button" aria-pressed={isSplit} onClick={() => setMode('split')} style={sx(seg(isSplit))}>เทียบแพ็กเกจ</button>
             </div>
           </div>
+        </div>
+        <div style={sx('min-width: 0; display: flex; flex-direction: column; gap: 14px')}>
           <div style={sx('position: relative; height: 240px; display: flex; gap: 8px; align-items: flex-end; padding-left: 40px; border-bottom: 1px solid var(--neutral-200)')}>
             {ticks.map((t) => (
               <span key={t.label} aria-hidden="true" style={sx(t.line)}>
@@ -306,8 +299,8 @@ export default function DashboardPage() {
               <b style={sx('font-size: 14px; font-weight: 600; white-space: nowrap')}>{r.amount}</b>
             </span>
           ))}
-          <Link href="/admin/revenue" style={sx('margin-top: auto; padding-top: 10px; font-size: 14px; font-weight: 600')}>ดูหน้ารายได้ →</Link>
         </aside>
+      </div>
       </section>
     </AdminLayout>
   );

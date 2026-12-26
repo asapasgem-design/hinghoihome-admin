@@ -5,7 +5,7 @@ import Link from 'next/link';
 import AdminLayout from '@/components/AdminLayout';
 import { sx } from '@/lib/sx';
 import { TM, TMF, key, fmt, rangeOf, shift, lastDay, toParam, type YMD } from '@/lib/thaiDate';
-import { AUDIT_ROWS, AUDIT_TODAY, ACTORS, TYPE_TEXT, filterRows, splitRow, type AuditRow, type AuditType } from '@/data/audit';
+import { AUDIT_ROWS, AUDIT_TODAY, ACTORS, filterRows, splitRow, type AuditRow, type AuditType } from '@/data/audit';
 
 const CHEVRON = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234B5563' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E\")";
 const CALENDAR = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234B5563' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E\")";
@@ -28,9 +28,9 @@ const gridStyle = (edge: boolean, mid: boolean, now: boolean, h = 44) =>
 
 function downloadCsv(rows: AuditRow[]) {
   const cell = (v: unknown) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const head = ['วันที่ / เวลา', 'ผู้กระทำ', 'การกระทำ', 'Account ID', 'Account', 'ก่อน → หลัง', 'เหตุผล'];
+  const head = ['วันที่ / เวลา', 'Account ID', 'ชื่อ Account', 'การกระทำ', 'ผู้กระทำ', 'เหตุผล'];
   const lines = [head]
-    .concat(rows.map((r) => [r.t + ' น.', r.by, r.act, r.acc || '-', r.target, r.diff, r.why]))
+    .concat(rows.map((r) => [r.t + ' น.', r.acc || '-', r.target, r.detail, r.by, r.why]))
     .map((a) => a.map(cell).join(','));
   // ﻿ (BOM) ทำให้ Excel อ่านภาษาไทยถูกต้อง
   const url = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
@@ -155,7 +155,7 @@ export default function AuditPage() {
         <div>
           <h1 style={sx('margin: 0; font-size: 24px; font-weight: 600; line-height: 1.25; color: var(--neutral-900)')}>ประวัติการแก้ไข</h1>
           <p style={sx('margin: 4px 0 0; font-size: 14px; color: var(--neutral-600)')}>ดูว่าใครแก้แพ็กเกจอะไร เมื่อไหร่ · ประวัตินี้แก้หรือลบไม่ได้</p>
-          <p className="print-only" style={sx('margin: 6px 0 0; font-size: 13px; color: var(--neutral-800)')}>รายงานช่วงวันที่: {rangeText} · การกระทำ: {TYPE_TEXT[type]} · {rows.length} รายการ</p>
+          <p className="print-only" style={sx('margin: 6px 0 0; font-size: 13px; color: var(--neutral-800)')}>รายงานช่วงวันที่: {rangeText} · {rows.length} รายการ</p>
         </div>
         <div ref={expRef} className="no-print" style={{ position: 'relative' }}>
           <button type="button" aria-haspopup="menu" aria-expanded={exp} onClick={() => { setExp((v) => !v); setOpen(false); }} style={sx('font: inherit; font-size: 14px; font-weight: 600; min-height: 44px; padding: 0 20px; border: 1px solid var(--neutral-200); border-radius: var(--radius-button); background: #FFFFFF; color: var(--neutral-800); cursor: pointer; display: inline-flex; align-items: center; gap: 8px')}>
@@ -179,17 +179,9 @@ export default function AuditPage() {
       </div>
 
       {/* ตัวกรอง */}
-      <div className="no-print r-filter" style={sx('background: #FFFFFF; border: 1px solid var(--neutral-200); border-radius: var(--card-radius); box-shadow: var(--card-shadow); padding: 16px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: end')}>
+      <div className="no-print r-filter" style={sx('background: #FFFFFF; border: 1px solid var(--neutral-200); border-radius: var(--card-radius); box-shadow: var(--card-shadow); padding: 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: end')}>
         <label style={labelStyle}>ค้นหา
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ชื่อ Account หรือ Account ID (H…)" style={sx(fieldBase + 'padding: 0 16px; border: 1px solid var(--neutral-300); background: #FFFFFF')} />
-        </label>
-        <label style={labelStyle}>การกระทำ
-          <select value={type} onChange={(e) => setType(e.target.value as AuditType)} style={selectStyle}>
-            <option value="all">ทั้งหมด</option>
-            <option value="create">Create package</option>
-            <option value="update">Update package</option>
-            <option value="delete">Delete package</option>
-          </select>
         </label>
         <label style={labelStyle}>ผู้กระทำ
           <select value={actor} onChange={(e) => setActor(e.target.value)} style={selectStyle}>
@@ -257,34 +249,25 @@ export default function AuditPage() {
       {/* ตาราง */}
       {rows.length > 0 && (
         <div style={sx('background: #FFFFFF; border: 1px solid var(--neutral-200); border-radius: var(--card-radius); box-shadow: var(--card-shadow); overflow-x: auto')}>
-          <table className="ds-table" style={sx('width: 100%; min-width: 1060px; table-layout: fixed; border-collapse: collapse; font-size: 14px; line-height: 1.5')}>
+          <table className="ds-table" style={sx('width: 100%; min-width: 860px; table-layout: fixed; border-collapse: collapse; font-size: 14px; line-height: 1.5')}>
             <thead>
               <tr style={sx('text-align: left; color: var(--neutral-600); background: var(--neutral-50); font-size: 13px')}>
-                <th scope="col" style={sx('padding: 12px 12px 12px 16px; font-weight: 500; width: 13.3%')}>วันที่ / เวลา</th>
-                <th scope="col" style={sx('padding: 12px; font-weight: 500; width: 11.2%')}>ผู้กระทำ</th>
-                <th scope="col" style={sx('padding: 12px; font-weight: 500; width: 12%')}>การกระทำ</th>
-                <th scope="col" style={sx('padding: 12px; font-weight: 500; white-space: nowrap; width: 10.6%')}>Account ID</th>
-                <th scope="col" style={sx('padding: 12px; font-weight: 500; width: 9.2%')}>Account</th>
-                <th scope="col" style={sx('padding: 12px; font-weight: 500; width: 23.7%')}>ก่อน → หลัง</th>
-                <th scope="col" style={sx('padding: 12px 16px 12px 12px; font-weight: 500; width: 19.9%')}>เหตุผล</th>
+                <th scope="col" style={sx('padding: 12px 12px 12px 16px; font-weight: 500; width: 14%')}>วันที่ / เวลา</th>
+                <th scope="col" style={sx('padding: 12px; font-weight: 500; white-space: nowrap; width: 12%')}>Account ID</th>
+                <th scope="col" style={sx('padding: 12px; font-weight: 500; width: 14%')}>ชื่อ Account</th>
+                <th scope="col" style={sx('padding: 12px; font-weight: 500; width: 26%')}>การกระทำ</th>
+                <th scope="col" style={sx('padding: 12px; font-weight: 500; width: 10%')}>ผู้กระทำ</th>
+                <th scope="col" style={sx('padding: 12px 16px 12px 12px; font-weight: 500; width: 24%')}>เหตุผล</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.t + r.act} style={sx('border-top: 1px solid var(--neutral-100); vertical-align: top')}>
                   <td style={sx('padding: 14px 12px 14px 16px; white-space: nowrap')}>{r.date}<br /><span style={sx('font-size: 12px; color: var(--neutral-600)')}>{r.time} น.</span></td>
-                  <td style={sx('padding: 14px 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis')}>{r.by}</td>
-                  <td style={sx('padding: 14px 12px; font-weight: 500')}>{r.act}</td>
                   <td style={sx('padding: 14px 12px; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--neutral-700)')}>{r.accText}</td>
                   <td style={sx('padding: 14px 12px')}>{r.target}</td>
-                  <td style={sx('padding: 14px 12px; overflow-wrap: anywhere')}>
-                    <span style={sx('display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: 8px; row-gap: 4px; align-items: baseline')}>
-                      <span style={sx('font-size: 12px; font-weight: 500; color: var(--neutral-800); background: var(--neutral-100); border-radius: 4px; padding: 1px 0; text-align: center')}>ก่อน</span>
-                      <span style={sx('color: var(--neutral-500)')}>{r.before}</span>
-                      <span style={sx('font-size: 12px; font-weight: 500; color: var(--green-800); background: var(--green-100); border-radius: 4px; padding: 1px 0; text-align: center')}>หลัง</span>
-                      <span style={sx('color: var(--neutral-800); font-weight: 500')}>{r.after}</span>
-                    </span>
-                  </td>
+                  <td style={sx('padding: 14px 12px; font-weight: 500; overflow-wrap: anywhere')}>{r.detail}</td>
+                  <td style={sx('padding: 14px 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis')}>{r.by}</td>
                   <td style={sx('padding: 14px 16px 14px 12px; color: var(--neutral-700); overflow-wrap: anywhere')}>{r.why}</td>
                 </tr>
               ))}
