@@ -84,8 +84,11 @@ function CustomersContent() {
   const [leads, setLeads] = useState<EnterpriseLead[]>(ENTERPRISE_LEADS);
 
   const [query, setQuery] = useState('');
-  // /customers?status=expiring7 = เฉพาะลูกค้าที่ใกล้หมดอายุภายใน 7 วัน (มาจากการ์ดหน้าภาพรวม)
-  const [status, setStatus] = useState<CustomerStatusFilter>(params.get('status') === 'expiring7' ? 'expiringIn7' : 'all');
+  // ลิงก์จากการ์ดหน้าภาพรวม:
+  // /customers?status=expiring7 = เฉพาะลูกค้าที่ใกล้หมดอายุภายใน 7 วัน
+  // /customers?status=grace     = เฉพาะลูกค้าที่อยู่ในช่วง Grace Period
+  const statusParam = params.get('status');
+  const [status, setStatus] = useState<CustomerStatusFilter>(statusParam === 'expiring7' ? 'expiringIn7' : statusParam === 'grace' ? 'grace' : 'all');
   const [packageId, setPackageId] = useState('all');
   const [page, setPage] = useState(1);
 

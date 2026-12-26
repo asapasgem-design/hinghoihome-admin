@@ -220,7 +220,7 @@ export default function DashboardPage() {
                   <span style={sx('display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--neutral-700)')}><span style={sx(dotFlat('var(--green-500)'))} />ลูกค้าที่จ่ายเงิน</span>
                   <span style={sx('font-size: 32px; font-weight: 700; line-height: 1.1; color: var(--green-700)')}>{n(paid)} <span style={sx('font-size: 14px; font-weight: 400; color: var(--neutral-600)')}>บัญชี</span></span>
                 </Link>
-                <Link href="/not-included/customers-grace" aria-label={`ดูลูกค้าที่อยู่ในช่วง Grace ${GRACE} ราย`} style={sx('display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid var(--orange-200); background: var(--orange-50); border-radius: var(--card-radius); padding: 10px 14px; text-decoration: none')}>
+                <Link href="/customers?status=grace" aria-label={`ดูลูกค้าที่อยู่ในช่วง Grace ${GRACE} ราย`} style={sx('display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid var(--orange-200); background: var(--orange-50); border-radius: var(--card-radius); padding: 10px 14px; text-decoration: none')}>
                   <span style={sx('display: flex; flex-direction: column; gap: 4px')}>
                     <span style={sx('font-size: 13px; color: var(--orange-800)')}>อยู่ในช่วง Grace</span>
                     <b style={sx('font-size: 22px; font-weight: 700; line-height: 1.2; color: var(--orange-700)')}>{GRACE} <span style={sx('font-size: 13px; font-weight: 400; color: var(--orange-800)')}>ราย</span></b>
