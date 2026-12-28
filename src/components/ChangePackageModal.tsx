@@ -157,21 +157,19 @@ export function ChangePackageModal({ customer, packages, entitlements, todayIso,
         </Select>
       </label>
 
-      <div className="flex flex-col gap-2">
-        <span className="text-sm font-semibold">2. ช่วงเวลาที่มีผล</span>
-        <div className="flex gap-1 rounded-control border border-line bg-page p-1">
+      <label className="flex flex-col gap-1.5 text-sm font-semibold">
+        2. ช่วงเวลาที่มีผล
+        <Select
+          label="ช่วงเวลาที่มีผล"
+          className="w-full min-w-0!"
+          value={effectiveMode}
+          onChange={(e) => selectEffectiveMode(e.target.value as ChangePackageEffectiveMode)}
+        >
           {EFFECTIVE_MODES.map((m) => (
-            <button
-              key={m.key}
-              type="button"
-              onClick={() => selectEffectiveMode(m.key)}
-              className={`h-10 flex-1 rounded-control text-sm font-semibold transition ${effectiveMode === m.key ? 'bg-brand-yellow text-on-yellow' : 'text-muted-strong hover:bg-surface'}`}
-            >
-              {m.label}
-            </button>
+            <option key={m.key} value={m.key}>{m.label}</option>
           ))}
-        </div>
-      </div>
+        </Select>
+      </label>
 
       <div className="grid grid-cols-2 gap-3">
         {effectiveMode === 'scheduled' ? (
