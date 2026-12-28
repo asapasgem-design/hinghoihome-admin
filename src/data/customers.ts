@@ -59,6 +59,8 @@ export interface PaymentRecord {
   description: string;
   status: 'paid' | 'failed';
   invoiceNo: string;
+  /** แพ็กเกจที่ชำระเงินก้อนนี้ — อาจเป็นแพ็กเกจเก่าที่ลูกค้าเคยใช้ ไม่ใช่แพ็กเกจปัจจุบันเสมอไป */
+  packageId?: string;
 }
 
 export type EnterpriseLeadStatus = 'new' | 'contacted';
@@ -148,16 +150,18 @@ export const CUSTOMERS: Customer[] = [
 ];
 
 export const PAYMENTS: PaymentRecord[] = [
-  { id: 'PAY-7', customerId: 'H010585', date: '2026-11-05', amount: 3600, method: 'QR PromptPay', description: 'ต่ออายุ', status: 'paid', invoiceNo: 'TXN-8800' },
-  { id: 'PAY-8', customerId: 'H010585', date: '2025-07-16', amount: 3600, method: 'บัตรเครดิต', description: 'สมัคร/ชำระรอบแรก', status: 'paid', invoiceNo: 'TXN-8813' },
-  { id: 'PAY-1', customerId: 'H010042', date: '2025-09-28', amount: 3600, method: 'บัตรเครดิต', description: 'สมัคร/ชำระรอบแรก', status: 'paid', invoiceNo: 'TXN-8801' },
-  { id: 'PAY-2', customerId: 'H010042', date: '2026-09-28', amount: 3600, method: 'บัตรเครดิต', description: 'ต่ออายุ', status: 'paid', invoiceNo: 'TXN-8842' },
-  { id: 'PAY-3', customerId: 'H010561', date: '2026-11-10', amount: 3600, method: 'QR PromptPay', description: 'ต่ออายุ', status: 'failed', invoiceNo: 'TXN-8899' },
-  { id: 'PAY-4', customerId: 'H010455', date: '2026-07-01', amount: 0, method: 'โอนเงิน', description: 'ตามสัญญา (ออกใบแจ้งหนี้แยก)', status: 'paid', invoiceNo: 'TXN-8650' },
-  { id: 'PAY-9', customerId: 'H010377', date: '2026-11-12', amount: 3600, method: 'QR PromptPay', description: 'ต่ออายุ', status: 'paid', invoiceNo: 'RC-2569-1112' },
-  { id: 'PAY-10', customerId: 'H010501', date: '2026-11-10', amount: 600, method: 'True Money Wallet', description: 'อัปเกรดจากโปร', status: 'paid', invoiceNo: 'RC-2569-1110' },
-  { id: 'PAY-11', customerId: 'H010118', date: '2026-11-03', amount: 4200, method: 'QR PromptPay', description: 'ต่ออายุ', status: 'paid', invoiceNo: 'RC-2569-1103' },
-  { id: 'PAY-12', customerId: 'H010489', date: '2026-09-20', amount: 3240, method: 'True Money Wallet', description: 'สมัคร/ชำระรอบแรก', status: 'paid', invoiceNo: 'RC-2569-0920' },
+  { id: 'PAY-7', customerId: 'H010585', date: '2026-11-05', amount: 3600, method: 'QR PromptPay', description: 'ต่ออายุ', status: 'paid', invoiceNo: 'TXN-8800', packageId: 'pro' },
+  { id: 'PAY-8', customerId: 'H010585', date: '2025-07-16', amount: 3600, method: 'บัตรเครดิต', description: 'สมัคร/ชำระรอบแรก', status: 'paid', invoiceNo: 'TXN-8813', packageId: 'pro' },
+  { id: 'PAY-1', customerId: 'H010042', date: '2025-09-28', amount: 3600, method: 'บัตรเครดิต', description: 'สมัคร/ชำระรอบแรก', status: 'paid', invoiceNo: 'TXN-8801', packageId: 'pro' },
+  { id: 'PAY-2', customerId: 'H010042', date: '2026-09-28', amount: 3600, method: 'บัตรเครดิต', description: 'ต่ออายุ', status: 'paid', invoiceNo: 'TXN-8842', packageId: 'pro' },
+  { id: 'PAY-3', customerId: 'H010561', date: '2026-11-10', amount: 3600, method: 'QR PromptPay', description: 'ต่ออายุ', status: 'failed', invoiceNo: 'TXN-8899', packageId: 'pro' },
+  { id: 'PAY-4', customerId: 'H010455', date: '2026-07-01', amount: 0, method: 'โอนเงิน', description: 'ตามสัญญา (ออกใบแจ้งหนี้แยก)', status: 'paid', invoiceNo: 'TXN-8650', packageId: 'enterprise' },
+  { id: 'PAY-9', customerId: 'H010377', date: '2026-11-12', amount: 3600, method: 'QR PromptPay', description: 'ต่ออายุ', status: 'paid', invoiceNo: 'RC-2569-1112', packageId: 'pro' },
+  { id: 'PAY-10', customerId: 'H010501', date: '2026-11-10', amount: 600, method: 'True Money Wallet', description: 'อัปเกรดจากโปร', status: 'paid', invoiceNo: 'RC-2569-1110', packageId: 'premium' },
+  // ชำระรอบแรกตอนยังเป็นแพ็กเกจโปร ก่อนอัปเกรดเป็นพรีเมี่ยมที่ PAY-10 — ตัวอย่างฟีเจอร์ต่างจากแพ็กเกจปัจจุบัน
+  { id: 'PAY-13', customerId: 'H010501', date: '2026-02-15', amount: 3600, method: 'QR PromptPay', description: 'สมัคร/ชำระรอบแรก', status: 'paid', invoiceNo: 'RC-2569-0215', packageId: 'pro' },
+  { id: 'PAY-11', customerId: 'H010118', date: '2026-11-03', amount: 4200, method: 'QR PromptPay', description: 'ต่ออายุ', status: 'paid', invoiceNo: 'RC-2569-1103', packageId: 'premium' },
+  { id: 'PAY-12', customerId: 'H010489', date: '2026-09-20', amount: 3240, method: 'True Money Wallet', description: 'สมัคร/ชำระรอบแรก', status: 'paid', invoiceNo: 'RC-2569-0920', packageId: 'pro' },
 ];
 
 // ลูกค้าตัวอย่างที่หน้ารายได้ลิงก์มา: [รหัส, ชื่อ Account, เจ้าของ, แพ็กเกจ, วันชำระปี 2026, ช่องทาง]

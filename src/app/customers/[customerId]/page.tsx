@@ -100,6 +100,7 @@ export default function CustomerDetailPage() {
   const [suspendOpen, setSuspendOpen] = useState(false);
   const [reactivateOpen, setReactivateOpen] = useState(false);
   const [propertiesOpen, setPropertiesOpen] = useState(false);
+  const [hoverPackage, setHoverPackage] = useState<{ x: number; y: number; name: string; keys: string[] } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   if (!customer) {
@@ -407,9 +408,10 @@ export default function CustomerDetailPage() {
                         <th scope="col" style={sx('padding: 10px 12px; font-weight: 600')}>วันที่</th>
                         <th scope="col" style={sx('padding: 10px 12px; font-weight: 600')}>ช่องทาง</th>
                         <th scope="col" style={sx('padding: 10px 12px; font-weight: 600')}>รายการ</th>
+                        <th scope="col" style={sx('padding: 10px 12px; font-weight: 600')}>แพ็กเกจ</th>
                         <th scope="col" style={sx('padding: 10px 12px; font-weight: 600; text-align: right')}>จำนวน (บาท)</th>
                         <th scope="col" style={sx('padding: 10px 12px; font-weight: 600; text-align: right')}>สถานะ</th>
-                        <th scope="col" style={sx('padding: 10px 12px; font-weight: 600; text-align: right')}>อ้างอิง</th>
+                        <th scope="col" style={sx('padding: 10px 12px; font-weight: 600; text-align: right')}>เลขอ้างอิง</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -418,6 +420,24 @@ export default function CustomerDetailPage() {
                           <td style={sx('padding: 12px')}>{fmtDate(payment.date)}</td>
                           <td style={sx('padding: 12px; color: var(--neutral-700)')}>{payment.method}</td>
                           <td style={sx('padding: 12px; color: var(--neutral-700)')}>{payment.description}</td>
+                          <td style={sx('padding: 12px')}>
+                            {(() => {
+                              const paymentPkg = PACKAGES.find((p) => p.id === payment.packageId);
+                              if (!paymentPkg) return <span style={sx('color: var(--neutral-400)')}>—</span>;
+                              return (
+                                <span
+                                  style={sx('display: inline-block; cursor: default; color: var(--neutral-700); text-decoration: underline dotted')}
+                                  onMouseEnter={(e) => {
+                                    const rect = e.currentTarget.getBoundingClientRect();
+                                    setHoverPackage({ x: rect.left, y: rect.bottom + 8, name: paymentPkg.name, keys: paymentPkg.entitlementKeys });
+                                  }}
+                                  onMouseLeave={() => setHoverPackage(null)}
+                                >
+                                  {paymentPkg.name}
+                                </span>
+                              );
+                            })()}
+                          </td>
                           <td style={sx('padding: 12px; text-align: right; font-weight: 600')}>{formatMoney(payment.amount)}</td>
                           <td style={sx('padding: 12px; text-align: right')}>
                             {payment.status === 'paid' ? <Badge tone="green">สำเร็จ</Badge> : <Badge tone="red">ไม่สำเร็จ</Badge>}
@@ -450,6 +470,22 @@ export default function CustomerDetailPage() {
         <PropertiesModal properties={properties} onClose={() => setPropertiesOpen(false)} />
       )}
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
+      {hoverPackage && (
+        <div
+          role="tooltip"
+          style={sx(`position: fixed; left: ${Math.max(12, Math.min(hoverPackage.x, (typeof window !== 'undefined' ? window.innerWidth : 1200) - 268))}px; top: ${hoverPackage.y}px; z-index: 60; width: 256px; background: #FFFFFF; border: 1px solid var(--neutral-200); border-radius: var(--card-radius); box-shadow: var(--card-shadow); padding: 12px 14px; pointer-events: none`)}
+        >
+          <b style={sx('display: block; font-size: 13px; font-weight: 700; color: var(--neutral-800); margin-bottom: 6px')}>{hoverPackage.name}</b>
+          <ul style={sx('margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px')}>
+            {hoverPackage.keys.map((k) => (
+              <li key={k} style={sx('display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--neutral-700)')}>
+                <span style={sx('color: var(--green-700); font-weight: 700')}>✓</span>
+                {ENTITLEMENTS.find((e) => e.key === k)?.label ?? k}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </AdminLayout>
   );
 }
