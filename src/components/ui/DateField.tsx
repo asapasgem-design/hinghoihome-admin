@@ -39,6 +39,7 @@ export function DateField({
   presets = [],
   prefix = "ถึง ",
   emptyText = "ไม่มีกำหนด",
+  floating = false,
 }: {
   label: string;
   value: string | null;
@@ -50,6 +51,8 @@ export function DateField({
   prefix?: string;
   /** ข้อความเมื่อยังไม่เลือกวัน */
   emptyText?: string;
+  /** ลอยทับเนื้อหาด้านล่างแทนการดันเลย์เอาต์ — ใช้เมื่อช่องอยู่ใน grid หลายคอลัมน์ที่ไม่อยากให้แถวสูงขึ้นตอนกางปฏิทิน */
+  floating?: boolean;
 }) {
   const id = useId();
   const minDay = startOfDay(new Date(min));
@@ -157,7 +160,7 @@ export function DateField({
   const presetOn = (p: string | null) => (p === null ? value === null : !!selected && sameDay(new Date(p), selected));
 
   return (
-    <div role="group" aria-labelledby={`${id}-label`} className="flex flex-col gap-2">
+    <div role="group" aria-labelledby={`${id}-label`} className="relative flex flex-col gap-2">
       <span id={`${id}-label`} className="text-sm font-semibold">
         {label}
       </span>
@@ -182,7 +185,7 @@ export function DateField({
           ref={panelRef}
           id={`${id}-cal`}
           onKeyDown={onPanelKey}
-          className="w-full max-w-80 scroll-mb-40 rounded-card border border-line bg-surface p-3 shadow-[var(--popover-shadow)]"
+          className={`w-full max-w-80 scroll-mb-40 rounded-card border border-line bg-surface p-3 shadow-[var(--popover-shadow)] ${floating ? "absolute top-full left-0 z-20 mt-2" : ""}`}
         >
           <div className="mb-2 flex items-center justify-between">
             <button type="button" onClick={() => step(-1)} disabled={!canGoPrev} aria-label={`${unit}ก่อนหน้า`} className={navCls}>

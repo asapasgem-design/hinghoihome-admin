@@ -178,6 +178,7 @@ export function ChangePackageModal({ customer, packages, entitlements, todayIso,
             value={toPicker(startIso)}
             min={tomorrowIso}
             prefix=""
+            floating
             onChange={(picked) => {
               if (!picked) return;
               const next = fromPicker(picked);
@@ -196,6 +197,7 @@ export function ChangePackageModal({ customer, packages, entitlements, todayIso,
           value={toPicker(endIso)}
           min={addCalendarDuration(startIso, 1, 'day')}
           prefix=""
+          floating
           onChange={(picked) => picked && setEndIso(fromPicker(picked))}
         />
       </div>

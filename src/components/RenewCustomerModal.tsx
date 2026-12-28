@@ -99,6 +99,7 @@ export function RenewCustomerModal({ customer, packages, todayIso, onConfirm, on
           value={toPicker(startIso)}
           min={todayIso}
           prefix=""
+          floating
           onChange={handleStartChange}
         />
         <DateField
@@ -106,6 +107,7 @@ export function RenewCustomerModal({ customer, packages, todayIso, onConfirm, on
           value={toPicker(endIso)}
           min={addCalendarDuration(startIso, 1, 'day')}
           prefix=""
+          floating
           presets={[
             { label: '30 วัน', value: toPicker(addCalendarDuration(startIso, 30, 'day')) },
             { label: '6 เดือน', value: toPicker(addCalendarDuration(startIso, 6, 'month')) },
