@@ -1,45 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useId, useState, type CSSProperties } from "react";
 import { CUSTOMERS } from "@/data/customers";
 import * as api from "@/lib/data/api";
 import { useQuery } from "@/lib/data/useQuery";
-import type { DailyRevenue, MonthlyRevenue, PackageDef, PackageKey, Payment } from "@/lib/data/types";
+import type { DailyRevenue, FeatureDef, MonthlyRevenue, PackageDef, PackageKey, Payment } from "@/lib/data/types";
 import { formatBaht, formatThaiDate } from "@/lib/format";
 import { PACKAGE_COLORS, activePackages, packageBadge, packagePriceText } from "@/lib/domain";
 import { Button, Card, EmptyState, ErrorState, LoadingState, PackageBadge, PageHeader, Pill } from "@/components/ui";
-import { Icon } from "@/components/ui/Icon";
 import { FIXED_SERIES, RevenueChart, type MonthPoint, type Series } from "./RevenueChart";
-import { DownloadModal } from "./DownloadModal";
+import { DownloadModal, type ExportFormat } from "./DownloadModal";
+import { ExportMenu } from "./ExportMenu";
+import { loadRevenue, type RevenueData } from "./load";
 import { PeriodPicker } from "./PeriodPicker";
 import { inPeriod, periodDates, periodLabel, prevPeriod, type Period } from "./period";
 import { TYPE_LABEL, filterPayments, sumRecord, summarize } from "./report";
 import { Modal } from "@/components/ui/Modal";
-
-interface Data {
-  months: MonthlyRevenue[];
-  days: DailyRevenue[];
-  payments: Payment[];
-  pkgs: PackageDef[];
-}
-
-async function load(): Promise<Data> {
-  const [months, days, payments, pkgs] = await Promise.all([
-    api.getMonthlyRevenue(),
-    api.getDailyRevenue(),
-    api.listPayments(),
-    api.listPackages(),
-  ]);
-  // ไม่มีแพ็กเกจ Enterprise แล้ว → ตัดที่จุดโหลดจุดเดียว ให้ KPI กราฟ ตาราง และไฟล์ดาวน์โหลดตรงกัน
-  const drop = (r: Record<PackageKey, number>) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== "enterprise"));
-  return {
-    months: months.map((m) => ({ ...m, amount: drop(m.amount), count: drop(m.count), payers: drop(m.payers), trials: drop(m.trials), lapsed: drop(m.lapsed) })),
-    days: days.map((d) => ({ ...d, amount: drop(d.amount), count: drop(d.count) })),
-    payments: payments.filter((p) => p.package !== "enterprise"),
-    pkgs: pkgs.filter((p) => p.key !== "enterprise"),
-  };
-}
 
 const TZ = "Asia/Bangkok";
 const monthShort = new Intl.DateTimeFormat("th-TH", { month: "short", timeZone: "UTC" });
@@ -55,12 +32,12 @@ const datesText = (p: Period) => periodDates(p, api.now()).map(formatThaiDate).j
 const rangeText = (p: Period) => `ตั้งแต่ ${periodDates(p, api.now()).map(formatThaiDate).join(" ถึง ")}`;
 
 export function RevenueView() {
-  const query = useQuery(load);
+  const query = useQuery(loadRevenue);
   const today = new Date(api.now());
   const yearStart = new Date(`${api.now().slice(0, 4)}-01-01T00:00:00+07:00`);
   // ช่วงเวลาเดียวใช้ทั้งหน้า (KPI, กราฟ, ตารางสรุป, รายการชำระ) · เริ่มที่ปีปัจจุบัน
   const [period, setPeriod] = useState<Period>({ kind: "year", key: api.now().slice(0, 4) });
-  const [downloading, setDownloading] = useState(false);
+  const [exporting, setExporting] = useState<ExportFormat | null>(null);
 
   return (
     <>
@@ -78,10 +55,7 @@ export function RevenueView() {
           query.status === "success" && (
             <>
               <PeriodPicker value={period} onChange={setPeriod} yms={query.data.months.map((m) => m.month)} />
-              <Button variant="primary" onClick={() => setDownloading(true)}>
-                <Icon name="download" size={16} />
-                Export รายงาน
-              </Button>
+              <ExportMenu onPick={setExporting} />
             </>
           )
         }
@@ -97,13 +71,13 @@ export function RevenueView() {
         </Card>
       )}
       {query.status === "success" && <Loaded data={query.data} period={period} />}
-      {query.status === "success" && downloading && <DownloadModal initialPeriod={period} {...query.data} onClose={() => setDownloading(false)} />}
+      {query.status === "success" && exporting && <DownloadModal format={exporting} initialPeriod={period} {...query.data} onClose={() => setExporting(null)} />}
     </>
   );
 }
 
-function Loaded({ data, period }: { data: Data; period: Period }) {
-  const { months, days, payments, pkgs } = data;
+function Loaded({ data, period }: { data: RevenueData; period: Period }) {
+  const { months, days, payments, pkgs, features } = data;
 
   // ยอดเงินล็อกตามราคา ณ วันที่ชำระ (ไม่คูณราคาปัจจุบัน)
   const points: MonthPoint[] = months.map((m) => {
@@ -303,14 +277,14 @@ function Loaded({ data, period }: { data: Data; period: Period }) {
         </aside>
       </section>
 
-      <PackageSummary range={range} pkgs={pkgs} dates={rangeText(period)} />
+      <PackageSummary range={range} pkgs={pkgs} features={features} dates={rangeText(period)} />
 
       <PaymentsTable payments={payments} pkgs={pkgs} period={period} />
     </>
   );
 }
 
-function PackageSummary({ range, pkgs, dates }: { range: MonthlyRevenue[]; pkgs: PackageDef[]; dates: string }) {
+function PackageSummary({ range, pkgs, features, dates }: { range: MonthlyRevenue[]; pkgs: PackageDef[]; features: FeatureDef[]; dates: string }) {
   const s = summarize(range, pkgs);
   const n = (v: number) => (v ? `${v.toLocaleString("en-US")} ราย` : "—");
 
@@ -338,7 +312,7 @@ function PackageSummary({ range, pkgs, dates }: { range: MonthlyRevenue[]; pkgs:
               <tr key={r.pkg.key} className="border-b border-line-soft">
                 <td className="px-3 py-3 xl:px-5.5">
                   <span className="flex flex-wrap items-center gap-1.5">
-                    <PackageBadge pkg={r.pkg.key} />
+                    <PackageFeatures def={r.pkg} features={features} />
                     {r.pkg.deletedAt && <span className="rounded-full bg-line-soft px-2 text-xs text-muted-strong">ลบแล้ว</span>}
                   </span>
                 </td>
@@ -368,6 +342,42 @@ function PackageSummary({ range, pkgs, dates }: { range: MonthlyRevenue[]; pkgs:
         ลูกค้าที่ทดลองใช้งาน นับ ณ วันสุดท้ายของช่วง
       </p>
     </Card>
+  );
+}
+
+/** ป้ายแพ็กเกจ · ชี้ แตะ หรือโฟกัสแล้วแสดงฟีเจอร์ที่เปิดใช้ (หน้าตาเดียวกับกล่องในหน้าลูกค้า) */
+function PackageFeatures({ def, features }: { def: PackageDef; features: FeatureDef[] }) {
+  const [at, setAt] = useState<CSSProperties | null>(null);
+  const tipId = useId();
+  const on = features.filter((f) => def.features[f.key]);
+  const show = (e: { currentTarget: HTMLElement }) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const left = Math.max(12, Math.min(r.left, window.innerWidth - 268));
+    // ครึ่งล่างของจอ: เปิดขึ้นด้านบน ไม่ให้กล่องตกขอบ
+    setAt(r.top > window.innerHeight / 2 ? { left, bottom: window.innerHeight - r.top + 8 } : { left, top: r.bottom + 8 });
+  };
+  const hide = () => setAt(null);
+  return (
+    <>
+      <button type="button" aria-describedby={at ? tipId : undefined} onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide} className="flex cursor-default rounded-md">
+        <PackageBadge pkg={def.key} />
+      </button>
+      {/* fixed: ตารางเลื่อนแนวนอนได้ ถ้าใช้ absolute กล่องจะถูกตัด */}
+      {at && (
+        <div id={tipId} role="tooltip" style={at} className="pointer-events-none fixed z-50 w-64 rounded-lg border border-line bg-surface px-3.5 py-3 text-xs text-neutral-700 shadow-md">
+          <b className="mb-1.5 block text-[13px] font-bold text-neutral-800">{def.name}</b>
+          <ul className="flex flex-col gap-1">
+            {on.length === 0 && <li className="text-muted">ไม่มีฟีเจอร์ที่เปิดใช้งาน</li>}
+            {on.map((f) => (
+              <li key={f.key} className="flex items-center gap-1.5">
+                <span aria-hidden="true" className="font-bold text-success">✓</span>
+                {f.name}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -425,7 +435,7 @@ function PaymentRows({ rows, pkgs }: { rows: Payment[]; pkgs: PackageDef[] }) {
           <th scope="col" className="px-2 py-3 xl:px-3 text-center">จำนวน (บาท)</th>
           <th scope="col" className="px-2 py-3 xl:px-3 text-center">ช่องทาง</th>
           <th scope="col" className="px-2 py-3 xl:px-3 text-center">สถานะ</th>
-          <th scope="col" className="px-3 xl:px-5.5 py-3 text-center">อ้างอิง</th>
+          <th scope="col" className="px-3 xl:px-5.5 py-3 text-center whitespace-nowrap">เลขอ้างอิง</th>
         </tr>
       </thead>
       <tbody>

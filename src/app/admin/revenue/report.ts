@@ -63,10 +63,13 @@ interface ReportInput {
 export type ReportPart = "all" | "summary" | "payments";
 
 export const REPORT_PARTS: Record<ReportPart, string> = {
-  all: "ทั้งหมด (แยก sheet)",
+  all: "ทั้งหมด",
   summary: "สรุปรายได้ตามแพ็กเกจ",
   payments: "รายการชำระเงิน",
 };
+
+/** จำนวนแถวหัวรายงานก่อนถึงหัวตาราง (ชื่อ ช่วงเวลา หมายเหตุ ว่าง) */
+export const HEAD_ROWS = 4;
 
 /**
  * sheet ของรายงาน · แต่ละ sheet มีหัวรายงาน (ช่วงเวลา วันที่ หมายเหตุ) แล้วตามด้วยตาราง
@@ -98,7 +101,7 @@ export function reportSheets(part: ReportPart, i: ReportInput): Sheet[] {
     name: REPORT_PARTS.payments,
     rows: [
       ...head(REPORT_PARTS.payments),
-      ["วันที่", "Account ID", "Account", "ประเภท", "แพ็กเกจ", "จำนวน (บาท)", "ช่องทาง", "สถานะ", "อ้างอิง"],
+      ["วันที่", "Account ID", "Account", "ประเภท", "แพ็กเกจ", "จำนวน (บาท)", "ช่องทาง", "สถานะ", "เลขอ้างอิง"],
       ...filterPayments(i.payments, i.period).map((p) => [
         formatThaiDate(p.paidAt),
         p.accountId,

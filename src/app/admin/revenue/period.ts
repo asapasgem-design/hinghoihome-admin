@@ -36,6 +36,13 @@ export function periodOptions(kind: PeriodKind, yms: string[]): Period[] {
   return keys.map((key) => ({ kind, key }));
 }
 
+/** อ่านช่วงจาก URL · ค่าผิดหรือไม่มี = ปีปัจจุบัน */
+export function parsePeriod(key: string | null, todayIso: string): Period {
+  if (key && /^\d{4}-(0[1-9]|1[0-2])$/.test(key)) return { kind: "month", key };
+  if (key && /^\d{4}-Q[1-4]$/.test(key)) return { kind: "quarter", key };
+  return { kind: "year", key: key && /^\d{4}$/.test(key) ? key : todayIso.slice(0, 4) };
+}
+
 /** วันแรก–วันสุดท้ายของช่วง (ตัดที่วันนี้ถ้าช่วงยังไม่จบ) เป็น ISO เวลาไทย */
 export function periodDates(p: Period, todayIso: string): [string, string] {
   const y = Number(p.key.slice(0, 4));
