@@ -126,7 +126,7 @@ export function RenewCustomerModal({ customer, packages, todayIso, onConfirm, on
             aria-label="จำนวนระยะเวลาที่ต่ออายุ" placeholder="ระบุจำนวน"
             className={`h-11 rounded-control border bg-surface px-3.5 text-[15px] font-normal text-ink focus-visible:outline-brand-yellow! ${durationError ? 'border-danger' : 'border-line-input focus:border-navy-900'}`}
           />
-          <Select label="หน่วยระยะเวลาที่ต่ออายุ" className="min-w-0" value={durationUnit} onChange={(e) => setDurationUnit(e.target.value as RenewalDurationUnit)}>
+          <Select label="หน่วยระยะเวลาที่ต่ออายุ" className="min-w-0!" value={durationUnit} onChange={(e) => setDurationUnit(e.target.value as RenewalDurationUnit)}>
             <option value="day">วัน</option>
             <option value="month">เดือน</option>
             <option value="year">ปี</option>

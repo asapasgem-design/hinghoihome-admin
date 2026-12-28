@@ -118,7 +118,7 @@ export function ChangePackageModal({ customer, packages, entitlements, todayIso,
 
       <label className="flex flex-col gap-1.5 text-sm font-semibold">
         แพ็กเกจปลายทาง
-        <Select label="แพ็กเกจปลายทาง" className="w-full min-w-0" value={toPackageId} onChange={(e) => setToPackageId(e.target.value)} disabled={targetOptions.length === 0}>
+        <Select label="แพ็กเกจปลายทาง" className="w-full min-w-0!" value={toPackageId} onChange={(e) => setToPackageId(e.target.value)} disabled={targetOptions.length === 0}>
           {targetOptions.length === 0 && <option value="">ไม่มีแพ็กเกจให้เลือก</option>}
           {targetOptions.map((p) => (
             <option key={p.id} value={p.id}>{p.name} · {formatYearlyPrice(p.yearlyPrice)}</option>
