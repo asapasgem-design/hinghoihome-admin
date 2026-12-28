@@ -10,9 +10,9 @@ import type { Customer, CustomerStatus } from '@/data/customers';
 import {
   addCalendarDuration, buildProperties, buildTeamMembers, cycleProgress, daysLeft, fmtDate, formatMoney, packageHistoryFor, remainingDaysLabel, TEAM_STATUS_LABELS,
 } from '@/lib/customers';
-import type { TeamMember, TeamMemberStatus } from '@/lib/customers';
+import type { TeamMemberStatus } from '@/lib/customers';
 import {
-  Badge, CustomerStatusBadge, PackageBadge, Toast, Toggle,
+  Badge, CustomerStatusBadge, PackageBadge, Toast,
 } from '@/components/customers-ui';
 import { ChangePackageModal } from '@/components/ChangePackageModal';
 import type { ChangePackageInput } from '@/components/ChangePackageModal';
@@ -20,7 +20,6 @@ import { RenewCustomerModal } from '@/components/RenewCustomerModal';
 import type { RenewCustomerInput } from '@/components/RenewCustomerModal';
 import { SuspendAccountModal } from '@/components/SuspendAccountModal';
 import { ReactivateAccountModal } from '@/components/ReactivateAccountModal';
-import { SuspendTeamMemberModal } from '@/components/SuspendTeamMemberModal';
 import { PropertiesModal } from '@/components/PropertiesModal';
 
 type DetailTab = 'package' | 'team' | 'packageHistory' | 'payments';
@@ -100,7 +99,6 @@ export default function CustomerDetailPage() {
   const [renewOpen, setRenewOpen] = useState(false);
   const [suspendOpen, setSuspendOpen] = useState(false);
   const [reactivateOpen, setReactivateOpen] = useState(false);
-  const [memberSuspendTarget, setMemberSuspendTarget] = useState<TeamMember | null>(null);
   const [propertiesOpen, setPropertiesOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -156,31 +154,6 @@ export default function CustomerDetailPage() {
     setReactivateOpen(false);
   };
 
-  /** เจ้าของ = ปิด/เปิดทั้งบัญชี (เหมือนปุ่มด้านบน) · สมาชิกคนอื่น = ปิด/เปิดเฉพาะคนนั้น */
-  const toggleSuspendMember = (member: TeamMember) => {
-    if (member.role === 'เจ้าของ') {
-      if (member.status === 'suspended') setReactivateOpen(true);
-      else setSuspendOpen(true);
-      return;
-    }
-    if (member.status === 'suspended') {
-      setSuspendedMemberIds((prev) => {
-        const next = new Set(prev);
-        next.delete(member.id);
-        return next;
-      });
-    } else {
-      setMemberSuspendTarget(member);
-    }
-  };
-
-  const confirmSuspendMember = () => {
-    if (!memberSuspendTarget) return;
-    setSuspendedMemberIds((prev) => new Set(prev).add(memberSuspendTarget.id));
-    setToast(`ระงับการใช้งานของ ${memberSuspendTarget.name} แล้ว`);
-    setMemberSuspendTarget(null);
-  };
-
   const effectiveEntitlementKeys = customer.customEntitlementKeys ?? pkg.entitlementKeys;
   const cycle = cycleProgress(customer, TODAY_ISO);
   const priceDisplay = pkg.yearlyPrice === null ? 'ตามสัญญา' : pkg.yearlyPrice === 0 ? 'ฟรี' : `฿${formatMoney(pkg.yearlyPrice)} / ปี`;
@@ -231,7 +204,7 @@ export default function CustomerDetailPage() {
         <div role="tablist" aria-label="มุมมองรายละเอียดลูกค้า" style={sx('display: flex; gap: 32px; border-bottom: 1px solid var(--neutral-200); overflow-x: auto')}>
           {([
             { key: 'package' as const, label: 'แพ็คเกจ' },
-            { key: 'team' as const, label: 'ทีมงาน', count: teamMembers.length },
+            { key: 'team' as const, label: 'ทีมงาน Co-host', count: teamMembers.length },
             { key: 'packageHistory' as const, label: 'ประวัติแพ็คเกจ' },
             { key: 'payments' as const, label: 'การชำระเงิน' },
           ]).map((t) => (
@@ -349,7 +322,6 @@ export default function CustomerDetailPage() {
                     <th scope="col" style={sx('padding: 10px 12px; font-weight: 600')}>อาคาร</th>
                     <th scope="col" style={sx('padding: 10px 12px; font-weight: 600')}>สถานะ</th>
                     <th scope="col" style={sx('padding: 10px 12px; font-weight: 600')}>ใช้งานล่าสุด</th>
-                    <th scope="col" style={sx('padding: 10px 12px; font-weight: 600')} />
                   </tr>
                 </thead>
                 <tbody>
@@ -365,9 +337,6 @@ export default function CustomerDetailPage() {
                       <td style={sx('padding: 12px; color: var(--neutral-700)')}>{member.buildingScope}</td>
                       <td style={sx('padding: 12px')}><Badge tone={STATUS_TONE[member.status]}>{TEAM_STATUS_LABELS[member.status]}</Badge></td>
                       <td style={sx('padding: 12px; color: var(--neutral-500)')}>{member.lastActiveLabel}</td>
-                      <td style={sx('padding: 12px')}>
-                        <Toggle checked={member.status !== 'suspended'} onChange={() => toggleSuspendMember(member)} label={member.status === 'suspended' ? `เปิดใช้งาน ${member.name}` : `ระงับ ${member.name}`} />
-                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -476,9 +445,6 @@ export default function CustomerDetailPage() {
       )}
       {reactivateOpen && (
         <ReactivateAccountModal customer={customer} onConfirm={confirmReactivate} onClose={() => setReactivateOpen(false)} />
-      )}
-      {memberSuspendTarget && (
-        <SuspendTeamMemberModal member={memberSuspendTarget} onConfirm={confirmSuspendMember} onClose={() => setMemberSuspendTarget(null)} />
       )}
       {propertiesOpen && (
         <PropertiesModal properties={properties} onClose={() => setPropertiesOpen(false)} />
