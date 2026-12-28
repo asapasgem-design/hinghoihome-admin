@@ -20,6 +20,13 @@ export interface PackageTier {
   maxUsers: number;
 }
 
+export interface PackageHistoryEntry {
+  packageId: string;
+  startedAt: string; // ISO yyyy-mm-dd
+  /** ไม่มีค่า = ยังใช้แพ็กเกจนี้อยู่ปัจจุบัน */
+  endedAt?: string;
+}
+
 export interface Customer {
   id: string;
   orgName: string;
@@ -39,6 +46,8 @@ export interface Customer {
   statusBeforeSuspension?: CustomerStatus;
   /** การแก้ไขฟีเจอร์เฉพาะบัญชีนี้ — มีค่า = แทนที่ entitlementKeys ของแพ็กเกจทั้งชุด */
   customEntitlementKeys?: string[];
+  /** ประวัติการใช้แพ็กเกจ — ไม่มีค่า = ใช้แพ็กเกจปัจจุบันมาตั้งแต่ joinedAt (ยังไม่เคยเปลี่ยน) */
+  packageHistory?: PackageHistoryEntry[];
 }
 
 export interface PaymentRecord {
@@ -50,6 +59,8 @@ export interface PaymentRecord {
   description: string;
   status: 'paid' | 'failed';
   invoiceNo: string;
+  /** แพ็กเกจที่ชำระเงินก้อนนี้ — อาจเป็นแพ็กเกจเก่าที่ลูกค้าเคยใช้ ไม่ใช่แพ็กเกจปัจจุบันเสมอไป */
+  packageId?: string;
 }
 
 export type EnterpriseLeadStatus = 'new' | 'contacted';
@@ -84,7 +95,7 @@ export const PACKAGES: PackageTier[] = [
     id: 'basic',
     name: 'หิ่งห้อยเบสิค',
     yearlyPrice: 0,
-    tagline: 'สำหรับเจ้าของหอพักที่เพิ่งเริ่มต้น',
+    tagline: 'จัดการข้อมูลผู้เช่าและออกรายงานพื้นฐานได้ฟรี ไม่มีค่าใช้จ่าย',
     entitlementKeys: ['home', 'reportExcel', 'roomSettings', 'tenantRecords'],
     maxUsers: 3,
   },
@@ -92,7 +103,7 @@ export const PACKAGES: PackageTier[] = [
     id: 'pro',
     name: 'หิ่งห้อยโปร',
     yearlyPrice: 3600,
-    tagline: 'ปลดล็อก Billmate, My Power และ Analytics',
+    tagline: 'ออกบิลค่าไฟอัตโนมัติ ดูการใช้ไฟฟ้าได้อย่างอิสระ พร้อม Analytics และบิลเมท',
     entitlementKeys: ['home', 'reportExcel', 'roomSettings', 'tenantRecords', 'analytics', 'billmate', 'myPower', 'exportInvoice'],
     maxUsers: 5,
   },
@@ -100,7 +111,7 @@ export const PACKAGES: PackageTier[] = [
     id: 'premium',
     name: 'หิ่งห้อยพรีเมี่ยม',
     yearlyPrice: 4200,
-    tagline: 'เพิ่มการเช็คสลิปอัตโนมัติ',
+    tagline: 'เหมือนโปรทุกอย่าง เพิ่มการเช็คสลิปโอนเงินอัตโนมัติ ลดงานตรวจสอบด้วยมือ',
     entitlementKeys: ['home', 'reportExcel', 'roomSettings', 'tenantRecords', 'analytics', 'billmate', 'myPower', 'exportInvoice', 'autoSlipCheck'],
     maxUsers: 5,
   },
@@ -135,20 +146,22 @@ export const CUSTOMERS: Customer[] = [
   { id: 'H010599', orgName: 'รามอินทรา คอนโด', ownerName: 'รามิล อินทรเดช', email: 'ramindra@example.com', phone: '081-234-0599', packageId: 'premium', status: 'pastDue', buildingCount: 3, userCount: 4, joinedAt: '2025-11-02', renewsAt: '2026-11-01' },
   { id: 'H010377', orgName: 'PAT Apartment', ownerName: 'พัชรา ทองดี', email: 'pat@example.com', phone: '081-234-0377', packageId: 'pro', status: 'active', buildingCount: 2, userCount: 3, joinedAt: '2025-11-13', renewsAt: '2027-11-12' },
   { id: 'H010489', orgName: 'หอพักพราวฟ้า', ownerName: 'พราว ฟ้าใส', email: 'prowfah@example.com', phone: '081-234-0489', packageId: 'pro', status: 'active', buildingCount: 1, userCount: 2, joinedAt: '2026-09-20', renewsAt: '2027-09-19' },
-  { id: 'H010501', orgName: 'บางแสน เพลส', ownerName: 'บัญชา แสนสุข', email: 'bangsaen@example.com', phone: '081-234-0501', packageId: 'premium', status: 'active', buildingCount: 3, userCount: 4, joinedAt: '2026-02-15', renewsAt: '2027-02-14' },
+  { id: 'H010501', orgName: 'บางแสน เพลส', ownerName: 'บัญชา แสนสุข', email: 'bangsaen@example.com', phone: '081-234-0501', packageId: 'premium', status: 'active', buildingCount: 3, userCount: 4, joinedAt: '2026-02-15', renewsAt: '2027-02-14', packageHistory: [{ packageId: 'pro', startedAt: '2026-02-15', endedAt: '2026-11-10' }, { packageId: 'premium', startedAt: '2026-11-10' }] },
 ];
 
 export const PAYMENTS: PaymentRecord[] = [
-  { id: 'PAY-7', customerId: 'H010585', date: '2026-11-05', amount: 3600, method: 'QR PromptPay', description: 'ต่ออายุ', status: 'paid', invoiceNo: 'TXN-8800' },
-  { id: 'PAY-8', customerId: 'H010585', date: '2025-07-16', amount: 3600, method: 'บัตรเครดิต', description: 'สมัคร/ชำระรอบแรก', status: 'paid', invoiceNo: 'TXN-8813' },
-  { id: 'PAY-1', customerId: 'H010042', date: '2025-09-28', amount: 3600, method: 'บัตรเครดิต', description: 'สมัคร/ชำระรอบแรก', status: 'paid', invoiceNo: 'TXN-8801' },
-  { id: 'PAY-2', customerId: 'H010042', date: '2026-09-28', amount: 3600, method: 'บัตรเครดิต', description: 'ต่ออายุ', status: 'paid', invoiceNo: 'TXN-8842' },
-  { id: 'PAY-3', customerId: 'H010561', date: '2026-11-10', amount: 3600, method: 'QR PromptPay', description: 'ต่ออายุ', status: 'failed', invoiceNo: 'TXN-8899' },
-  { id: 'PAY-4', customerId: 'H010455', date: '2026-07-01', amount: 0, method: 'โอนเงิน', description: 'ตามสัญญา (ออกใบแจ้งหนี้แยก)', status: 'paid', invoiceNo: 'TXN-8650' },
-  { id: 'PAY-9', customerId: 'H010377', date: '2026-11-12', amount: 3600, method: 'QR PromptPay', description: 'ต่ออายุ', status: 'paid', invoiceNo: 'RC-2569-1112' },
-  { id: 'PAY-10', customerId: 'H010501', date: '2026-11-10', amount: 600, method: 'True Money Wallet', description: 'อัปเกรดจากโปร', status: 'paid', invoiceNo: 'RC-2569-1110' },
-  { id: 'PAY-11', customerId: 'H010118', date: '2026-11-03', amount: 4200, method: 'QR PromptPay', description: 'ต่ออายุ', status: 'paid', invoiceNo: 'RC-2569-1103' },
-  { id: 'PAY-12', customerId: 'H010489', date: '2026-09-20', amount: 3240, method: 'True Money Wallet', description: 'สมัคร/ชำระรอบแรก', status: 'paid', invoiceNo: 'RC-2569-0920' },
+  { id: 'PAY-7', customerId: 'H010585', date: '2026-11-05', amount: 3600, method: 'QR PromptPay', description: 'ต่ออายุ', status: 'paid', invoiceNo: 'TXN-8800', packageId: 'pro' },
+  { id: 'PAY-8', customerId: 'H010585', date: '2025-07-16', amount: 3600, method: 'บัตรเครดิต', description: 'สมัคร/ชำระรอบแรก', status: 'paid', invoiceNo: 'TXN-8813', packageId: 'pro' },
+  { id: 'PAY-1', customerId: 'H010042', date: '2025-09-28', amount: 3600, method: 'บัตรเครดิต', description: 'สมัคร/ชำระรอบแรก', status: 'paid', invoiceNo: 'TXN-8801', packageId: 'pro' },
+  { id: 'PAY-2', customerId: 'H010042', date: '2026-09-28', amount: 3600, method: 'บัตรเครดิต', description: 'ต่ออายุ', status: 'paid', invoiceNo: 'TXN-8842', packageId: 'pro' },
+  { id: 'PAY-3', customerId: 'H010561', date: '2026-11-10', amount: 3600, method: 'QR PromptPay', description: 'ต่ออายุ', status: 'failed', invoiceNo: 'TXN-8899', packageId: 'pro' },
+  { id: 'PAY-4', customerId: 'H010455', date: '2026-07-01', amount: 0, method: 'โอนเงิน', description: 'ตามสัญญา (ออกใบแจ้งหนี้แยก)', status: 'paid', invoiceNo: 'TXN-8650', packageId: 'enterprise' },
+  { id: 'PAY-9', customerId: 'H010377', date: '2026-11-12', amount: 3600, method: 'QR PromptPay', description: 'ต่ออายุ', status: 'paid', invoiceNo: 'RC-2569-1112', packageId: 'pro' },
+  { id: 'PAY-10', customerId: 'H010501', date: '2026-11-10', amount: 600, method: 'True Money Wallet', description: 'อัปเกรดจากโปร', status: 'paid', invoiceNo: 'RC-2569-1110', packageId: 'premium' },
+  // ชำระรอบแรกตอนยังเป็นแพ็กเกจโปร ก่อนอัปเกรดเป็นพรีเมี่ยมที่ PAY-10 — ตัวอย่างฟีเจอร์ต่างจากแพ็กเกจปัจจุบัน
+  { id: 'PAY-13', customerId: 'H010501', date: '2026-02-15', amount: 3600, method: 'QR PromptPay', description: 'สมัคร/ชำระรอบแรก', status: 'paid', invoiceNo: 'RC-2569-0215', packageId: 'pro' },
+  { id: 'PAY-11', customerId: 'H010118', date: '2026-11-03', amount: 4200, method: 'QR PromptPay', description: 'ต่ออายุ', status: 'paid', invoiceNo: 'RC-2569-1103', packageId: 'premium' },
+  { id: 'PAY-12', customerId: 'H010489', date: '2026-09-20', amount: 3240, method: 'True Money Wallet', description: 'สมัคร/ชำระรอบแรก', status: 'paid', invoiceNo: 'RC-2569-0920', packageId: 'pro' },
 ];
 
 // ลูกค้าตัวอย่างที่หน้ารายได้ลิงก์มา: [รหัส, ชื่อ Account, เจ้าของ, แพ็กเกจ, วันชำระปี 2026, ช่องทาง]

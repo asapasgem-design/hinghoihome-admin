@@ -51,7 +51,7 @@ export function SuspendAccountModal({ customer, onConfirm, onClose }: SuspendAcc
         <span aria-hidden="true" className="text-base font-bold text-danger-strong">!</span>
         <div className="flex flex-col gap-0.5">
           <b className="text-sm text-danger-strong">ลูกค้าจะเข้าระบบไม่ได้ทันที</b>
-          <span className="text-xs leading-relaxed text-danger-strong">ผู้ใช้ทุกคนภายใต้บัญชีนี้จะถูกตัดสิทธิ์การเข้าใช้งานหลังยืนยัน</span>
+          <span className="text-xs leading-relaxed text-danger-strong">ผู้ใช้ทุกคนภายใต้บัญชีนี้จะถูกตัดสิทธิ์การเข้าใช้งานหลังยืนยัน และจะออกบิลค่าไฟฟ้าไม่ได้จนกว่าจะเปิดใช้งานอีกครั้ง (มิเตอร์ไฟฟ้าจะไม่ถูกตัด)</span>
         </div>
       </div>
 

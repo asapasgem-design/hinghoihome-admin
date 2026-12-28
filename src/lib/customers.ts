@@ -1,4 +1,4 @@
-import type { AdminAction, ChangePackageActionType, Customer, CustomerStatus, EnterpriseLead, EnterpriseLeadStatus, PackageTier } from '@/data/customers';
+import type { AdminAction, ChangePackageActionType, Customer, CustomerStatus, EnterpriseLead, EnterpriseLeadStatus, PackageHistoryEntry, PackageTier } from '@/data/customers';
 
 const TH_MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 
@@ -30,6 +30,18 @@ export function formatYearlyPrice(yearlyPrice: number | null): string {
 /** จัดลำดับแพ็กเกจเพื่อเทียบ upgrade/downgrade — ตามสัญญา (null) ถือเป็นลำดับสูงสุดเสมอ */
 export function tierRank(yearlyPrice: number | null): number {
   return yearlyPrice === null ? Infinity : yearlyPrice;
+}
+
+export interface PackageHistoryRow extends PackageHistoryEntry {
+  packageName: string;
+}
+
+/** ประวัติแพ็กเกจของลูกค้า เรียงล่าสุดก่อน — ถ้าไม่เคยบันทึกไว้ ใช้แพ็กเกจปัจจุบันตั้งแต่ joinedAt เป็นค่าเริ่มต้น */
+export function packageHistoryFor(customer: Customer, packages: PackageTier[]): PackageHistoryRow[] {
+  const entries = customer.packageHistory ?? [{ packageId: customer.packageId, startedAt: customer.joinedAt }];
+  return [...entries]
+    .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
+    .map((entry) => ({ ...entry, packageName: packages.find((p) => p.id === entry.packageId)?.name ?? entry.packageId }));
 }
 
 export const CUSTOMER_STATUS_LABELS: Record<CustomerStatus, string> = {
@@ -248,6 +260,28 @@ export function buildTeamMembers(customer: Customer, todayIso: string): TeamMemb
   });
 }
 
+// ---------- หอพักของลูกค้า (สังเคราะห์จาก buildingCount — ยังไม่มีข้อมูลรายหอพักจริง) ----------
+export interface PropertyInfo {
+  name: string;
+  address: string;
+  buildingCount: number;
+  managerName: string;
+}
+
+const PROPERTY_DISTRICTS = ['เขตบางนา, กรุงเทพฯ', 'เขตลาดพร้าว, กรุงเทพฯ', 'เขตห้วยขวาง, กรุงเทพฯ', 'เขตจตุจักร, กรุงเทพฯ', 'เขตบางกะปิ, กรุงเทพฯ', 'เขตวัฒนา, กรุงเทพฯ', 'เขตคลองเตย, กรุงเทพฯ', 'เขตดินแดง, กรุงเทพฯ'];
+const PROPERTY_BUILDING_COUNTS = [1, 1, 2, 1, 3, 2, 1, 2];
+
+export function buildProperties(customer: Customer, teamMembers: TeamMember[]): PropertyInfo[] {
+  const count = Math.max(customer.buildingCount, 1);
+  const managers = teamMembers.filter((m) => m.role !== 'เจ้าของ');
+  return Array.from({ length: count }, (_, i) => ({
+    name: count === 1 ? customer.orgName : `${customer.orgName} สาขา ${i + 1}`,
+    address: PROPERTY_DISTRICTS[i % PROPERTY_DISTRICTS.length],
+    buildingCount: PROPERTY_BUILDING_COUNTS[i % PROPERTY_BUILDING_COUNTS.length],
+    managerName: managers.length > 0 ? managers[i % managers.length].name : customer.ownerName,
+  }));
+}
+
 export interface CycleProgress {
   pct: number;
   overdue: boolean;
@@ -272,6 +306,16 @@ export function cycleProgress(customer: Customer, todayIso: string): CycleProgre
     startIso: customer.joinedAt,
     endIso,
   };
+}
+
+/** จำนวนวันที่เหลือ -> "X เดือน Y วัน" (ปัดเป็นเดือนละ 30 วัน, น้อยกว่า 1 เดือนโชว์แค่วัน) */
+export function remainingDaysLabel(days: number): string {
+  if (days <= 0) return '0 วัน';
+  const months = Math.floor(days / 30);
+  const remDays = days % 30;
+  if (months === 0) return `${remDays} วัน`;
+  if (remDays === 0) return `${months} เดือน`;
+  return `${months} เดือน ${remDays} วัน`;
 }
 
 /** กล่อง "แพ็กเกจปัจจุบัน / หมดอายุปัจจุบัน" ที่ใช้ซ้ำในหลาย modal */

@@ -2,17 +2,16 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { Button, Select } from '@/components/ui';
+import { Button } from '@/components/ui';
+import { DateField } from '@/components/ui/DateField';
 import { Modal } from '@/components/ui/Modal';
 import '@/app/admin/admin.css';
 import type { Customer, PackageTier } from '@/data/customers';
 import { addCalendarDuration, currentExpirySummary, fmtDate, validateReason } from '@/lib/customers';
 
-export type RenewalDurationUnit = 'day' | 'month' | 'year';
-
 export interface RenewCustomerInput {
-  durationValue: number;
-  durationUnit: RenewalDurationUnit;
+  startIso: string;
+  endIso: string;
   reason: string;
 }
 
@@ -23,12 +22,6 @@ export interface RenewCustomerModalProps {
   onConfirm: (input: RenewCustomerInput) => void;
   onClose: () => void;
 }
-
-const SHORTCUTS: Array<{ value: number; unit: RenewalDurationUnit; label: string }> = [
-  { value: 30, unit: 'day', label: '30 วัน' },
-  { value: 6, unit: 'month', label: '6 เดือน' },
-  { value: 1, unit: 'year', label: '1 ปี' },
-];
 
 function RenewIllustration() {
   return <Image src="/customers/renew-subscription.png" alt="" width={200} height={200} className="size-18" unoptimized />;
@@ -43,40 +36,39 @@ function KeyValueRow({ label, children }: { label: string; children: React.React
   );
 }
 
+const toPicker = (dateOnly: string) => new Date(`${dateOnly}T12:00`).toISOString();
+const fromPicker = (picked: string): string => {
+  const d = new Date(picked);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+};
+
 export function RenewCustomerModal({ customer, packages, todayIso, onConfirm, onClose }: RenewCustomerModalProps) {
   const currentPackage = packages.find((p) => p.id === customer.packageId);
   const currentExpiryIso = customer.renewsAt ?? customer.trialEndsAt;
   const currentExpirySub = currentExpirySummary(customer, todayIso);
-  const baseIso = currentExpiryIso ?? todayIso;
+  const baseIso = currentExpiryIso && currentExpiryIso > todayIso ? currentExpiryIso : todayIso;
 
-  const [durationValue, setDurationValue] = useState('30');
-  const [durationUnit, setDurationUnit] = useState<RenewalDurationUnit>('day');
-  const [durationTouched, setDurationTouched] = useState(false);
+  const [startIso, setStartIso] = useState(baseIso);
+  const [endIso, setEndIso] = useState(() => addCalendarDuration(baseIso, 30, 'day'));
   const [reason, setReason] = useState('');
   const [reasonTouched, setReasonTouched] = useState(false);
 
-  const duration = Number(durationValue);
-  const durationValidationError = !durationValue.trim()
-    ? 'กรุณาระบุระยะเวลา'
-    : !Number.isInteger(duration) || duration <= 0
-      ? 'กรุณาระบุจำนวนเต็มที่มากกว่า 0'
-      : null;
-  const durationError = durationTouched ? durationValidationError : null;
-  const renewalUntilIso = durationValidationError ? baseIso : addCalendarDuration(baseIso, duration, durationUnit);
+  const rangeError = endIso <= startIso ? 'วันสิ้นสุดต้องอยู่หลังวันที่เริ่มต่ออายุ' : null;
   const reasonError = reasonTouched ? validateReason(reason) : null;
-  const canConfirm = durationValidationError === null && validateReason(reason) === null;
+  const canConfirm = rangeError === null && validateReason(reason) === null;
 
-  const selectShortcut = (value: number, unit: RenewalDurationUnit) => {
-    setDurationValue(String(value));
-    setDurationUnit(unit);
-    setDurationTouched(false);
+  const handleStartChange = (picked: string | null) => {
+    if (!picked) return;
+    const next = fromPicker(picked);
+    setStartIso(next);
+    if (endIso <= next) setEndIso(addCalendarDuration(next, 30, 'day'));
   };
 
   const handleConfirm = () => {
-    setDurationTouched(true);
     setReasonTouched(true);
     if (!canConfirm) return;
-    onConfirm({ durationValue: duration, durationUnit, reason: reason.trim() });
+    onConfirm({ startIso, endIso, reason: reason.trim() });
   };
 
   return (
@@ -101,48 +93,39 @@ export function RenewCustomerModal({ customer, packages, todayIso, onConfirm, on
         </KeyValueRow>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {SHORTCUTS.map((s) => {
-          const on = duration === s.value && durationUnit === s.unit;
-          return (
-            <button
-              key={`${s.value}-${s.unit}`}
-              type="button"
-              onClick={() => selectShortcut(s.value, s.unit)}
-              className={`h-9 rounded-full px-4 text-sm font-semibold transition ${on ? 'bg-brand-yellow text-on-yellow' : 'border border-line-input bg-surface text-ink hover:bg-page'}`}
-            >
-              {s.label}
-            </button>
-          );
-        })}
+      <div className="grid grid-cols-2 gap-3">
+        <DateField
+          label="วันที่เริ่มต่ออายุ"
+          value={toPicker(startIso)}
+          min={todayIso}
+          prefix=""
+          floating
+          onChange={handleStartChange}
+        />
+        <DateField
+          label="วันที่สิ้นสุด (หมดอายุใหม่)"
+          value={toPicker(endIso)}
+          min={addCalendarDuration(startIso, 1, 'day')}
+          prefix=""
+          floating
+          presets={[
+            { label: '30 วัน', value: toPicker(addCalendarDuration(startIso, 30, 'day')) },
+            { label: '6 เดือน', value: toPicker(addCalendarDuration(startIso, 6, 'month')) },
+            { label: '1 ปี', value: toPicker(addCalendarDuration(startIso, 1, 'year')) },
+          ]}
+          onChange={(picked) => picked && setEndIso(fromPicker(picked))}
+        />
       </div>
-
-      <label className="flex flex-col gap-1.5 text-sm font-semibold">
-        <span>ระยะเวลาที่ต่ออายุ <span className="text-danger">*</span></span>
-        <div className="grid grid-cols-[minmax(0,1fr)_130px] gap-2">
-          <input
-            type="number" min={1} step={1} inputMode="numeric" value={durationValue}
-            onChange={(e) => setDurationValue(e.target.value)} onBlur={() => setDurationTouched(true)}
-            aria-label="จำนวนระยะเวลาที่ต่ออายุ" placeholder="ระบุจำนวน"
-            className={`h-11 rounded-control border bg-surface px-3.5 text-base font-normal text-ink focus-visible:outline-brand-yellow! ${durationError ? 'border-danger' : 'border-line-input focus:border-navy-900'}`}
-          />
-          <Select label="หน่วยระยะเวลาที่ต่ออายุ" className="min-w-0" value={durationUnit} onChange={(e) => setDurationUnit(e.target.value as RenewalDurationUnit)}>
-            <option value="day">วัน</option>
-            <option value="month">เดือน</option>
-            <option value="year">ปี</option>
-          </Select>
-        </div>
-      </label>
-      {durationError && <span className="-mt-2.5 text-xs text-danger">{durationError}</span>}
+      {rangeError && <span className="-mt-2.5 text-xs text-danger">{rangeError}</span>}
 
       <div className="flex flex-col gap-2 rounded-control bg-page px-3.5 py-3">
-        <KeyValueRow label="มีผล">ทันทีหลังยืนยัน</KeyValueRow>
-        <KeyValueRow label="Grace สิ้นสุดใหม่">{durationValidationError ? '-' : fmtDate(renewalUntilIso)}</KeyValueRow>
+        <KeyValueRow label="มีผล">{startIso <= todayIso ? 'ทันทีหลังยืนยัน' : `ตั้งแต่ ${fmtDate(startIso)}`}</KeyValueRow>
+        <KeyValueRow label="Grace สิ้นสุดใหม่">{rangeError ? '-' : fmtDate(endIso)}</KeyValueRow>
       </div>
 
       <div className="flex gap-2.5 rounded-control border border-yellow-200 bg-yellow-50 px-3.5 py-3">
         <span aria-hidden="true" className="text-base text-amber-text-strong">⚠</span>
-        <span className="text-xs leading-relaxed text-amber-text-strong">การต่ออายุจะเลื่อนการลดเป็นเบสิคอัตโนมัติออกไปตามระยะเวลาที่เลือก</span>
+        <span className="text-xs leading-relaxed text-amber-text-strong">การต่ออายุจะเลื่อนการลดเป็นเบสิคอัตโนมัติออกไปตามวันที่สิ้นสุดที่เลือก</span>
       </div>
 
       <label className="flex flex-col gap-1.5 text-sm font-semibold">
