@@ -24,10 +24,12 @@ const PATHS = {
   plus: "M12 5v14M5 12h14",
   minus: "M5 12h14",
   download: "M12 4v11M7 10l5 5 5-5M5 20h14",
+  print: "M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z",
   copy: "M9 9h11v11H9zM5 15H4V4h11v1",
   external: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6",
   ban: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.6 5.6l12.8 12.8",
   refresh: "M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5",
+  more: "M5 12h.01M12 12h.01M19 12h.01",
   grip: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01",
 } as const;
 

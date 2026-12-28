@@ -8,8 +8,8 @@ import { formatThaiDateTime } from "@/lib/format";
 export const displayName = (d: { key: PackageKey; name: string }) =>
   d.key === "enterprise" && d.name === "Enterprise" ? "หิ่งห้อย Enterprise" : d.name;
 
-export const LIMITS: { key: LimitKey; name: string; hint: string }[] = [
-  { key: "users", name: "จำนวนสิทธิ์", hint: "จำนวนบัญชีที่ใช้งานร่วมกันได้ (รวมเจ้าของ)" },
+export const LIMITS: { key: LimitKey; name: string; unit: string; hint: string }[] = [
+  { key: "users", name: "จำนวนสิทธิ์", unit: "รวมเจ้าของ", hint: "จำนวนบัญชีที่ใช้งานร่วมกันได้" },
 ];
 
 export function toDrafts(pkgs: PackageDef[]): PackageDraft[] {
@@ -172,7 +172,10 @@ export function buildChanges({
       for (const k of EDITABLE) if (baseOf(k).features[f.key]) affected.add(k);
       continue;
     }
-    if (renamed[f.key]) changes.push({ text: `เปลี่ยนชื่อฟีเจอร์ ${f.name} → ${renamed[f.key]} (ทุกแพ็กเกจ)`, before: f.name, after: renamed[f.key] });
+    if (renamed[f.key]) {
+      changes.push({ text: `เปลี่ยนชื่อฟีเจอร์ ${f.name} → ${renamed[f.key]} (ทุกแพ็กเกจ)`, before: f.name, after: renamed[f.key] });
+      for (const k of EDITABLE) if (baseOf(k).features[f.key]) affected.add(k);
+    }
     for (const k of EDITABLE) {
       const v = !!draftOf(k).features[f.key];
       if (v !== !!baseOf(k).features[f.key])
@@ -204,7 +207,7 @@ export function buildChanges({
 /** จำนวนแพ็กเกจหลักที่แสดงบนเว็บแบบไม่มีวันสิ้นสุด (ไม่นับ Enterprise และตัวที่มีวันสิ้นสุด/ยังไม่ถึงเวลา) */
 export const webCount = (drafts: PackageDraft[]) => drafts.filter((d) => !d.deleted && d.key !== "enterprise" && isAlwaysOnWeb(d, now())).length;
 
-export type PendingMove = { to: PackageKey; reason: string };
+export type PendingMove = { to: PackageKey };
 
 /** ร่างที่บันทึกไว้ (ยังไม่เผยแพร่) ต่อหน้าแก้ไข: key แพ็กเกจ หรือ "new_1" สำหรับแพ็กเกจใหม่ · mock อยู่ในหน่วยความจำเหมือนข้อมูลอื่น รีโหลดหน้าแล้วหาย */
 export interface SavedDraft {

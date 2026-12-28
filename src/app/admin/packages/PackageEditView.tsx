@@ -15,6 +15,7 @@ import { formatThaiDateTime } from "@/lib/format";
 import { CustomerPreview } from "./CustomerPreview";
 import { LeaveGuard } from "./LeaveGuard";
 import { MoveButtons, REVEAL } from "./MoveButtons";
+import { RowMenu } from "./RowMenu";
 import { WebSchedule, scheduleError } from "./WebSchedule";
 import { ReasonField } from "./ReasonField";
 import {
@@ -53,7 +54,6 @@ async function load(): Promise<Data> {
 const NEW_KEY = "new_1";
 const LIST = "/admin/packages";
 const inputCls = "h-11 w-full rounded-xl border border-line-input bg-surface px-4 text-sm focus:border-brand-focus";
-const iconBtn = "flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-strong hover:bg-line-soft hover:text-ink";
 const crumbs = (label: string) => [{ label: "จัดการแพ็กเกจ", href: LIST }, { label }];
 
 /** ร่างแพ็กเกจใหม่ (ซ่อนจากเว็บ) · ยังไม่มีฟีเจอร์ · Limit คัดลอกจากแพ็กเกจต้นแบบ · วางก่อน Enterprise */
@@ -150,8 +150,6 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
   const [adding, setAdding] = useState<{ name: string; error: string | null } | null>(null);
   // ---------- ลบแพ็กเกจ ----------
   const [deleting, setDeleting] = useState(!lostMove && !!saved?.deleting);
-  const [askDelete, setAskDelete] = useState(false);
-  const [moving, setMoving] = useState(false);
   // ---------- เผยแพร่ ----------
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -174,7 +172,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
   // ---------- ฟีเจอร์ ----------
   // หน้าสร้างใหม่แสดงเฉพาะฟีเจอร์ที่อยู่ในแพ็กเกจนี้ · หน้าแก้ไขแสดงทั้งหมดพร้อมสวิตช์
   const rows = orderedKeys(features, edits)
-    .filter((k) => mode === "edit" || draft.features[k])
+    .filter((k) => !edits.deletedKeys.includes(k) && (mode === "edit" || draft.features[k]))
     .map((k) => ({ key: k, isNew: edits.extra.some((x) => x.key === k) }));
   const [dragKey, setDragKey] = useState<string | null>(null);
   const [moved, setMoved] = useState(""); // บอกโปรแกรมอ่านหน้าจอหลังเลื่อนลำดับ
@@ -216,7 +214,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
     });
     setRenaming(null);
   };
-  const toggleDeleteFeature = (k: string) => {
+  const deleteFeature = (k: string) => {
     if (edits.extra.some((x) => x.key === k)) {
       setEdits((e) => ({ ...e, extra: e.extra.filter((x) => x.key !== k) }));
       setDrafts((prev) =>
@@ -227,10 +225,30 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
         }),
       );
     } else {
-      setEdits((e) => ({ ...e, deletedKeys: e.deletedKeys.includes(k) ? e.deletedKeys.filter((x) => x !== k) : [...e.deletedKeys, k] }));
+      setEdits((e) => ({ ...e, deletedKeys: [...e.deletedKeys, k] }));
     }
     if (renaming?.key === k) setRenaming(null);
+    setMoved(`ลบฟีเจอร์ ${fName(k)} แล้ว`);
   };
+  // ถามก่อนลบฟีเจอร์ที่เผยแพร่อยู่ · ฟีเจอร์ที่เพิ่งเพิ่มยังไม่มีใครใช้ ลบได้เลย
+  const [askFeature, setAskFeature] = useState<string | null>(null);
+  // แพ็กเกจที่เปิดใช้ฟีเจอร์ที่กำลังจะลบหรือแก้ชื่อ
+  const asked = askFeature ?? renaming?.key;
+  const usedIn = base.filter((d) => asked && d.key !== "enterprise" && d.features[asked]);
+  const usedBy = usedIn.reduce((t, d) => t + accounts(d.key), 0);
+  const impactList = usedIn.length === 0 ? <p>ยังไม่มีแพ็กเกจที่เปิดใช้ฟีเจอร์นี้ · ไม่กระทบลูกค้า</p> : (
+    <div className="flex-1">
+      <p className="font-semibold">กระทบลูกค้า {usedBy.toLocaleString("en-US")} ราย ใน {usedIn.length} แพ็กเกจ</p>
+      <ul className="mt-1.5 flex flex-col gap-1">
+        {usedIn.map((d) => (
+          <li key={d.key} className="flex justify-between gap-3">
+            <span>{displayName(d)}</span>
+            <span className="tabular-nums">{accounts(d.key).toLocaleString("en-US")} ราย</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
   const addFeature = () => {
     if (!adding) return;
     const nm = adding.name.trim();
@@ -304,22 +322,11 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
       : [{ text: "เผยแพร่แล้ว", tone: "green" }];
   const openConfirm = () => {
     setError(null);
-    // เหตุผลที่กรอกตอนย้ายไว้แล้ว ไม่ต้องพิมพ์ซ้ำ (แก้ได้)
-    if (move) setReason((r) => r || move.reason);
     setConfirmOpen(true);
   };
   const closeConfirm = () => {
     setConfirmOpen(false);
     setReason("");
-  };
-  const closeMove = () => {
-    setMoving(false);
-    setReason("");
-  };
-  const confirmMove = () => {
-    if (!reason.trim() || !chosenTarget) return;
-    setMove({ to: chosenTarget, reason: reason.trim() });
-    closeMove();
   };
   const publish = async () => {
     if (!reason.trim() || busy) return;
@@ -344,8 +351,8 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
       if (storeKey) clearSavedDraft(storeKey);
       if (deleting) {
         const gone = displayName(base.find((d) => d.key === editKey)!);
-        const moved = move ? ` · ย้ายลูกค้า ${n.toLocaleString("en-US")} ราย ไป ${displayName(drafts.find((d) => d.key === move.to)!)}` : "";
-        setNotice(`ลบ ${gone} แล้ว${moved}`);
+        const moved = move ? `ย้ายลูกค้า ${n.toLocaleString("en-US")} ราย ไป ${displayName(drafts.find((d) => d.key === move.to)!)} · ` : "";
+        setNotice(`${moved}ลบ ${gone} แล้ว`);
       } else setNotice(`เผยแพร่ ${displayName({ ...draft, name })} แล้ว`);
       router.push(LIST);
     } catch (e) {
@@ -449,7 +456,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                   <span className="flex min-w-50 flex-1 flex-col">
                     <h2 className={h2}>ฟีเจอร์</h2>
                     <span className="text-xs text-muted-strong">
-                      {mode === "new" ? "รายการที่จะอยู่ในแพ็กเกจนี้" : "สวิตช์ = เปิด/ปิดในแพ็กเกจนี้ · ชื่อและการเพิ่ม/ลบฟีเจอร์ มีผลกับทุกแพ็กเกจ"}
+                      {mode === "new" ? "รายการที่จะอยู่ในแพ็กเกจนี้" : <>เปิด/ปิด มีผลเฉพาะแพ็กเกจนี้<br />แก้ไขชื่อหรือลบ มีผลกับทุกแพ็กเกจ</>}
                     </span>
                   </span>
                   <Button onClick={() => setAdding(adding ? null : { name: "", error: null })} aria-expanded={!!adding}>
@@ -458,19 +465,19 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                 </div>
                 {mode === "new" && (
                   <div className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3">
-                    <span aria-hidden="true" className="text-sm font-semibold">เริ่มจากแพ็กเกจ</span>
+                    <span aria-hidden="true" className="text-sm font-semibold">คัดลอกจากแพ็กเกจ</span>
                     <Select
-                      label="เริ่มจากแพ็กเกจ"
+                      label="คัดลอกจากแพ็กเกจ"
                       className="w-56"
                       value={fromKey}
                       onChange={(e) => {
                         const t = templates.find((x) => x.key === e.target.value);
-                        if (!t) return;
-                        setFromKey(t.key);
-                        set((d) => ({ ...d, features: { ...t.features, ...Object.fromEntries(edits.extra.map((x) => [x.key, true])) } }));
+                        // เลือกช่องว่าง = ล้างที่คัดลอกมา เหลือเฉพาะที่เพิ่มเอง
+                        setFromKey(t?.key ?? "");
+                        set((d) => ({ ...d, features: { ...t?.features, ...Object.fromEntries(edits.extra.map((x) => [x.key, true])) } }));
                       }}
                     >
-                      <option value="" disabled>เลือกแพ็กเกจ</option>
+                      <option value="">เลือกแพ็กเกจ</option>
                       {templates.map((t) => (
                         <option key={t.key} value={t.key}>{displayName(t)}</option>
                       ))}
@@ -497,9 +504,16 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                   <p className="px-5 py-8 text-center text-sm text-muted-strong">ยังไม่มีฟีเจอร์</p>
                 )}
                 <span aria-live="polite" className="sr-only">{moved}</span>
+                {/* หัวคอลัมน์ · ช่องว่างท้ายแถวกว้างเท่าปุ่ม ⋯ ให้คำอยู่ตรงสวิตช์ */}
+                {mode === "edit" && rows.length > 0 && (
+                  <div aria-hidden="true" className="flex items-center gap-2 border-b border-line bg-page px-5 py-2.5 text-xs font-semibold text-muted-strong max-md:gap-1 max-md:px-3">
+                    <span className="flex-1">ชื่อฟีเจอร์</span>
+                    <span className="flex w-11.5 shrink-0 justify-center whitespace-nowrap">ใช้ในแพ็กเกจนี้</span>
+                    <span className="ml-3 w-10 shrink-0 max-md:ml-1 max-md:w-11" />
+                  </div>
+                )}
                 <ul className="divide-y divide-line-soft">
                   {rows.map((r, i) => {
-                    const deleted = edits.deletedKeys.includes(r.key);
                     const nm = fName(r.key);
                     return (
                       <li
@@ -513,7 +527,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                           e.preventDefault();
                           setDragKey(null);
                         }}
-                        className={`group/row flex items-center gap-2 px-5 py-3 transition-colors max-md:gap-1 max-md:px-3 max-md:py-1.5 ${dragKey === r.key ? "bg-yellow-50 opacity-40 ring-2 ring-inset ring-brand-yellow/70" : deleted ? "bg-danger-soft/40" : r.isNew ? "bg-yellow-50" : ""}`}
+                        className={`group/row flex items-center gap-2 px-5 py-3 transition-colors max-md:gap-1 max-md:px-3 max-md:py-1.5 ${dragKey === r.key ? "bg-yellow-50 opacity-40 ring-2 ring-inset ring-brand-yellow/70" : r.isNew ? "bg-yellow-50" : ""}`}
                       >
                         <button
                           type="button"
@@ -538,50 +552,24 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                           <Icon name="grip" size={18} strokeWidth={3} />
                         </button>
                         <MoveButtons name={nm} first={i === 0} last={i === rows.length - 1} onMove={(dir) => nudgeFeature(r.key, dir)} className={`flex-col md:-mx-2 ${REVEAL}`} />
-                        {renaming?.key === r.key ? (
-                          <form
-                            className="flex min-w-0 flex-1 flex-col gap-1.5"
-                            onSubmit={(e) => {
-                              e.preventDefault();
-                              saveRename();
-                            }}
-                            onKeyDown={(e) => e.key === "Escape" && setRenaming(null)}
-                          >
-                            <input autoFocus value={renaming.name} onChange={(e) => setRenaming({ ...renaming, name: e.target.value, error: null })} aria-label={`ชื่อใหม่ของ ${nm}`} className="h-10 rounded-xl border border-line-input bg-surface px-3 text-sm focus:border-brand-focus" />
-                            {renaming.error && <span role="alert" className="text-xs text-danger-strong">{renaming.error}</span>}
-                            <span className="flex justify-end gap-2">
-                              <Button onClick={() => setRenaming(null)}>ยกเลิก</Button>
-                              <Button type="submit" variant="primary">บันทึก</Button>
-                            </span>
-                          </form>
-                        ) : (
-                          <>
-                            <span className="flex min-w-0 flex-1 flex-col gap-0.5 py-1.5">
-                              <span className={`text-sm font-medium ${deleted ? "text-muted line-through" : ""}`}>
-                                {nm}
-                                {r.isNew && <span className="ml-1.5 rounded-md bg-yellow-200 px-2.5 py-0.5 text-xs font-medium text-amber-text-strong">ใหม่</span>}
-                                {deleted && <span className="ml-1.5 rounded-md bg-danger-soft px-2.5 py-0.5 text-xs font-medium text-danger-strong">จะถูกลบจากทุกแพ็กเกจ</span>}
-                              </span>
-                            </span>
-                            {deleted ? (
-                              <Button onClick={() => toggleDeleteFeature(r.key)} className="h-10 px-3 text-sm">
-                                <Icon name="refresh" size={16} /> ย้อนกลับ
-                              </Button>
-                            ) : (
-                              <>
-                                {mode === "edit" && <Switch label={`${nm} ใน${draft.name || "แพ็กเกจนี้"}`} checked={!!draft.features[r.key]} tone="yellow" onChange={(v) => toggleFeature(r.key, v)} />}
-                                {(mode === "edit" || r.isNew) && (
-                                <button type="button" onClick={() => setRenaming({ key: r.key, name: nm, error: null })} aria-label={`แก้ชื่อ ${nm}`} title="แก้ชื่อ" className={iconBtn}>
-                                  <Icon name="pencil" size={18} />
-                                </button>
-                                )}
-                                <button type="button" onClick={() => (mode === "new" && !r.isNew ? toggleFeature(r.key, false) : toggleDeleteFeature(r.key))} aria-label={`ลบฟีเจอร์ ${nm}`} title="ลบฟีเจอร์" className={`${iconBtn} hover:bg-danger-soft hover:text-danger-strong`}>
-                                  <Icon name="trash" size={18} />
-                                </button>
-                              </>
-                            )}
-                          </>
-                        )}
+                        <span className="flex min-w-0 flex-1 flex-col gap-0.5 py-1.5">
+                          <span className="text-sm font-medium">
+                            {nm}
+                            {r.isNew && <span className="ml-1.5 rounded-md bg-yellow-200 px-2.5 py-0.5 text-xs font-medium text-amber-text-strong">ใหม่</span>}
+                          </span>
+                        </span>
+                        {mode === "edit" && <Switch label={`${nm} ใน${draft.name || "แพ็กเกจนี้"}`} checked={!!draft.features[r.key]} tone="yellow" onChange={(v) => toggleFeature(r.key, v)} />}
+                        <RowMenu
+                          label={`ตัวเลือกของ ${nm}`}
+                          actions={
+                            mode === "new" && !r.isNew
+                              ? [{ label: "เอาออกจากแพ็กเกจนี้", onClick: () => toggleFeature(r.key, false) }]
+                              : [
+                                  { label: "แก้ไขชื่อ", onClick: () => setRenaming({ key: r.key, name: nm, error: null }) },
+                                  { label: "ลบฟีเจอร์", danger: true, onClick: () => (r.isNew ? deleteFeature(r.key) : setAskFeature(r.key)) },
+                                ]
+                          }
+                        />
                       </li>
                     );
                   })}
@@ -612,7 +600,9 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                   ))}
                   {LIMITS.map((l) => (
                     <label key={l.key} className="flex flex-col gap-1.5">
-                      <span className="text-sm font-semibold">{l.name}</span>
+                      <span className="text-sm font-semibold">
+                        {l.name} <span className="font-normal text-muted">({l.unit})</span>
+                      </span>
                       <input
                         inputMode="numeric"
                         value={draft.limits[l.key] || ""}
@@ -664,8 +654,24 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                           ))}
                         </Select>
                       </label>
+                      {chosenTarget && (
+                        <dl className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
+                          {movePkgs.map(({ label, pkg, box }, i) => (
+                            <Fragment key={label}>
+                              {i > 0 && <Icon name="arrowRight" size={22} strokeWidth={2.2} className="shrink-0 rotate-90 self-center sm:rotate-0" />}
+                              {pkg && (
+                                <div className={`flex flex-1 flex-col gap-0.5 rounded-control border px-3.5 py-3 ${box}`}>
+                                  <dt className="text-xs font-medium text-muted-strong">{label}</dt>
+                                  <dd className="text-base font-semibold">{pkg.name}</dd>
+                                  <dd className="text-[13px] text-muted-strong">{pkg.priceYearly ? `${pkg.priceYearly.toLocaleString("en-US")} บาท ${pricePeriodLabel(pkg)}` : "ฟรี"}</dd>
+                                </div>
+                              )}
+                            </Fragment>
+                          ))}
+                        </dl>
+                      )}
                       <span className="flex justify-end">
-                        <Button onClick={() => setMoving(true)} disabled={!chosenTarget}>ย้ายลูกค้าทั้งหมด</Button>
+                        <Button onClick={() => chosenTarget && setMove({ to: chosenTarget })} disabled={!chosenTarget}>ย้ายลูกค้าทั้งหมด</Button>
                       </span>
                     </>
                   )}
@@ -687,7 +693,7 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
                     {deleting ? (
                       <Button onClick={() => setDeleting(false)}>ยกเลิกการลบ</Button>
                     ) : (
-                      <Button className="border-(--red-300)! enabled:text-(--red-700)!" disabled={!!deleteBlocked} onClick={() => setAskDelete(true)}>
+                      <Button className="border-(--red-300)! enabled:text-(--red-700)!" disabled={!!deleteBlocked} onClick={() => setDeleting(true)}>
                         <Icon name="trash" size={18} /> ลบแพ็กเกจนี้
                       </Button>
                     )}
@@ -722,54 +728,63 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
       <LeaveGuard when={dirty} message={`การแก้ไข ${displayName(draft) || "แพ็กเกจใหม่"} ที่ยังไม่บันทึกจะหายไป · ถ้าจะกลับมาทำต่อ ให้กด "บันทึกร่าง" ก่อน`} />
 
       <Modal
-        open={askDelete}
-        onClose={() => setAskDelete(false)}
-        title={`ลบ ${displayName(draft)}?`}
-        description="ยังไม่ลบตอนนี้ · ยกเลิกได้จนกว่าจะกดบันทึกและเผยแพร่"
+        open={!!askFeature}
+        onClose={() => setAskFeature(null)}
+        title={askFeature ? `ลบฟีเจอร์ ${fName(askFeature)}?` : ""}
+        description="ลบจากทุกแพ็กเกจ · มีผลเมื่อกดบันทึกและเผยแพร่"
         footer={
           <>
-            <Button onClick={() => setAskDelete(false)} className="ml-auto">ยกเลิก</Button>
-            <Button variant="danger" onClick={() => { setDeleting(true); setAskDelete(false); }}>
-              ลบแพ็กเกจ
+            <Button onClick={() => setAskFeature(null)} className="ml-auto">ยกเลิก</Button>
+            <Button variant="primary" onClick={() => { if (askFeature) deleteFeature(askFeature); setAskFeature(null); }}>
+              ยืนยัน
             </Button>
           </>
         }
       >
-        <p className="flex items-start gap-3 rounded-control border border-red-300 bg-danger-tint px-3.5 py-3 text-sm text-danger-strong">
+        <div className="flex items-start gap-3 rounded-control border border-red-300 bg-danger-tint px-3.5 py-3 text-sm text-danger-strong">
           <Icon name="trash" size={20} className="shrink-0" />
-          <span>แพ็กเกจ <strong>{displayName(draft)}</strong> จะถูกลบเมื่อกดบันทึกและเผยแพร่</span>
-        </p>
+          {impactList}
+        </div>
       </Modal>
 
       <Modal
-        open={moving}
-        onClose={closeMove}
-        title="ยืนยันการย้ายลูกค้า"
-        description={`ลูกค้า ${n.toLocaleString("en-US")} ราย · จะมีผลเมื่อบันทึกและเผยแพร่`}
+        open={!!renaming}
+        onClose={() => setRenaming(null)}
+        title="แก้ไขชื่อฟีเจอร์"
+        description="เปลี่ยนชื่อในทุกแพ็กเกจ · มีผลเมื่อกดบันทึกและเผยแพร่"
         footer={
           <>
-            <Button onClick={closeMove} className="ml-auto">ยกเลิก</Button>
-            <Button variant="primary" onClick={confirmMove} disabled={!reason.trim()}>
-              ย้ายลูกค้า
+            <Button onClick={() => setRenaming(null)} className="ml-auto">ยกเลิก</Button>
+            <Button type="submit" form="rename-feature" variant="primary" disabled={!renaming || renaming.name.trim() === fName(renaming.key)}>
+              ยืนยัน
             </Button>
           </>
         }
       >
-        <dl className="mb-4 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
-          {movePkgs.map(({ label, pkg, box }, i) => (
-            <Fragment key={label}>
-              {i > 0 && <Icon name="arrowRight" size={22} strokeWidth={2.2} className="shrink-0 rotate-90 self-center sm:rotate-0" />}
-              {pkg && (
-                <div className={`flex flex-1 flex-col gap-0.5 rounded-control border px-3.5 py-3 ${box}`}>
-                  <dt className="text-xs font-medium text-muted-strong">{label}</dt>
-                  <dd className="text-base font-semibold">{pkg.name}</dd>
-                  <dd className="text-[13px] text-muted-strong">{pkg.priceYearly ? `${pkg.priceYearly.toLocaleString("en-US")} บาท ${pricePeriodLabel(pkg)}` : "ฟรี"}</dd>
-                </div>
-              )}
-            </Fragment>
-          ))}
-        </dl>
-        <ReasonField value={reason} onChange={setReason} />
+        <form
+          id="rename-feature"
+          onSubmit={(e) => {
+            e.preventDefault();
+            saveRename();
+          }}
+          className="mb-4 flex flex-col gap-1.5"
+        >
+          <label htmlFor="rename-feature-name" className="text-sm font-semibold">ชื่อฟีเจอร์</label>
+          <input
+            id="rename-feature-name"
+            data-autofocus
+            value={renaming?.name ?? ""}
+            onChange={(e) => renaming && setRenaming({ ...renaming, name: e.target.value, error: null })}
+            aria-invalid={!!renaming?.error}
+            aria-describedby={renaming?.error ? "rename-feature-error" : undefined}
+            className={inputCls}
+          />
+          {renaming?.error && <p id="rename-feature-error" role="alert" className="text-sm text-danger-strong">{renaming.error}</p>}
+        </form>
+        <div className="flex items-start gap-3 rounded-control border border-brand-yellow bg-yellow-50 px-3.5 py-3 text-sm text-amber-text-strong">
+          <Icon name="warning" size={20} className="shrink-0" />
+          {impactList}
+        </div>
       </Modal>
 
       <Modal
@@ -780,8 +795,8 @@ function Editor({ data, mode, editKey, draftId }: { data: Data; mode: "edit" | "
         footer={
           <>
             <Button onClick={closeConfirm} className="ml-auto">ยกเลิก</Button>
-            <Button variant={deleting ? "danger" : "primary"} onClick={publish} disabled={!reason.trim() || busy}>
-              {busy ? "กำลังเผยแพร่…" : deleting ? "ลบและเผยแพร่" : "เผยแพร่"}
+            <Button variant="primary" onClick={publish} disabled={!reason.trim() || busy}>
+              {busy ? "กำลังเผยแพร่…" : "ยืนยัน"}
             </Button>
           </>
         }

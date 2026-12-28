@@ -138,6 +138,7 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
   const target = base.find((d) => d.key === toggling?.key);
   const turnOn = !!target && !!toggling?.showOnWeb && !isOn(target);
   const showing = !!toggling?.showOnWeb;
+  const unscheduling = !!target && !showing && webState(target, api.now()) === "scheduled";
   // เปิดใหม่ = ไปต่อท้ายกลุ่มที่แสดง · ปิด = ลงไปอยู่กลุ่มล่าง
   // สวิตช์เผยแพร่ตามลำดับที่เผยแพร่อยู่ ลำดับร่างรอปุ่ม "บันทึกและเผยแพร่"
   const toggled = (target ? [...published, ...enterprise] : orderedBase).map((d) => (d.key === toggling?.key ? { ...d, ...toggling, onSale: showing || d.onSale } : d));
@@ -174,7 +175,7 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
         after: changes.map((c) => c.text).join(" · "),
         impactAccounts: 0,
       });
-      setToast(target ? `${turnOn ? "แสดง" : showing ? "ปรับช่วงเวลาแสดง" : "ซ่อน"} ${displayName(target)} ${showing ? "บนเว็บ" : "จากเว็บ"}แล้ว` : "เรียงลำดับแพ็กเกจใหม่แล้ว");
+      setToast(unscheduling ? `ยกเลิกกำหนดเวลาแสดง ${displayName(target!)} แล้ว` : target ? `${turnOn ? "แสดง" : showing ? "ปรับช่วงเวลาแสดง" : "ซ่อน"} ${displayName(target)} ${showing ? "บนเว็บ" : "จากเว็บ"}แล้ว` : "เรียงลำดับแพ็กเกจใหม่แล้ว");
       close();
       onChanged();
     } catch (e) {
@@ -187,10 +188,10 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
   // ---------- ค้นหา / กรอง (แบบเดียวกับหน้าบัญชีลูกค้า) ----------
   const [q, setQ] = useState("");
   // ตัวเลือกตรงกับป้ายในคอลัมน์ "สถานะ"
-  const [status, setStatus] = useState<"all" | "published" | "draft" | "scheduled" | "ended">("all");
+  const [status, setStatus] = useState<"all" | "published" | "draft">("all");
   const filtering = q.trim() !== "" || status !== "all";
   const statusMatch = (d: (typeof rows)[number]) =>
-    status === "all" || (status === "published" ? !getSavedDraft(d.key) : status === "draft" ? !!getSavedDraft(d.key) : webState(d, api.now()) === status);
+    status === "all" || (status === "draft") === !!getSavedDraft(d.key);
   const textMatch = (d: { name: string; description: string; note: string }) =>
     `${d.name} ${d.description} ${d.note}`.toLowerCase().includes(q.trim().toLowerCase());
   // เลขลำดับยังเป็นตำแหน่งจริงบนเว็บ แม้กรองอยู่
@@ -238,8 +239,6 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
           <option value="all">ทุกสถานะ</option>
           <option value="published">เผยแพร่แล้ว</option>
           <option value="draft">ยังไม่เผยแพร่</option>
-          <option value="scheduled">ยังไม่ถึงช่วงแสดง</option>
-          <option value="ended">หมดช่วงแสดง</option>
         </Select>
       </div>
 
@@ -344,20 +343,19 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
                         {getSavedDraft(d.key)
                           ? <span className="rounded-md bg-yellow-100 px-2.5 py-0.5 text-xs font-medium text-amber-text-strong">ยังไม่เผยแพร่</span>
                           : <span className="rounded-md bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800">เผยแพร่แล้ว</span>}
-                        {webState(d, api.now()) === "scheduled" && <span className="whitespace-nowrap rounded-md bg-warn-soft px-2.5 py-0.5 text-xs font-medium text-amber-text-strong">ยังไม่ถึงช่วงแสดง</span>}
-                        {webState(d, api.now()) === "ended" && <span className="rounded-md bg-line-soft px-2.5 py-0.5 text-xs font-medium text-navy-700">หมดช่วงแสดง</span>}
                       </span>
                     </td>
                     <td className={td}>
                       <span className="flex flex-col items-start" title={blocked ?? undefined}>
                         <Switch
                           label={`แสดงบนเว็บ ${displayName(d)}`}
-                          checked={isOn(d)}
+                          checked={webState(d, api.now()) === "live"}
                           tone="yellow"
                           disabled={!!blocked}
-                          onChange={(v) => setToggling({ key: d.key, showOnWeb: v, webFrom: undefined, webUntil: undefined })}
+                          // รอแสดงอยู่ → เปิดหน้าต่างพร้อมช่วงเวลาเดิม
+                          onChange={(v) => setToggling(webState(d, api.now()) === "scheduled" ? { key: d.key, showOnWeb: true, webFrom: d.webFrom, webUntil: d.webUntil } : { key: d.key, showOnWeb: v, webFrom: undefined, webUntil: undefined })}
                         />
-                        {d.showOnWeb && (
+                        {isOn(d) && (
                           <button
                             type="button"
                             onClick={() => setToggling({ key: d.key, showOnWeb: true, webFrom: d.webFrom, webUntil: d.webUntil })}
@@ -458,12 +456,12 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
       <Modal
         open={!!target || orderOpen}
         onClose={close}
-        title={orderOpen ? "เรียงลำดับแพ็กเกจใหม่" : target ? `${showing ? "แสดง" : "ซ่อน"} ${displayName(target)} ${showing ? "บนเว็บ" : "จากเว็บ"}` : ""}
+        title={orderOpen ? "เรียงลำดับแพ็กเกจใหม่" : unscheduling ? `ยกเลิกกำหนดเวลาแสดง ${displayName(target!)}` : target ? `${showing ? "แสดง" : "ซ่อน"} ${displayName(target)} ${showing ? "บนเว็บ" : "จากเว็บ"}` : ""}
         description={showing ? "มีผลกับหน้าเลือกแพ็กเกจของลูกค้าตามเวลาที่ตั้ง" : "มีผลกับหน้าเลือกแพ็กเกจของลูกค้าทันที"}
         footer={
           <>
             <Button onClick={close} className="ml-auto">ยกเลิก</Button>
-            <Button variant="primary" onClick={confirm} disabled={!canConfirm}>{busy ? "กำลังบันทึก…" : "ยืนยันและเผยแพร่"}</Button>
+            <Button variant="primary" onClick={confirm} disabled={!canConfirm}>{busy ? "กำลังบันทึก…" : "ยืนยัน"}</Button>
           </>
         }
       >

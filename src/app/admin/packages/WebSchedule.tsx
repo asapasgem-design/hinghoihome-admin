@@ -4,6 +4,7 @@ import { useState } from "react";
 import { now } from "@/lib/data/api";
 import { webState, type WebWindow } from "@/lib/domain";
 import { formatThaiDateTime } from "@/lib/format";
+import { Button } from "@/components/ui";
 import { Switch } from "@/components/ui/Choice";
 import { DateField } from "@/components/ui/DateField";
 
@@ -23,10 +24,13 @@ const endAfterYear = (from: string | undefined) => {
   return toIso(`${new Date(Date.UTC(y + 1, m - 1, d - 1)).toISOString().slice(0, 10)}T23:59`);
 };
 
+/** วันแรกที่ช่วงแสดงเริ่มได้จริง: วันเริ่มที่อยู่ข้างหน้า หรือตอนนี้ถ้าเริ่มไปแล้ว */
+const earliest = (webFrom?: string) => (webFrom && Date.parse(webFrom) > Date.parse(now()) ? webFrom : now());
+
 /** แก้ช่วงให้สิ้นสุดอยู่หลังวันเริ่มเสมอ: เลื่อนวันเริ่ม = เลื่อนวันสิ้นสุดตาม · เลือกวันสิ้นสุดเร็วไป = สิ้นวันแรกที่เป็นไปได้ */
 function fixRange(prev: WebWindow, next: WebWindow): WebWindow {
   const { webFrom, webUntil } = next;
-  const floor = webFrom && Date.parse(webFrom) > Date.parse(now()) ? webFrom : now();
+  const floor = earliest(webFrom);
   if (!webUntil || Date.parse(webUntil) > Date.parse(floor)) return next;
   const length = prev.webFrom && prev.webUntil ? Date.parse(prev.webUntil) - Date.parse(prev.webFrom) : 0;
   const moved = webFrom && webFrom !== prev.webFrom && length > 0;
@@ -55,12 +59,19 @@ const MODES: { key: Mode; label: string }[] = [
   { key: "range", label: "ตั้งช่วงเวลา" },
 ];
 
+/** คำเหนือสวิตช์: บอกว่าตอนนี้ลูกค้าเห็นหรือยัง */
+const STATE_TEXT = { live: "แสดงอยู่", scheduled: "รอแสดง", ended: "ไม่แสดง", off: "ไม่แสดง" };
+
 /** การแสดงบนเว็บ: สวิตช์เปิด/ปิด (ถ้าอนุญาต) + ไม่มีวันสิ้นสุด / ตั้งช่วงเวลา */
 export function WebSchedule({ value, onChange, allowOff = false }: { value: WebWindow; onChange: (w: WebWindow) => void; allowOff?: boolean }) {
   const [range, setRange] = useState(!!(value.webFrom || value.webUntil));
   // หมดช่วงแล้วแสดงเป็นปิด จนกว่าจะเปิดใหม่
   const [lapsed, setLapsed] = useState(() => allowOff && webState(value, now()) === "ended");
-  const on = !lapsed && value.showOnWeb;
+  const on = !lapsed && value.showOnWeb; // เปิดหรือตั้งเวลาไว้ → แสดงตัวเลือกช่วงเวลา
+  const state = on ? webState(value, now()) : "off";
+  const [opened] = useState(state);
+  // หน้าต่างจากตาราง: มีให้เฉพาะตัวที่ตั้งเวลาไว้ก่อนแล้ว (ตัวที่เพิ่งตั้ง กดยกเลิกหน้าต่างได้เลย)
+  const canCancel = state === "scheduled" && (allowOff || opened === "scheduled");
   const mode: Mode = range ? "range" : "always";
   const { webFrom, webUntil } = value;
   const change = (patch: Partial<WebWindow>) => onChange(fixRange(value, { ...value, ...patch }));
@@ -69,6 +80,12 @@ export function WebSchedule({ value, onChange, allowOff = false }: { value: WebW
     setRange(false);
     setLapsed(false);
     onChange({ showOnWeb: show, webFrom: undefined, webUntil: undefined });
+  };
+
+  /** แสดงเลย ไม่รอวันเริ่ม · เก็บวันสิ้นสุดเดิม */
+  const showNow = () => {
+    setRange(!!webUntil);
+    onChange({ showOnWeb: true, webFrom: undefined, webUntil });
   };
 
   const pick = (m: Mode) => {
@@ -86,9 +103,12 @@ export function WebSchedule({ value, onChange, allowOff = false }: { value: WebW
         <div className="flex items-center gap-3">
           <span className="flex flex-1 flex-col">
             <span className="text-sm font-semibold">แสดงบนหน้าเว็บ</span>
-            <span className="text-[13px] text-muted-strong">{!on ? "ลูกค้าไม่เห็นแพ็กเกจนี้" : range ? "ลูกค้าเห็นตามช่วงเวลาที่ตั้ง" : "ลูกค้าเห็นแพ็กเกจนี้"}</span>
+            <span className="text-[13px] text-muted-strong">{state === "scheduled" ? "ลูกค้าจะเห็นเมื่อถึงวันเริ่ม" : state !== "live" ? "ลูกค้าไม่เห็นแพ็กเกจนี้" : range ? "ลูกค้าเห็นตามช่วงเวลาที่ตั้ง" : "ลูกค้าเห็นแพ็กเกจนี้"}</span>
           </span>
-          <Switch label="แสดงบนหน้าเว็บ" tone="yellow" checked={on} onChange={toggle} />
+          <span className="flex flex-col items-center">
+            <span className="text-xs font-semibold text-muted-strong">{STATE_TEXT[state]}</span>
+            <Switch label="แสดงบนหน้าเว็บ" tone="yellow" checked={state === "live"} onChange={(v) => (state === "scheduled" ? showNow() : toggle(v))} />
+          </span>
         </div>
       )}
       {/* ปุ่มเลือกแบบเดียวกับหน้าลูกค้าของทีม: ที่เลือกเป็นพื้นเหลือง */}
@@ -116,7 +136,7 @@ export function WebSchedule({ value, onChange, allowOff = false }: { value: WebW
             emptyText="เริ่มทันที"
             value={webFrom}
             fallbackTime="00:00"
-            min={webFrom && Date.parse(webFrom) < Date.parse(now()) ? webFrom : now()}
+            min={now()}
             onChange={(v) => change({ webFrom: v })}
           />
           <DateTime
@@ -124,11 +144,11 @@ export function WebSchedule({ value, onChange, allowOff = false }: { value: WebW
             emptyText="ไม่มีวันสิ้นสุด"
             value={webUntil}
             fallbackTime="23:59"
-            min={webFrom ?? now()}
+            min={earliest(webFrom)}
             presets={[
-              { label: "7 วัน", value: toPicker(endAfter(webFrom, 7)) },
-              { label: "30 วัน", value: toPicker(endAfter(webFrom, 30)) },
-              { label: "1 ปี", value: toPicker(endAfterYear(webFrom)) },
+              { label: "7 วัน", value: toPicker(endAfter(earliest(webFrom), 7)) },
+              { label: "30 วัน", value: toPicker(endAfter(earliest(webFrom), 30)) },
+              { label: "1 ปี", value: toPicker(endAfterYear(earliest(webFrom))) },
               { label: "ไม่มีวันสิ้นสุด", value: null },
             ]}
             onChange={(v) => change({ webUntil: v })}
@@ -136,6 +156,12 @@ export function WebSchedule({ value, onChange, allowOff = false }: { value: WebW
           <p aria-live="polite" className="text-sm">
             แสดง{webFrom ? `ตั้งแต่ ${formatThaiDateTime(webFrom)} น.` : "ทันที"} {webUntil ? `ถึง ${formatThaiDateTime(webUntil)} น.` : "ไม่มีวันสิ้นสุด"}
           </p>
+        </div>
+      )}
+      {canCancel && (
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button onClick={() => toggle(false)}>ยกเลิกกำหนดเวลา</Button>
+          {!allowOff && <Button onClick={showNow}>แสดงเลย</Button>}
         </div>
       )}
     </div>
