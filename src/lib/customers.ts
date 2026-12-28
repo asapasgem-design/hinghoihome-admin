@@ -1,4 +1,4 @@
-import type { AdminAction, ChangePackageActionType, Customer, CustomerStatus, EnterpriseLead, EnterpriseLeadStatus, PackageTier } from '@/data/customers';
+import type { AdminAction, ChangePackageActionType, Customer, CustomerStatus, EnterpriseLead, EnterpriseLeadStatus, PackageHistoryEntry, PackageTier } from '@/data/customers';
 
 const TH_MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 
@@ -30,6 +30,18 @@ export function formatYearlyPrice(yearlyPrice: number | null): string {
 /** จัดลำดับแพ็กเกจเพื่อเทียบ upgrade/downgrade — ตามสัญญา (null) ถือเป็นลำดับสูงสุดเสมอ */
 export function tierRank(yearlyPrice: number | null): number {
   return yearlyPrice === null ? Infinity : yearlyPrice;
+}
+
+export interface PackageHistoryRow extends PackageHistoryEntry {
+  packageName: string;
+}
+
+/** ประวัติแพ็กเกจของลูกค้า เรียงล่าสุดก่อน — ถ้าไม่เคยบันทึกไว้ ใช้แพ็กเกจปัจจุบันตั้งแต่ joinedAt เป็นค่าเริ่มต้น */
+export function packageHistoryFor(customer: Customer, packages: PackageTier[]): PackageHistoryRow[] {
+  const entries = customer.packageHistory ?? [{ packageId: customer.packageId, startedAt: customer.joinedAt }];
+  return [...entries]
+    .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
+    .map((entry) => ({ ...entry, packageName: packages.find((p) => p.id === entry.packageId)?.name ?? entry.packageId }));
 }
 
 export const CUSTOMER_STATUS_LABELS: Record<CustomerStatus, string> = {

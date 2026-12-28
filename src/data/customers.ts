@@ -20,6 +20,13 @@ export interface PackageTier {
   maxUsers: number;
 }
 
+export interface PackageHistoryEntry {
+  packageId: string;
+  startedAt: string; // ISO yyyy-mm-dd
+  /** ไม่มีค่า = ยังใช้แพ็กเกจนี้อยู่ปัจจุบัน */
+  endedAt?: string;
+}
+
 export interface Customer {
   id: string;
   orgName: string;
@@ -39,6 +46,8 @@ export interface Customer {
   statusBeforeSuspension?: CustomerStatus;
   /** การแก้ไขฟีเจอร์เฉพาะบัญชีนี้ — มีค่า = แทนที่ entitlementKeys ของแพ็กเกจทั้งชุด */
   customEntitlementKeys?: string[];
+  /** ประวัติการใช้แพ็กเกจ — ไม่มีค่า = ใช้แพ็กเกจปัจจุบันมาตั้งแต่ joinedAt (ยังไม่เคยเปลี่ยน) */
+  packageHistory?: PackageHistoryEntry[];
 }
 
 export interface PaymentRecord {
@@ -135,7 +144,7 @@ export const CUSTOMERS: Customer[] = [
   { id: 'H010599', orgName: 'รามอินทรา คอนโด', ownerName: 'รามิล อินทรเดช', email: 'ramindra@example.com', phone: '081-234-0599', packageId: 'premium', status: 'pastDue', buildingCount: 3, userCount: 4, joinedAt: '2025-11-02', renewsAt: '2026-11-01' },
   { id: 'H010377', orgName: 'PAT Apartment', ownerName: 'พัชรา ทองดี', email: 'pat@example.com', phone: '081-234-0377', packageId: 'pro', status: 'active', buildingCount: 2, userCount: 3, joinedAt: '2025-11-13', renewsAt: '2027-11-12' },
   { id: 'H010489', orgName: 'หอพักพราวฟ้า', ownerName: 'พราว ฟ้าใส', email: 'prowfah@example.com', phone: '081-234-0489', packageId: 'pro', status: 'active', buildingCount: 1, userCount: 2, joinedAt: '2026-09-20', renewsAt: '2027-09-19' },
-  { id: 'H010501', orgName: 'บางแสน เพลส', ownerName: 'บัญชา แสนสุข', email: 'bangsaen@example.com', phone: '081-234-0501', packageId: 'premium', status: 'active', buildingCount: 3, userCount: 4, joinedAt: '2026-02-15', renewsAt: '2027-02-14' },
+  { id: 'H010501', orgName: 'บางแสน เพลส', ownerName: 'บัญชา แสนสุข', email: 'bangsaen@example.com', phone: '081-234-0501', packageId: 'premium', status: 'active', buildingCount: 3, userCount: 4, joinedAt: '2026-02-15', renewsAt: '2027-02-14', packageHistory: [{ packageId: 'pro', startedAt: '2026-02-15', endedAt: '2026-11-10' }, { packageId: 'premium', startedAt: '2026-11-10' }] },
 ];
 
 export const PAYMENTS: PaymentRecord[] = [

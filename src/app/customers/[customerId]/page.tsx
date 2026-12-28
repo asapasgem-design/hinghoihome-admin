@@ -8,7 +8,7 @@ import { sx } from '@/lib/sx';
 import { CUSTOMERS, ENTITLEMENTS, PACKAGES, PAYMENTS, TODAY_ISO } from '@/data/customers';
 import type { Customer, CustomerStatus } from '@/data/customers';
 import {
-  addCalendarDuration, buildTeamMembers, cycleProgress, fmtDate, formatMoney, TEAM_STATUS_LABELS,
+  addCalendarDuration, buildTeamMembers, cycleProgress, fmtDate, formatMoney, packageHistoryFor, TEAM_STATUS_LABELS,
 } from '@/lib/customers';
 import type { TeamMember, TeamMemberStatus } from '@/lib/customers';
 import {
@@ -22,7 +22,7 @@ import { SuspendAccountModal } from '@/components/SuspendAccountModal';
 import { ReactivateAccountModal } from '@/components/ReactivateAccountModal';
 import { SuspendTeamMemberModal } from '@/components/SuspendTeamMemberModal';
 
-type DetailTab = 'package' | 'team' | 'payments';
+type DetailTab = 'package' | 'team' | 'packageHistory' | 'payments';
 
 const STATUS_TONE: Record<TeamMemberStatus, 'green' | 'red' | 'yellow'> = {
   active: 'green',
@@ -187,6 +187,8 @@ export default function CustomerDetailPage() {
   const coHostCount = Math.max(customer.userCount - 1, 0);
   const usagePct = maxUsers > 0 ? Math.min(100, Math.round((customer.userCount / maxUsers) * 100)) : 0;
 
+  const packageHistory = packageHistoryFor(customer, PACKAGES);
+
   const paidPayments = customerPayments.filter((p) => p.status === 'paid');
   const currentYear = TODAY_ISO.slice(0, 4);
   const totalRevenue = paidPayments.reduce((t, p) => t + p.amount, 0);
@@ -226,6 +228,7 @@ export default function CustomerDetailPage() {
           {([
             { key: 'package' as const, label: 'แพ็คเกจ' },
             { key: 'team' as const, label: 'ทีมงาน', count: teamMembers.length },
+            { key: 'packageHistory' as const, label: 'ประวัติแพ็คเกจ' },
             { key: 'payments' as const, label: 'การชำระเงิน' },
           ]).map((t) => (
             <button
@@ -387,6 +390,40 @@ export default function CustomerDetailPage() {
                 </tbody>
               </table>
               </div>
+            </div>
+          </div>
+        )}
+
+        {tab === 'packageHistory' && (
+          <div style={sx('border: 1px solid var(--neutral-200); border-radius: var(--card-radius); padding: 16px; display: flex; flex-direction: column; gap: 12px')}>
+            <div style={sx('display: flex; align-items: center; justify-content: space-between')}>
+              <span style={sx('font-size: 13px; font-weight: 700')}>ประวัติการใช้แพ็กเกจ</span>
+              <span style={sx('font-size: 12px; color: var(--neutral-400)')}>ทั้งหมด {packageHistory.length} รายการ</span>
+            </div>
+            <div style={{ overflowX: 'auto' }}>
+              <table className="ds-table" style={sx('width: 100%; min-width: 480px; border-collapse: collapse; font-size: 14px')}>
+                <thead>
+                  <tr style={sx('text-align: left; background: var(--neutral-50); color: var(--neutral-600); font-size: 12px')}>
+                    <th scope="col" style={sx('padding: 10px 12px; font-weight: 600')}>แพ็กเกจ</th>
+                    <th scope="col" style={sx('padding: 10px 12px; font-weight: 600')}>เริ่มใช้</th>
+                    <th scope="col" style={sx('padding: 10px 12px; font-weight: 600')}>สิ้นสุด</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {packageHistory.map((entry, index) => (
+                    <tr key={`${entry.packageId}-${entry.startedAt}`} style={sx('border-top: 1px solid var(--neutral-100)')}>
+                      <td style={sx('padding: 12px')}>
+                        <span style={sx('display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--neutral-800)')}>
+                          {entry.packageName}
+                          {index === 0 && !entry.endedAt && <Badge tone="green">ใช้งานอยู่</Badge>}
+                        </span>
+                      </td>
+                      <td style={sx('padding: 12px; color: var(--neutral-700)')}>{fmtDate(entry.startedAt)}</td>
+                      <td style={sx('padding: 12px; color: var(--neutral-700)')}>{entry.endedAt ? fmtDate(entry.endedAt) : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
         )}

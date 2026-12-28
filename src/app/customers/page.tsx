@@ -99,6 +99,7 @@ function CustomersContent() {
   const [markLeadTarget, setMarkLeadTarget] = useState<EnterpriseLead | null>(null);
   const [toast, setToast] = useState<{ message: string; action?: ToastAction } | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
+  const [hoverPackage, setHoverPackage] = useState<{ x: number; y: number; name: string; keys: string[] } | null>(null);
 
   const counts = useMemo(() => countCustomers(customers, TODAY_ISO), [customers]);
   const filtered = useMemo(() => filterCustomers(customers, PACKAGES, TODAY_ISO, { query, status, packageId }), [customers, query, status, packageId]);
@@ -199,7 +200,7 @@ function CustomersContent() {
                       <th scope="col" style={sx('padding: 12px; font-weight: 600')}>สถานะ</th>
                       <th scope="col" style={sx('padding: 12px; font-weight: 600')}>เริ่มใช้</th>
                       <th scope="col" style={sx('padding: 12px; font-weight: 600')}>หมดอายุ</th>
-                      <th scope="col" style={sx('padding: 12px; font-weight: 600')}>ผู้ใช้</th>
+                      <th scope="col" style={sx('padding: 12px; font-weight: 600')}>จำนวนสิทธิ์</th>
                       <th scope="col" style={sx('padding: 12px 16px 12px 12px; font-weight: 600; text-align: right')} />
                     </tr>
                   </thead>
@@ -221,7 +222,21 @@ function CustomersContent() {
                             </Link>
                           </td>
                           <td style={sx('padding: 14px 12px')}>
-                            <PackageBadge packageId={customer.packageId} name={pkg?.name ?? customer.packageId} />
+                            <span
+                              style={sx('display: inline-block; cursor: default')}
+                              onMouseEnter={(e) => {
+                                const rect = e.currentTarget.getBoundingClientRect();
+                                setHoverPackage({
+                                  x: rect.left,
+                                  y: rect.bottom + 8,
+                                  name: pkg?.name ?? customer.packageId,
+                                  keys: customer.customEntitlementKeys ?? pkg?.entitlementKeys ?? [],
+                                });
+                              }}
+                              onMouseLeave={() => setHoverPackage(null)}
+                            >
+                              <PackageBadge packageId={customer.packageId} name={pkg?.name ?? customer.packageId} />
+                            </span>
                           </td>
                           <td style={sx('padding: 14px 12px')}><CustomerStatusBadge status={customer.status} /></td>
                           <td style={sx('padding: 14px 12px; color: var(--neutral-700)')}>{pkg?.yearlyPrice === 0 ? '-' : fmtDate(customer.joinedAt)}</td>
@@ -336,6 +351,26 @@ function CustomersContent() {
         <CustomersExportModal customers={customers} filteredCustomers={filtered} leads={leads} packages={PACKAGES} onClose={() => setExportOpen(false)} />
       )}
       {toast && <Toast message={toast.message} action={toast.action} onClose={() => setToast(null)} />}
+      {hoverPackage && (
+        <div
+          role="tooltip"
+          style={sx(`position: fixed; left: ${Math.max(12, Math.min(hoverPackage.x, (typeof window !== 'undefined' ? window.innerWidth : 1200) - 268))}px; top: ${hoverPackage.y}px; z-index: 60; width: 256px; background: #FFFFFF; border: 1px solid var(--neutral-200); border-radius: var(--card-radius); box-shadow: var(--card-shadow); padding: 12px 14px; pointer-events: none`)}
+        >
+          <b style={sx('display: block; font-size: 13px; font-weight: 700; color: var(--neutral-800); margin-bottom: 6px')}>{hoverPackage.name}</b>
+          <ul style={sx('margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px')}>
+            {hoverPackage.keys.length === 0 ? (
+              <li style={sx('font-size: 12px; color: var(--neutral-500)')}>ไม่มีฟีเจอร์ที่เปิดใช้งาน</li>
+            ) : (
+              hoverPackage.keys.map((k) => (
+                <li key={k} style={sx('display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--neutral-700)')}>
+                  <span style={sx('color: var(--green-700); font-weight: 700')}>✓</span>
+                  {ENTITLEMENTS.find((e) => e.key === k)?.label ?? k}
+                </li>
+              ))
+            )}
+          </ul>
+        </div>
+      )}
     </AdminLayout>
   );
 }
