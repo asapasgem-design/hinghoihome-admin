@@ -27,15 +27,15 @@ export function MarkLeadContactedModal({ lead, onConfirm, onClose }: MarkLeadCon
       <div role="dialog" aria-modal="true" aria-labelledby="ml-title" style={sx(dialogBox.replace('width: 460px', 'width: 440px'))}>
         <CloseButton onClick={onClose} />
         <div>
-          <h2 id="ml-title" style={sx('margin: 0; font-size: 20px; font-weight: 600')}>บันทึกว่าติดต่อแล้ว</h2>
-          <p style={sx('margin: 4px 0 0; font-size: 13.5px; color: #6B7280')}>{lead.name} · {lead.phone}</p>
+          <h2 id="ml-title" style={sx('margin: 0; font-size: 20px; font-weight: 600; line-height: 1.5; color: var(--neutral-900)')}>บันทึกว่าติดต่อแล้ว</h2>
+          <p style={sx('margin: 4px 0 0; font-size: 14px; color: var(--neutral-500)')}>{lead.name} · {lead.phone}</p>
         </div>
 
-        <label style={sx('display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: #374151')}>
-          บันทึกการติดต่อ <span style={{ color: '#DC2626' }}>*</span>
+        <label style={sx('display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: var(--neutral-700)')}>
+          บันทึกการติดต่อ <span style={{ color: 'var(--red-600)' }}>*</span>
           <textarea value={note} onChange={(e) => setNote(e.target.value)} onBlur={() => setTouched(true)} placeholder="เช่น ใช้หิ่งห้อยพรีเมี่ยมแทน หรือ ยังไม่พร้อม ขอติดต่อกลับภายหลัง" style={sx(textareaBase)} />
         </label>
-        <span style={sx(`margin-top: -10px; font-size: 12.5px; ${error ? 'color: #B91C1C; font-weight: 500;' : 'color: #9CA3AF;'}`)}>
+        <span style={sx(`margin-top: -10px; font-size: 12px; ${error ? 'color: var(--red-700); font-weight: 500;' : 'color: var(--neutral-400);'}`)}>
           {error ?? 'แสดงในคอลัมน์ "ผู้ติดต่อ / บันทึก"'}
         </span>
 

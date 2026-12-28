@@ -38,8 +38,8 @@ export function SuspendAccountModal({ customer, onConfirm, onClose }: SuspendAcc
       onClose={onClose}
       icon={<SuspendIllustration />}
       iconWidth="md"
-      title={`ระงับบัญชี ${customer.orgName}?`}
-      description={`${customer.ownerName} · ${customer.id}`}
+      title={`ระงับบัญชี ${customer.ownerName}?`}
+      description={`${customer.email} · ${customer.id}`}
       footer={
         <>
           <Button className="flex-1" onClick={onClose}>ยกเลิก</Button>
@@ -48,10 +48,10 @@ export function SuspendAccountModal({ customer, onConfirm, onClose }: SuspendAcc
       }
     >
       <div className="flex gap-2.5 rounded-control border border-danger-soft bg-danger-tint px-3.5 py-3">
-        <span aria-hidden="true" className="text-[15px] font-bold text-danger-strong">!</span>
+        <span aria-hidden="true" className="text-base font-bold text-danger-strong">!</span>
         <div className="flex flex-col gap-0.5">
-          <b className="text-[13px] text-danger-strong">ลูกค้าจะเข้าระบบไม่ได้ทันที</b>
-          <span className="text-[12.5px] leading-relaxed text-danger-strong">ผู้ใช้ทุกคนภายใต้บัญชีนี้จะถูกตัดสิทธิ์การเข้าใช้งานหลังยืนยัน</span>
+          <b className="text-sm text-danger-strong">ลูกค้าจะเข้าระบบไม่ได้ทันที</b>
+          <span className="text-xs leading-relaxed text-danger-strong">ผู้ใช้ทุกคนภายใต้บัญชีนี้จะถูกตัดสิทธิ์การเข้าใช้งานหลังยืนยัน</span>
         </div>
       </div>
 
@@ -63,16 +63,16 @@ export function SuspendAccountModal({ customer, onConfirm, onClose }: SuspendAcc
           onChange={(e) => setReason(e.target.value)}
           onBlur={() => setReasonTouched(true)}
           placeholder="เช่น ตรวจพบการใช้งานผิดเงื่อนไข อ้างอิงเคส #2481"
-          className="min-h-24 w-full resize-y rounded-control border border-line-input bg-surface px-3.5 py-2.5 text-[15px] font-normal text-ink focus:border-navy-900 focus-visible:outline-brand-yellow!"
+          className="min-h-24 w-full resize-y rounded-control border border-line-input bg-surface px-3.5 py-2.5 text-base font-normal text-ink focus:border-navy-900 focus-visible:outline-brand-yellow!"
         />
       </label>
-      <span className={`-mt-2.5 text-[12.5px] ${reasonError ? 'font-medium text-danger-strong' : 'text-muted'}`}>
+      <span className={`-mt-2.5 text-xs ${reasonError ? 'font-medium text-danger-strong' : 'text-muted'}`}>
         {reasonError ?? 'เหตุผลจะถูกบันทึกใน Audit log พร้อมชื่อผู้ดำเนินการ'}
       </span>
 
       <div className="flex gap-2.5 rounded-control bg-page px-3.5 py-3">
         <Icon name="bell" size={16} className="shrink-0 text-muted-strong" />
-        <span className="text-[12.5px] leading-relaxed text-ink">
+        <span className="text-xs leading-relaxed text-ink">
           ระบบจะแจ้งการระงับบัญชีและเหตุผลไปยัง <strong className="text-ink">{customer.email}</strong>
         </span>
       </div>

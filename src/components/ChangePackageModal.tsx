@@ -81,7 +81,7 @@ export function ChangePackageModal({ customer, packages, entitlements, todayIso,
       icon={<ChangePackageIllustration />}
       iconWidth="md"
       title="เปลี่ยนแพ็กเกจ"
-      description={`${customer.orgName} · ปัจจุบัน: ${fromPackage.name}`}
+      description={`${customer.ownerName} · ปัจจุบัน: ${fromPackage.name}`}
       footer={
         <>
           <Button className="flex-1" onClick={onClose}>ยกเลิก</Button>
@@ -102,14 +102,14 @@ export function ChangePackageModal({ customer, packages, entitlements, todayIso,
           <button
             type="button"
             onClick={() => selectActionType('upgrade')}
-            className={`h-10 flex-1 rounded-control text-[13px] font-semibold transition ${actionType === 'upgrade' ? 'bg-brand-yellow text-on-yellow' : 'text-muted-strong hover:bg-surface'}`}
+            className={`h-10 flex-1 rounded-control text-sm font-semibold transition ${actionType === 'upgrade' ? 'bg-brand-yellow text-on-yellow' : 'text-muted-strong hover:bg-surface'}`}
           >
             อัปเกรดแพ็กเกจ
           </button>
           <button
             type="button"
             onClick={() => selectActionType('downgrade')}
-            className={`h-10 flex-1 rounded-control text-[13px] font-semibold transition ${actionType === 'downgrade' ? 'bg-brand-yellow text-on-yellow' : 'text-muted-strong hover:bg-surface'}`}
+            className={`h-10 flex-1 rounded-control text-sm font-semibold transition ${actionType === 'downgrade' ? 'bg-brand-yellow text-on-yellow' : 'text-muted-strong hover:bg-surface'}`}
           >
             ดาวน์เกรดแพ็กเกจ
           </button>
@@ -143,8 +143,8 @@ export function ChangePackageModal({ customer, packages, entitlements, todayIso,
 
       {actionType === 'downgrade' && (
         <div className="flex gap-2.5 rounded-control border border-yellow-200 bg-yellow-50 px-3.5 py-3">
-          <span aria-hidden="true" className="text-[15px] text-amber-text-strong">⚠</span>
-          <span className="text-[12.5px] leading-relaxed text-amber-text-strong">การดาวน์เกรดจะมีผลเมื่อสิ้นสุดรอบปัจจุบัน และอาจทำให้ลูกค้าสูญเสียสิทธิ์การใช้งานบางอย่าง</span>
+          <span aria-hidden="true" className="text-base text-amber-text-strong">⚠</span>
+          <span className="text-xs leading-relaxed text-amber-text-strong">การดาวน์เกรดจะมีผลเมื่อสิ้นสุดรอบปัจจุบัน และอาจทำให้ลูกค้าสูญเสียสิทธิ์การใช้งานบางอย่าง</span>
         </div>
       )}
 
@@ -153,10 +153,10 @@ export function ChangePackageModal({ customer, packages, entitlements, todayIso,
         <textarea
           value={reason} onChange={(e) => setReason(e.target.value)} onBlur={() => setReasonTouched(true)}
           placeholder="เช่น ลูกค้าโทรแจ้งโอนเงินแล้ว อ้างอิงเคส #2481"
-          className="min-h-20 w-full resize-y rounded-control border border-line-input bg-surface px-3.5 py-2.5 text-[15px] font-normal text-ink focus:border-navy-900 focus-visible:outline-brand-yellow!"
+          className="min-h-20 w-full resize-y rounded-control border border-line-input bg-surface px-3.5 py-2.5 text-base font-normal text-ink focus:border-navy-900 focus-visible:outline-brand-yellow!"
         />
       </label>
-      <span className={`-mt-2.5 text-[12.5px] ${reasonError ? 'font-medium text-danger-strong' : 'text-muted'}`}>
+      <span className={`-mt-2.5 text-xs ${reasonError ? 'font-medium text-danger-strong' : 'text-muted'}`}>
         {reasonError ?? 'บันทึกใน Audit log พร้อมชื่อผู้ดำเนินการ'}
       </span>
     </Modal>

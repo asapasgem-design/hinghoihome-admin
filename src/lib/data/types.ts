@@ -3,7 +3,7 @@
 /** key ของแพ็กเกจ · 4 ตัวเดิม: "basic" | "pro" | "premium" | "enterprise" · แพ็กเกจที่แอดมินสร้าง: "pkg_<id>" */
 export type PackageKey = string;
 /** ชุดสีประจำแพ็กเกจ (ดู PACKAGE_COLORS ใน domain.ts) */
-export type PackageColor = "gray" | "yellow" | "navy" | "sky" | "green" | "purple" | "orange";
+export type PackageColor = "gray" | "yellow" | "navy" | "sky" | "green" | "purple" | "orange" | "pink" | "red" | "brown";
 export type AccountStatus =
   | "trial"
   | "active"
@@ -43,12 +43,23 @@ export interface PackageDef {
   color: PackageColor;
   /** คำอธิบายแพ็กเกจ แสดงใต้ราคาบนการ์ดฝั่งลูกค้า */
   description?: string;
+  /** หมายเหตุภายในของแอดมิน ไม่แสดงให้ลูกค้า */
+  note?: string;
+  /** ลิงก์ชำระเงินของแพ็กเกจ (http/https) */
+  paymentUrl?: string;
+  /** วันที่จัดทำ (เผยแพร่ครั้งแรก) */
+  createdAt: string;
+  /** ผู้จัดทำ */
+  createdBy: string;
   /** ลบแล้ว (ซ่อน) — เก็บไว้เพื่อให้ประวัติยังแสดงชื่อ/สีได้ */
   deletedAt?: string;
   /** เปิดขาย: แอดมินเลือกแพ็กเกจนี้ให้ลูกค้าได้ */
   onSale: boolean;
   /** แสดงในหน้าเลือกแพ็กเกจของลูกค้า (แพ็กเกจหลัก 1–3) · Enterprise = แสดงแถบติดต่อฝ่ายขาย */
   showOnWeb: boolean;
+  /** ช่วงเวลาแสดงบนเว็บ (ISO) · ไม่มี = เริ่มทันที / ไม่มีวันสิ้นสุด */
+  webFrom?: string;
+  webUntil?: string;
   features: Record<string, boolean>; // key = FeatureKey
   limits: Limits;
 }

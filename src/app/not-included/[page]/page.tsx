@@ -11,7 +11,7 @@ const NAMES: Record<string, [string, NavKey]> = {
   'customers-active': ['บัญชีลูกค้า: กรอง Active', 'customers'],
   'customers-grace': ['บัญชีลูกค้า: กรอง Grace', 'customers'],
   customer: ['รายละเอียดลูกค้า', 'customers'],
-  leads: ['คำขอติดต่อ Enterprise', 'customers'],
+  leads: ['คำขอติดต่อ', 'customers'],
   packages: ['จัดการแพ็กเกจ', 'packages'],
   revenue: ['รายได้', 'revenue'],
 };
@@ -41,8 +41,8 @@ export default async function NotIncludedPage({ params }: { params: Promise<{ pa
   }
   return (
     <AdminLayout active={active} pad={[32, 36]} gap={16}>
-      <h1 style={sx('margin: 0; font-size: 28px; font-weight: 600')}>{title}</h1>
-      <div role="status" style={sx('background: #FFFFFF; border: 1px dashed #D1D5DB; border-radius: 12px; padding: 24px; font-size: 15px; color: #374151; max-width: 640px')}>
+      <h1 style={sx('margin: 0; font-size: 24px; font-weight: 600; line-height: 1.25; color: var(--neutral-900)')}>{title}</h1>
+      <div role="status" style={sx('background: #FFFFFF; border: 1px dashed var(--neutral-300); border-radius: var(--card-radius); padding: 24px; font-size: 15px; color: var(--neutral-700); max-width: 640px')}>
         หน้านี้ไม่ได้รวมอยู่ในโปรเจกต์นี้ โปรเจกต์นี้มีเฉพาะหน้า <b>ภาพรวม</b> และ <b>ประวัติการแก้ไข</b>
         <div style={sx('display: flex; gap: 16px; margin-top: 16px; font-weight: 600')}>
           <Link href="/">← ภาพรวม</Link>

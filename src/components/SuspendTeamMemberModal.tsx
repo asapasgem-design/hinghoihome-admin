@@ -17,9 +17,9 @@ export function SuspendTeamMemberModal({ member, onConfirm, onClose }: SuspendTe
         <CloseButton onClick={onClose} />
         <div>
           <h2 id="stm-title" style={sx('margin: 0; font-size: 20px; font-weight: 600')}>ระงับผู้ใช้งานนี้?</h2>
-          <p style={sx('margin: 4px 0 0; font-size: 13.5px; color: #6B7280')}>{member.name} · {member.role}</p>
+          <p style={sx('margin: 4px 0 0; font-size: 14px; color: var(--neutral-500)')}>{member.name} · {member.role}</p>
         </div>
-        <p style={sx('margin: 0; font-size: 13.5px; line-height: 1.5; color: #374151')}>{member.name} จะไม่สามารถเข้าสู่ระบบได้จนกว่าจะเปิดใช้งานอีกครั้ง</p>
+        <p style={sx('margin: 0; font-size: 14px; line-height: 1.5; color: var(--neutral-700)')}>{member.name} จะไม่สามารถเข้าสู่ระบบได้จนกว่าจะเปิดใช้งานอีกครั้ง</p>
         <div style={sx('display: flex; gap: 10px; margin-top: 4px')}>
           <button type="button" onClick={onClose} style={{ ...sx(ghostBtn), flex: 1 }}>ยกเลิก</button>
           <button type="button" onClick={onConfirm} style={{ ...sx(dangerBtn), flex: 1 }}>ระงับการใช้งาน</button>

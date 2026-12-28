@@ -1,6 +1,7 @@
 // ข้อมูลสมมติ ย้ายมาจากบล็อก `class Component` ใน hhh-admin-handoff/reference/*.dc.html
 // ตัวเลขเหล่านี้ไม่ใช่ข้อมูลจริงของธุรกิจ
 
+import { LINKED_PAYMENTS } from "@/data/customers";
 import type {
   Account,
   ActivityLog,
@@ -32,6 +33,8 @@ const all = (on: string[]) =>
 export const PACKAGES: PackageDef[] = [
   {
     key: "basic",
+    createdAt: "2025-06-02T10:00:00+07:00", // วันที่และผู้จัดทำเป็นตัวอย่าง
+    createdBy: "Admin A",
     name: "หิ่งห้อยเบสิค",
     order: 0,
     color: "gray",
@@ -46,7 +49,10 @@ export const PACKAGES: PackageDef[] = [
   },
   {
     key: "pro",
+    createdAt: "2025-06-02T10:00:00+07:00", // วันที่และผู้จัดทำเป็นตัวอย่าง
+    createdBy: "Admin A",
     name: "หิ่งห้อยโปร",
+    paymentUrl: "https://example.com/pay/pro", // ลิงก์ตัวอย่าง
     order: 1,
     color: "yellow",
     description: "ออกบิลอัตโนมัติ และดูการใช้ไฟฟ้าอย่างอิสระ",
@@ -61,7 +67,10 @@ export const PACKAGES: PackageDef[] = [
   },
   {
     key: "premium",
-    name: "หิ่งห้อยพรีเมียม",
+    createdAt: "2025-06-02T10:00:00+07:00", // วันที่และผู้จัดทำเป็นตัวอย่าง
+    createdBy: "Admin A",
+    name: "หิ่งห้อยพรีเมี่ยม",
+    paymentUrl: "https://example.com/pay/premium", // ลิงก์ตัวอย่าง
     order: 2,
     color: "navy",
     description: "ตรวจสอบสลิปโอนเงินได้ทันที",
@@ -74,10 +83,82 @@ export const PACKAGES: PackageDef[] = [
     // HANDOFF §5: การ์ดเขียน 3 แต่ตารางเขียน 5 — ใช้ 5 จนกว่าทีมจะยืนยัน
     limits: { users: 5, customRoles: 4 },
   },
+  // ตัวอย่างสำหรับลองดูการเลื่อนในหน้าเว็บ (ชื่อ/ราคาสมมติ) — ลบได้เมื่อมีข้อมูลจริง
+  {
+    key: "plus",
+    createdAt: "2026-02-16T10:00:00+07:00", // วันที่และผู้จัดทำเป็นตัวอย่าง
+    createdBy: "Admin B",
+    name: "หิ่งห้อยพลัส",
+    order: 3,
+    color: "green",
+    description: "จัดการบิลและผู้เช่าครบในที่เดียว",
+    priceYearly: 4800,
+    durationMonths: 12,
+    placeLimit: null,
+    onSale: true,
+    showOnWeb: true,
+    webUntil: "2026-12-31T23:59:00+07:00",
+    features: all(["tenant", "meter", "report", "analytics", "billing", "mypower"]),
+    limits: { users: 8, customRoles: 4 },
+  },
+  {
+    key: "max",
+    createdAt: "2026-10-20T10:00:00+07:00", // วันที่และผู้จัดทำเป็นตัวอย่าง
+    createdBy: "Admin A",
+    name: "หิ่งห้อยแม็กซ์",
+    order: 4,
+    color: "purple",
+    description: "ครบทุกฟีเจอร์ สำหรับหอพักหลายอาคาร",
+    priceYearly: 6000,
+    durationMonths: 12,
+    placeLimit: null,
+    onSale: true,
+    showOnWeb: true,
+    webFrom: "2027-01-01T00:00:00+07:00",
+    webUntil: "2027-03-31T23:59:00+07:00",
+    features: all(["tenant", "meter", "report", "analytics", "billing", "slip", "mypower"]),
+    limits: { users: 10, customRoles: 4 },
+  },
+  {
+    key: "promo",
+    createdAt: "2026-08-17T10:00:00+07:00", // วันที่และผู้จัดทำเป็นตัวอย่าง
+    createdBy: "Admin B",
+    name: "หิ่งห้อยโปรปลายฝน",
+    order: 5,
+    color: "orange",
+    description: "โปรโมชันช่วงหน้าฝน",
+    priceYearly: 2400,
+    durationMonths: 12,
+    placeLimit: null,
+    onSale: true,
+    showOnWeb: true,
+    webFrom: "2026-09-01T00:00:00+07:00",
+    webUntil: "2026-10-31T23:59:00+07:00",
+    features: all(["tenant", "meter", "report"]),
+    limits: { users: 3, customRoles: 2 },
+  },
+  {
+    key: "lite",
+    createdAt: "2026-05-11T10:00:00+07:00", // วันที่และผู้จัดทำเป็นตัวอย่าง
+    createdBy: "Admin A",
+    name: "หิ่งห้อยไลต์",
+    order: 6,
+    color: "sky",
+    description: "สำหรับหอพักขนาดเล็ก",
+    priceYearly: 1800,
+    durationMonths: 12,
+    placeLimit: null,
+    onSale: true,
+    showOnWeb: false,
+    features: all(["tenant", "meter", "report"]),
+    limits: { users: 3, customRoles: 2 },
+  },
   {
     key: "enterprise",
-    name: "Enterprise",
-    order: 3,
+    createdAt: "2025-06-02T10:00:00+07:00", // วันที่และผู้จัดทำเป็นตัวอย่าง
+    createdBy: "Admin A",
+    name: "แพ็กเกจเฉพาะลูกค้า",
+    order: 7,
     color: "sky",
     description: "สำหรับเครือข่ายหลายอาคาร · เชื่อมต่อระบบผ่าน API · กำหนดสิทธิ์ผู้ใช้ตามสัญญา",
     priceYearly: null, // ตามสัญญา
@@ -104,7 +185,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010042",
     name: "บ้านสุขใจ",
-    ownerName: "ตรีตรีตรี",
+    ownerName: "สมหญิง ใจดี",
     phoneMasked: "08x-xxx-4421",
     email: "owner@baansukjai.example",
     buildings: ["ตึก A", "ตึก B"],
@@ -119,7 +200,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010118",
     name: "ทาโกะ เรสซิเดนท์",
-    ownerName: "คุณทาโกะ",
+    ownerName: "ธีรเดช วงศ์สุวรรณ",
     phoneMasked: "09x-xxx-1180",
     buildings: ["อาคาร 1", "อาคาร 2", "อาคาร 3"],
     package: "premium",
@@ -140,7 +221,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010203",
     name: "คณจอย หาดใหญ่",
-    ownerName: "คุณจอย",
+    ownerName: "จอย สุขสมบูรณ์",
     phoneMasked: "08x-xxx-2031",
     buildings: ["หาดใหญ่"],
     package: "pro",
@@ -154,7 +235,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010256",
     name: "Meesook",
-    ownerName: "คุณมีสุข",
+    ownerName: "มีสุข ยินดี",
     phoneMasked: "06x-xxx-2560",
     buildings: ["Meesook"],
     package: "basic",
@@ -175,7 +256,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010311",
     name: "The Proud residence",
-    ownerName: "คุณพราวด์",
+    ownerName: "ปรียา ภูมิใจ",
     phoneMasked: "08x-xxx-3110",
     buildings: ["Proud 1", "Proud 2"],
     package: "premium",
@@ -189,7 +270,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010377",
     name: "PAT Apartment",
-    ownerName: "คุณแพท",
+    ownerName: "พัชรี อุดมสุข",
     phoneMasked: "09x-xxx-3771",
     buildings: ["PAT"],
     package: "pro",
@@ -202,7 +283,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010402",
     name: "AMARIN",
-    ownerName: "คุณอมริน",
+    ownerName: "อมรินทร์ แสงทอง",
     phoneMasked: "08x-xxx-4020",
     buildings: ["AMARIN"],
     package: "basic",
@@ -215,7 +296,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010455",
     name: "บ้านสวนเรสซิเดนซ์",
-    ownerName: "คุณสวน",
+    ownerName: "ธนกร สวนทอง",
     phoneMasked: "02x-xxx-4550",
     buildings: ["สวน 1", "สวน 2", "สวน 3", "สวน 4", "สวน 5", "สวน 6"],
     package: "enterprise",
@@ -231,7 +312,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010489",
     name: "หอพักพราวฟ้า",
-    ownerName: "คุณพราว",
+    ownerName: "พราวพิมพ์ ฟ้าใส",
     phoneMasked: "08x-xxx-4890",
     buildings: ["พราวฟ้า"],
     package: "pro",
@@ -244,7 +325,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010501",
     name: "บางแสน เพลส",
-    ownerName: "คุณแสน",
+    ownerName: "แสนดี มีทรัพย์",
     phoneMasked: "09x-xxx-5010",
     buildings: ["บางแสน 1", "บางแสน 2"],
     package: "premium",
@@ -257,7 +338,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010512",
     name: "ศรีนครินทร์ แมนชั่น",
-    ownerName: "คุณศรี",
+    ownerName: "ศรีสุดา นครชัย",
     phoneMasked: "08x-xxx-5120",
     buildings: ["ศรีนครินทร์"],
     package: "basic",
@@ -270,7 +351,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010527",
     name: "เดอะ ริเวอร์ไซด์",
-    ownerName: "คุณริว",
+    ownerName: "วริศรา สายธาร",
     phoneMasked: "06x-xxx-5270",
     buildings: ["Riverside"],
     package: "pro",
@@ -284,7 +365,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010533",
     name: "ลุมพินี ดอร์ม",
-    ownerName: "คุณลุม",
+    ownerName: "ลัดดา พินิจนัย",
     phoneMasked: "08x-xxx-5330",
     buildings: ["ลุมพินี"],
     package: "pro",
@@ -297,7 +378,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010540",
     name: "ภูเก็ต ซีวิว",
-    ownerName: "คุณภู",
+    ownerName: "ภูมิพัฒน์ ทะเลงาม",
     phoneMasked: "09x-xxx-5400",
     buildings: ["Seaview A", "Seaview B"],
     package: "premium",
@@ -310,7 +391,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010556",
     name: "บ้านเพื่อนนักศึกษา",
-    ownerName: "คุณเพื่อน",
+    ownerName: "เพียงใจ รักเรียน",
     phoneMasked: "08x-xxx-5560",
     buildings: ["บ้านเพื่อน"],
     package: "basic",
@@ -323,7 +404,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010561",
     name: "นิมมาน เฮาส์",
-    ownerName: "คุณนิม",
+    ownerName: "นิรมล มานะ",
     phoneMasked: "09x-xxx-5610",
     buildings: ["นิมมาน"],
     package: "pro",
@@ -337,7 +418,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010578",
     name: "สุขุมวิท 101 เรสซิเดนซ์",
-    ownerName: "คุณสุข",
+    ownerName: "สุขสันต์ วงศ์ไพศาล",
     phoneMasked: "02x-xxx-5780",
     buildings: ["อาคาร A", "อาคาร B", "อาคาร C"],
     package: "premium",
@@ -350,7 +431,7 @@ export const ACCOUNTS: Account[] = [
   {
     id: "H010584",
     name: "ขอนแก่น ลิฟวิ่ง",
-    ownerName: "คุณแก่น",
+    ownerName: "แก่นนคร ขอนทอง",
     phoneMasked: "08x-xxx-5840",
     buildings: ["ขอนแก่น"],
     package: "pro",
@@ -376,21 +457,26 @@ export const PAYMENTS: Payment[] = [
   { id: "P-2611-012", accountId: "H010377", package: "pro", type: "renew", label: "ต่ออายุ", amount: 3600, paidAt: "2026-11-12T11:02:00+07:00", by: "customer", method: "QR PromptPay", receiptNo: "RC-2569-1112" },
   { id: "P-2611-010", accountId: "H010501", package: "premium", type: "upgrade", label: "อัปเกรดจากโปร", amount: 600, paidAt: "2026-11-10T10:00:00+07:00", by: "Admin A", method: "True Money Wallet", receiptNo: "RC-2569-1110" },
   { id: "P-2611-008", accountId: "H010455", package: "enterprise", type: "new", label: "สัญญาใหม่", discount: 3750, amount: 71250, paidAt: "2026-11-08T09:00:00+07:00", by: "Admin B", method: "บัตรเครดิต", receiptNo: "RC-2569-1108" },
+  { id: "P-2611-005", accountId: "H010585", package: "pro", type: "renew", label: "ต่ออายุ", amount: 3600, paidAt: "2026-11-05T09:00:00+07:00", by: "customer", method: "QR PromptPay", receiptNo: "TXN-8800" },
   { id: "P-2611-003", accountId: "H010118", package: "premium", type: "renew", label: "ต่ออายุ", amount: 4200, paidAt: "2026-11-03T09:00:00+07:00", by: "customer", method: "QR PromptPay", receiptNo: "RC-2569-1103" },
-  { id: "P-2609-028", accountId: "H010042", package: "pro", type: "new", label: "ซื้อหลังทดลองใช้", amount: 3600, paidAt: "2026-09-28T10:12:00+07:00", by: "customer", method: "QR PromptPay", receiptNo: "RC-2569-0912" },
+  { id: "P-2609-028", accountId: "H010042", package: "pro", type: "renew", label: "ต่ออายุ", amount: 3600, paidAt: "2026-09-28T10:12:00+07:00", by: "customer", method: "บัตรเครดิต", receiptNo: "TXN-8842" },
   { id: "P-2609-020", accountId: "H010489", package: "pro", type: "new", label: "ซื้อใหม่", discount: 360, amount: 3240, paidAt: "2026-09-20T13:00:00+07:00", by: "Admin A", method: "True Money Wallet", receiptNo: "RC-2569-0920" },
+  ...LINKED_PAYMENTS.map((p): Payment => ({
+    id: p.id, accountId: p.customerId, package: p.packageId, type: "new", label: "ซื้อใหม่", amount: p.amount,
+    paidAt: `${p.date}T10:00:00+07:00`, by: "customer", method: p.method, receiptNo: p.invoiceNo,
+  })),
 ];
 
 /** ชื่อ Account ที่อยู่ในรายการชำระแต่ไม่อยู่ในรายชื่อลูกค้าตัวอย่าง */
 export const EXTRA_ACCOUNT_NAMES: Record<string, string> = {
-  H010501: "บางแสน เพลส",
-  H010489: "หอพักพราวฟ้า",
+  H010501: "แสนดี มีทรัพย์",
+  H010489: "พราวพิมพ์ ฟ้าใส",
 };
 
 /** ราคาที่ลูกค้าจ่ายจริงในแต่ละช่วง (ใช้สร้างข้อมูลตัวอย่างเท่านั้น — หน้าจอไม่ได้คูณราคาปัจจุบัน) */
 const PAID_PRICE = { pro: 3600, premium: 4200 };
 
-// [โปร, พรีเมียม, Enterprise จำนวน, Enterprise ยอดตามสัญญา, ไม่ต่ออายุ โปร, ไม่ต่ออายุ พรีเมียม, ไม่ต่ออายุ Enterprise]
+// [โปร, พรีเมี่ยม, Enterprise จำนวน, Enterprise ยอดตามสัญญา, ไม่ต่ออายุ โปร, ไม่ต่ออายุ พรีเมี่ยม, ไม่ต่ออายุ Enterprise]
 export const MONTHLY_REVENUE: MonthlyRevenue[] = [
   [6, 3, 0, 0, 1, 0, 0], [8, 4, 0, 0, 0, 1, 0], [7, 5, 2, 60000, 2, 0, 0], [9, 5, 0, 0, 1, 0, 0],
   [10, 6, 0, 0, 1, 1, 0], [12, 6, 0, 0, 2, 0, 0], [9, 7, 1, 45000, 0, 1, 1], [11, 6, 0, 0, 1, 0, 0],
@@ -470,7 +556,7 @@ export const ACTIVITY: ActivityLog[] = [
   act("L-0010", "2026-11-11T16:45:00+07:00", "H010118", ["Admin B", "ทีม Support"], "ผู้ใช้งาน +1 ถึง 31 ธ.ค. 2569 · “เปิดตึกใหม่ ขอเพิ่มชั่วคราว”", "admin", false, "ผู้ใช้งาน 5", "ผู้ใช้งาน 6", "Admin Portal"),
   act("L-0009", "2026-11-10T09:05:00+07:00", "H010042", ["ตรีตรีตรี", "เจ้าของ"], "สร้างตำแหน่ง “แม่บ้าน” (7/24 สิทธิ์)", "team", false, "ตำแหน่งที่สร้างเอง 2/4", "3/4", "เว็บหลังบ้าน"),
   act("L-0008", "2026-11-09T15:12:00+07:00", "H010118", ["พี่ซี", "ผู้จัดการ"], "แก้ตำแหน่ง “บัญชี”: เปิดยกเลิกการชำระ (ได้รับคำเตือนชุดเสี่ยง)", "team", true, "payment.cancel ปิด", "payment.cancel เปิด", "เว็บหลังบ้าน"),
-  act("L-0007", "2026-11-08T00:00:00+07:00", "H010311", ["ระบบ", "อัตโนมัติ"], "หิ่งห้อยพรีเมียมหมดอายุ → เข้า Grace Period 7 วัน", "package", false, "ใช้งาน", "Grace Period", "ระบบ"),
+  act("L-0007", "2026-11-08T00:00:00+07:00", "H010311", ["ระบบ", "อัตโนมัติ"], "หิ่งห้อยพรีเมี่ยมหมดอายุ → เข้า Grace Period 7 วัน", "package", false, "ใช้งาน", "Grace Period", "ระบบ"),
   act("L-0006", "2026-11-03T15:40:00+07:00", "H010042", ["คุณดี", "บัญชี"], "ยกเลิกการชำระ ห้อง 201", "money", true, "ชำระแล้ว", "ค้างชำระ", "เว็บหลังบ้าน"),
   act("L-0005", "2026-11-01T10:30:00+07:00", "H010256", ["Admin A", "ทีม Sales"], "เปิด Analytics พิเศษถึง 31 ธ.ค. 2569 · “ทดลองก่อนอัปเกรด”", "admin", false, "Analytics ปิด (เบสิค)", "Analytics เปิด · พิเศษ", "Admin Portal"),
   act("L-0004", "2026-10-30T13:18:00+07:00", "H010118", ["น้องบี", "เจ้าหน้าที่"], "ยกเลิกใบแจ้งหนี้ INV-E ห้อง 305 → ถูกบล็อก ไม่มีสิทธิ์", "money", true, "—", "ไม่ได้ทำรายการ (ด่านตำแหน่ง)", "เว็บหลังบ้าน", true),

@@ -37,7 +37,7 @@ export function Segmented<K extends string>({
 }) {
   const { refs, onKeyDown, tabIndex } = useRadioKeys(options, value, onChange);
   return (
-    <span role="radiogroup" aria-label={label} className="inline-flex gap-0.5 rounded-[10px] bg-line-soft p-0.75">
+    <span role="radiogroup" aria-label={label} className="inline-flex gap-0.5 rounded-xl bg-line-soft p-0.75">
       {options.map((o, i) => {
         const on = o.key === value;
         return (
@@ -98,7 +98,7 @@ export function RadioCards<K extends string>({
             tabIndex={tabIndex(o.key, i)}
             onClick={() => onChange(o.key)}
             onKeyDown={(e) => onKeyDown(e, i)}
-            className={`flex flex-col gap-1 rounded-[14px] px-4 py-3.5 text-left transition ${
+            className={`flex flex-col gap-1 rounded-card px-4 py-3.5 text-left transition ${
               on
                 ? danger
                   ? "border-2 border-danger bg-danger-tint"
@@ -130,7 +130,7 @@ export function Stepper({
 }) {
   const clamp = (v: number) => Math.min(max, Math.max(min, v));
   const btn =
-    "flex size-11 items-center justify-center rounded-[10px] border border-line-input bg-surface text-lg font-semibold hover:bg-page disabled:cursor-not-allowed disabled:text-line-input";
+    "flex size-11 items-center justify-center rounded-xl border border-line-input bg-surface text-lg font-semibold hover:bg-page disabled:cursor-not-allowed disabled:text-line-input";
   return (
     <span className="inline-flex items-center gap-2">
       <button type="button" className={btn} aria-label={`ลด ${label}`} disabled={value <= min} onClick={() => onChange(clamp(value - 1))}>
@@ -147,7 +147,7 @@ export function Stepper({
           const n = Number.parseInt(e.target.value, 10);
           if (!Number.isNaN(n)) onChange(clamp(n));
         }}
-        className="h-11 w-16 rounded-[10px] border border-line-input text-center text-[17px] font-semibold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+        className="h-11 w-16 rounded-xl border border-line-input text-center text-lg font-semibold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
       />
       <button type="button" className={btn} aria-label={`เพิ่ม ${label}`} disabled={value >= max} onClick={() => onChange(clamp(value + 1))}>
         +

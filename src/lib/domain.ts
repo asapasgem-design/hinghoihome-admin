@@ -20,9 +20,9 @@ export const PACKAGE_COLORS: Record<
   gray: {
     label: "เทา",
     badge: "bg-line-soft text-navy-700",
-    card: "border-[#F5C542] bg-[linear-gradient(165deg,#FFF4C7_0%,#FFFFFF_38%)] text-ink",
+    card: "border-[#D1D5DB] bg-[linear-gradient(165deg,#E5E7EB_0%,#F3F4F6_42%,#FFFFFF_100%)] text-ink",
     dark: false,
-    bar: "#9CA3AF",
+    bar: "var(--neutral-400)",
   },
   yellow: {
     label: "เหลือง",
@@ -36,7 +36,7 @@ export const PACKAGE_COLORS: Record<
     badge: "bg-navy-900 text-brand-yellow",
     card: "border-brand-yellow bg-[linear-gradient(165deg,#4B5563_0%,#1F2A37_42%,#191E29_100%)] text-white",
     dark: true,
-    bar: "#1F2A37",
+    bar: "var(--hhh-navy)",
   },
   sky: {
     label: "ฟ้า",
@@ -65,6 +65,27 @@ export const PACKAGE_COLORS: Record<
     card: "border-[#FDBA8C] bg-[linear-gradient(165deg,#FCD9BD_0%,#FFF8F1_42%,#FFFFFF_100%)] text-ink",
     dark: false,
     bar: "#FF5A1F",
+  },
+  pink: {
+    label: "ชมพู",
+    badge: "bg-[#FCE8F3] text-[#99154B]",
+    card: "border-[#F8B4D9] bg-[linear-gradient(165deg,#FAD1E8_0%,#FDF2F8_42%,#FFFFFF_100%)] text-ink",
+    dark: false,
+    bar: "#E74694",
+  },
+  red: {
+    label: "แดง",
+    badge: "bg-[#FBD5D5] text-[#771D1D]",
+    card: "border-[#F05252] bg-[linear-gradient(165deg,#F89B9B_0%,#FBD5D5_42%,#FEF2F2_100%)] text-ink",
+    dark: false,
+    bar: "#E02424",
+  },
+  brown: {
+    label: "น้ำตาล",
+    badge: "bg-[#F1E4D8] text-[#6B3F1D]",
+    card: "border-[#D6B89C] bg-[linear-gradient(165deg,#EBD9C8_0%,#F9F3EE_42%,#FFFFFF_100%)] text-ink",
+    dark: false,
+    bar: "#96633B",
   },
 };
 
@@ -97,10 +118,10 @@ export function packageBadge(key: PackageKey): { label: string; className: strin
 export const STATUS_BADGE: Record<AccountStatus, { label: string; className: string }> = {
   trial: { label: "ทดลองใช้", className: "bg-info-soft text-info" },
   active: { label: "ใช้งาน", className: "bg-success-soft text-success" },
-  expiring_soon: { label: "ใกล้หมดอายุ", className: "bg-warn-soft text-amber-text-strong" },
-  grace: { label: "Grace Period", className: "bg-pro-soft text-amber-text-strong" },
+  expiring_soon: { label: "ใกล้หมดอายุ", className: "bg-orange-100 text-orange-800" },
+  grace: { label: "Grace Period", className: "bg-yellow-100 text-yellow-800" },
   expired: { label: "หมดอายุ", className: "bg-danger-soft text-danger-strong" },
-  suspended: { label: "ระงับชั่วคราว", className: "bg-line-soft text-navy-700" },
+  suspended: { label: "ระงับชั่วคราว", className: "bg-neutral-100 text-neutral-800" },
   deleted: { label: "ลบแล้ว", className: "bg-danger-soft text-danger-strong" },
 };
 
@@ -230,3 +251,23 @@ export function currentPeriodStart(account: Account, pkg?: Pick<PackageDef, "dur
 export function packageRank(key: PackageKey, pkgs: PackageDef[]): number {
   return activePackages(pkgs).findIndex((p) => p.key === key);
 }
+
+export interface WebWindow {
+  showOnWeb: boolean;
+  webFrom?: string;
+  webUntil?: string;
+}
+
+/** สถานะบนเว็บลูกค้า ณ เวลา nowIso: ปิด / ยังไม่ถึงเวลา / แสดงอยู่ / หมดช่วง */
+export function webState(p: WebWindow, nowIso: string): "off" | "scheduled" | "live" | "ended" {
+  if (!p.showOnWeb) return "off";
+  const t = Date.parse(nowIso);
+  if (p.webUntil && Date.parse(p.webUntil) <= t) return "ended";
+  return p.webFrom && Date.parse(p.webFrom) > t ? "scheduled" : "live";
+}
+
+/** สวิตช์ "แสดงบนเว็บ" ถือว่าเปิด: แสดงอยู่หรือตั้งเวลาไว้ · หมดช่วงแล้ว = ปิด */
+export const isOnWeb = (p: WebWindow, nowIso: string) => ["live", "scheduled"].includes(webState(p, nowIso));
+
+/** แสดงอยู่และไม่มีวันสิ้นสุด — ต้องมีอย่างน้อย 1 แพ็กเกจ หน้าเว็บจะได้ไม่ว่างเองเมื่อหมดช่วง */
+export const isAlwaysOnWeb = (p: WebWindow, nowIso: string) => webState(p, nowIso) === "live" && !p.webUntil;
