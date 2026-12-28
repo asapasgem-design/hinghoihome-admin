@@ -8,7 +8,7 @@ import { sx } from '@/lib/sx';
 import { CUSTOMERS, ENTITLEMENTS, PACKAGES, PAYMENTS, TODAY_ISO } from '@/data/customers';
 import type { Customer, CustomerStatus } from '@/data/customers';
 import {
-  addCalendarDuration, buildProperties, buildTeamMembers, cycleProgress, daysLeft, fmtDate, formatMoney, packageHistoryFor, remainingDaysLabel, TEAM_STATUS_LABELS,
+  buildProperties, buildTeamMembers, cycleProgress, daysLeft, fmtDate, formatMoney, packageHistoryFor, remainingDaysLabel, TEAM_STATUS_LABELS,
 } from '@/lib/customers';
 import type { TeamMemberStatus } from '@/lib/customers';
 import {
@@ -127,17 +127,17 @@ export default function CustomerDetailPage() {
   const updateCustomer = (patch: Partial<Customer>) => setCustomers((prev) => prev.map((c) => (c.id === customer.id ? { ...c, ...patch } : c)));
 
   const confirmChangePackage = (input: ChangePackageInput) => {
-    updateCustomer({ packageId: input.toPackageId });
-    setToast(`เปลี่ยนแพ็กเกจของ ${customer.ownerName} เป็นสำเร็จ`);
+    const toPackageName = PACKAGES.find((p) => p.id === input.toPackageId)?.name ?? '';
+    updateCustomer({ packageId: input.toPackageId, renewsAt: input.endIso, trialEndsAt: undefined });
+    const whenLabel = input.effectiveMode === 'immediate' ? 'มีผลทันที' : `มีผลตั้งแต่ ${fmtDate(input.startIso)}`;
+    setToast(`เปลี่ยนแพ็กเกจของ ${customer.ownerName} เป็น ${toPackageName} สำเร็จ (${whenLabel})`);
     setChangePackageOpen(false);
   };
 
   const confirmRenew = (input: RenewCustomerInput) => {
-    const base = customer.renewsAt ?? customer.trialEndsAt ?? TODAY_ISO;
-    const nextRenewsAt = addCalendarDuration(base, input.durationValue, input.durationUnit);
     const nextStatus: CustomerStatus = customer.status === 'grace' || customer.status === 'expired' || customer.status === 'pastDue' ? 'active' : customer.status;
-    updateCustomer({ renewsAt: nextRenewsAt, trialEndsAt: undefined, status: nextStatus, graceDaysLeft: undefined });
-    setToast(`ต่ออายุ ${customer.ownerName} ถึง ${fmtDate(nextRenewsAt)} แล้ว`);
+    updateCustomer({ renewsAt: input.endIso, trialEndsAt: undefined, status: nextStatus, graceDaysLeft: undefined });
+    setToast(`ต่ออายุ ${customer.ownerName} ถึง ${fmtDate(input.endIso)} แล้ว`);
     setRenewOpen(false);
   };
 

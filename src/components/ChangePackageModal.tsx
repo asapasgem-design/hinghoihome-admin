@@ -3,14 +3,20 @@
 import { useMemo, useState } from 'react';
 import Image from 'next/image';
 import { Button, Select } from '@/components/ui';
+import { DateField } from '@/components/ui/DateField';
 import { Modal } from '@/components/ui/Modal';
 import '@/app/admin/admin.css';
 import type { ChangePackageActionType, Customer, PackageEntitlement, PackageTier } from '@/data/customers';
-import { computeChangePackageImpact, currentExpirySummary, fmtDate, formatMoney, formatYearlyPrice, tierRank, validateReason } from '@/lib/customers';
+import { addCalendarDuration, computeChangePackageImpact, currentExpirySummary, fmtDate, formatMoney, formatYearlyPrice, tierRank, validateReason } from '@/lib/customers';
+
+export type ChangePackageEffectiveMode = 'immediate' | 'scheduled';
 
 export interface ChangePackageInput {
   actionType: ChangePackageActionType;
   toPackageId: string;
+  effectiveMode: ChangePackageEffectiveMode;
+  startIso: string;
+  endIso: string;
   reason: string;
 }
 
@@ -36,6 +42,18 @@ function KeyValueRow({ label, children }: { label: string; children: React.React
   );
 }
 
+const toPicker = (dateOnly: string) => new Date(`${dateOnly}T12:00`).toISOString();
+const fromPicker = (picked: string): string => {
+  const d = new Date(picked);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+};
+
+const EFFECTIVE_MODES: { key: ChangePackageEffectiveMode; label: string }[] = [
+  { key: 'immediate', label: 'มีผลทันที' },
+  { key: 'scheduled', label: 'แบบกำหนดเวลา' },
+];
+
 export function ChangePackageModal({ customer, packages, entitlements, todayIso, onConfirm, onClose }: ChangePackageModalProps) {
   const fromPackage = packages.find((p) => p.id === customer.packageId) ?? packages[0];
   const currentExpiryIso = customer.renewsAt ?? customer.trialEndsAt;
@@ -49,6 +67,13 @@ export function ChangePackageModal({ customer, packages, entitlements, todayIso,
     [actionType, packages, fromPackage.yearlyPrice],
   );
   const [toPackageId, setToPackageId] = useState(targetOptions[0]?.id ?? '');
+
+  const [effectiveMode, setEffectiveMode] = useState<ChangePackageEffectiveMode>('immediate');
+  const tomorrowIso = addCalendarDuration(todayIso, 1, 'day');
+  const [startIso, setStartIso] = useState(todayIso);
+  const baseEndIso = currentExpiryIso && currentExpiryIso > todayIso ? currentExpiryIso : addCalendarDuration(todayIso, 1, 'year');
+  const [endIso, setEndIso] = useState(baseEndIso);
+
   const [reason, setReason] = useState('');
   const [reasonTouched, setReasonTouched] = useState(false);
 
@@ -62,16 +87,22 @@ export function ChangePackageModal({ customer, packages, entitlements, todayIso,
     setToPackageId(nextOptions[0]?.id ?? '');
   };
 
+  const selectEffectiveMode = (next: ChangePackageEffectiveMode) => {
+    setEffectiveMode(next);
+    setStartIso(next === 'immediate' ? todayIso : tomorrowIso);
+  };
+
   const toPackage = targetOptions.find((p) => p.id === toPackageId);
   const impact = toPackage ? computeChangePackageImpact(actionType, fromPackage, toPackage, entitlementLabels) : null;
 
+  const rangeError = endIso <= startIso ? 'วันสิ้นสุดต้องอยู่หลังวันที่เริ่มมีผล' : null;
   const reasonError = reasonTouched ? validateReason(reason) : null;
-  const canConfirm = validateReason(reason) === null && Boolean(toPackageId);
+  const canConfirm = rangeError === null && validateReason(reason) === null && Boolean(toPackageId);
 
   const handleConfirm = () => {
     setReasonTouched(true);
     if (!canConfirm) return;
-    onConfirm({ actionType, toPackageId, reason: reason.trim() });
+    onConfirm({ actionType, toPackageId, effectiveMode, startIso, endIso, reason: reason.trim() });
   };
 
   return (
@@ -126,9 +157,56 @@ export function ChangePackageModal({ customer, packages, entitlements, todayIso,
         </Select>
       </label>
 
+      <div className="flex flex-col gap-2">
+        <span className="text-sm font-semibold">2. ช่วงเวลาที่มีผล</span>
+        <div className="flex gap-1 rounded-control border border-line bg-page p-1">
+          {EFFECTIVE_MODES.map((m) => (
+            <button
+              key={m.key}
+              type="button"
+              onClick={() => selectEffectiveMode(m.key)}
+              className={`h-10 flex-1 rounded-control text-sm font-semibold transition ${effectiveMode === m.key ? 'bg-brand-yellow text-on-yellow' : 'text-muted-strong hover:bg-surface'}`}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        {effectiveMode === 'scheduled' ? (
+          <DateField
+            label="วันที่เริ่มมีผล"
+            value={toPicker(startIso)}
+            min={tomorrowIso}
+            prefix=""
+            onChange={(picked) => {
+              if (!picked) return;
+              const next = fromPicker(picked);
+              setStartIso(next);
+              if (endIso <= next) setEndIso(addCalendarDuration(next, 1, 'year'));
+            }}
+          />
+        ) : (
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-semibold">วันที่เริ่มมีผล</span>
+            <div className="flex h-11 items-center rounded-xl border border-line-input bg-page px-4 text-sm text-muted-strong">{fmtDate(todayIso)} (วันนี้)</div>
+          </div>
+        )}
+        <DateField
+          label="วันสิ้นสุด (หมดอายุใหม่)"
+          value={toPicker(endIso)}
+          min={addCalendarDuration(startIso, 1, 'day')}
+          prefix=""
+          onChange={(picked) => picked && setEndIso(fromPicker(picked))}
+        />
+      </div>
+      {rangeError && <span className="-mt-2.5 text-xs text-danger">{rangeError}</span>}
+
       {impact && (
         <div className="flex flex-col gap-2 rounded-control bg-page px-3.5 py-3">
-          <KeyValueRow label="มีผล">{impact.effectiveDateLabel}</KeyValueRow>
+          <KeyValueRow label="มีผล">{effectiveMode === 'immediate' ? 'ทันทีหลังยืนยัน' : `ตั้งแต่ ${fmtDate(startIso)}`}</KeyValueRow>
+          <KeyValueRow label="หมดอายุใหม่">{rangeError ? '-' : fmtDate(endIso)}</KeyValueRow>
           <KeyValueRow label="ผลต่อราคา/ปี">
             {impact.priceDelta === null ? 'ตามสัญญา' : impact.priceDelta === 0 ? 'ไม่เปลี่ยนแปลง' : `${impact.priceDelta > 0 ? '+' : ''}${formatMoney(impact.priceDelta)} บาท`}
           </KeyValueRow>
