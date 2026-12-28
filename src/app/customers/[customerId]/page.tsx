@@ -8,7 +8,7 @@ import { sx } from '@/lib/sx';
 import { CUSTOMERS, ENTITLEMENTS, PACKAGES, PAYMENTS, TODAY_ISO } from '@/data/customers';
 import type { Customer, CustomerStatus } from '@/data/customers';
 import {
-  addCalendarDuration, buildTeamMembers, cycleProgress, fmtDate, formatMoney, packageHistoryFor, TEAM_STATUS_LABELS,
+  addCalendarDuration, buildProperties, buildTeamMembers, cycleProgress, daysLeft, fmtDate, formatMoney, packageHistoryFor, remainingDaysLabel, TEAM_STATUS_LABELS,
 } from '@/lib/customers';
 import type { TeamMember, TeamMemberStatus } from '@/lib/customers';
 import {
@@ -21,6 +21,7 @@ import type { RenewCustomerInput } from '@/components/RenewCustomerModal';
 import { SuspendAccountModal } from '@/components/SuspendAccountModal';
 import { ReactivateAccountModal } from '@/components/ReactivateAccountModal';
 import { SuspendTeamMemberModal } from '@/components/SuspendTeamMemberModal';
+import { PropertiesModal } from '@/components/PropertiesModal';
 
 type DetailTab = 'package' | 'team' | 'packageHistory' | 'payments';
 
@@ -100,6 +101,7 @@ export default function CustomerDetailPage() {
   const [suspendOpen, setSuspendOpen] = useState(false);
   const [reactivateOpen, setReactivateOpen] = useState(false);
   const [memberSuspendTarget, setMemberSuspendTarget] = useState<TeamMember | null>(null);
+  const [propertiesOpen, setPropertiesOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   if (!customer) {
@@ -179,17 +181,17 @@ export default function CustomerDetailPage() {
     setMemberSuspendTarget(null);
   };
 
-  const isCustomEntitlements = Boolean(customer.customEntitlementKeys);
   const effectiveEntitlementKeys = customer.customEntitlementKeys ?? pkg.entitlementKeys;
   const cycle = cycleProgress(customer, TODAY_ISO);
   const priceDisplay = pkg.yearlyPrice === null ? 'ตามสัญญา' : pkg.yearlyPrice === 0 ? 'ฟรี' : `฿${formatMoney(pkg.yearlyPrice)} / ปี`;
-  const coHostMax = Math.max(maxUsers - 1, 0);
-  const coHostCount = Math.max(customer.userCount - 1, 0);
   const usagePct = maxUsers > 0 ? Math.min(100, Math.round((customer.userCount / maxUsers) * 100)) : 0;
 
   const packageHistory = packageHistoryFor(customer, PACKAGES);
+  const properties = buildProperties(customer, teamMembers);
+  const expiryDaysLeft = daysLeft(customer, TODAY_ISO);
 
   const paidPayments = customerPayments.filter((p) => p.status === 'paid');
+  const latestPaidPayment = [...paidPayments].sort((a, b) => b.date.localeCompare(a.date))[0];
   const currentYear = TODAY_ISO.slice(0, 4);
   const totalRevenue = paidPayments.reduce((t, p) => t + p.amount, 0);
   const currentYearRevenue = paidPayments.filter((p) => p.date.startsWith(currentYear)).reduce((t, p) => t + p.amount, 0);
@@ -208,7 +210,9 @@ export default function CustomerDetailPage() {
           <span style={sx('width: 44px; height: 44px; flex: none; border-radius: 50%; background: var(--purple-100); color: var(--purple-800); display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700')}>{customer.ownerName.charAt(0)}</span>
           <div>
             <div style={sx('font-size: 20px; font-weight: 700; color: var(--neutral-800)')}>{customer.ownerName}</div>
-            <div style={sx('font-size: 12px; color: var(--neutral-500)')}>{customer.buildingCount} หอพัก · {customer.id}</div>
+            <div style={sx('font-size: 12px; color: var(--neutral-500)')}>
+              <button type="button" onClick={() => setPropertiesOpen(true)} style={sx('font: inherit; border: 0; background: transparent; color: inherit; text-decoration: underline; cursor: pointer; padding: 0')}>{customer.buildingCount} หอพัก</button> · {customer.id}
+            </div>
           </div>
         </div>
         <div style={sx('display: flex; align-items: center; gap: 8px; flex-wrap: wrap')}>
@@ -267,14 +271,14 @@ export default function CustomerDetailPage() {
                       </div>
                       <span style={sx('font-size: 15px; font-weight: 700; color: var(--neutral-800)')}>{fmtDate(cycle.startIso)} – {fmtDate(cycle.endIso)}</span>
                       <span style={sx(`font-size: 13px; ${cycle.overdue ? 'color: var(--red-600); font-weight: 600;' : 'color: var(--neutral-600);'}`)}>
-                        {cycle.overdue ? `เลยกำหนดมาแล้ว ${cycle.overdueDays} วัน` : `ใช้ไปแล้ว ${cycle.pct}% ของรอบ`}
+                        {cycle.overdue ? `เลยกำหนดมาแล้ว ${cycle.overdueDays} วัน` : `เหลือเวลา ${remainingDaysLabel(expiryDaysLeft ?? 0)} ก่อนจะหมดอายุ`}
                       </span>
                     </>
                   ) : (
                     <span style={sx('background: rgba(255,255,255,0.7); border-radius: var(--card-radius); padding: 10px 14px; font-size: 13px; color: var(--neutral-600)')}>แพ็กเกจฟรี ไม่มีรอบการต่ออายุ</span>
                   )}
                   <div style={sx('margin-top: auto; border-top: 1px solid var(--yellow-200); padding-top: 10px; display: flex; flex-direction: column; gap: 6px')}>
-                    <KeyRow label="ส่วนลด">ไม่มี</KeyRow>
+                    <KeyRow label="ราคาที่ขายจริง (ปีนี้)">{latestPaidPayment ? `฿${formatMoney(latestPaidPayment.amount)} / ปี` : 'ไม่มีข้อมูล'}</KeyRow>
                     {customer.adminNote && <KeyRow label="หมายเหตุ">{customer.adminNote}</KeyRow>}
                   </div>
                 </div>
@@ -287,7 +291,6 @@ export default function CustomerDetailPage() {
                   <span style={sx('display: flex; flex-direction: column; gap: 4px')}>
                     <span style={sx('display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--neutral-800)')}>
                       ฟีเจอร์ของแพ็กเกจนี้
-                      {isCustomEntitlements && <Badge tone="purple">ปรับแต่งเฉพาะบัญชีนี้</Badge>}
                     </span>
                     <span style={sx('font-size: 12px; color: var(--neutral-400)')}>สิทธิ์ที่ลูกค้าสามารถใช้งานได้ในแพ็กเกจปัจจุบัน</span>
                   </span>
@@ -312,28 +315,8 @@ export default function CustomerDetailPage() {
 
               <div style={sx('display: flex; flex-direction: column; gap: 14px')}>
                 <div style={sx('border: 1px solid var(--neutral-200); border-radius: var(--card-radius); padding: 14px; display: flex; flex-direction: column; gap: 8px')}>
-                  <span style={sx('font-size: 13px; font-weight: 700')}>โควตาผู้ใช้</span>
-                  <div style={sx('display: flex; align-items: center; justify-content: space-between; font-size: 14px')}>
-                    <span style={{ color: 'var(--neutral-600)' }}>เจ้าของ + Co-host</span>
-                    <b style={{ fontFamily: 'monospace' }}>{customer.userCount} / {maxUsers}</b>
-                  </div>
-                  <div style={sx('height: 8px; border-radius: 999px; background: var(--neutral-100); overflow: hidden')}>
-                    <span style={sx(`display: block; height: 100%; border-radius: 999px; background: var(--hhh-yellow); width: ${usagePct}%`)} />
-                  </div>
-                  <span style={sx('font-size: 12px; color: var(--neutral-400)')}>นับรวมเจ้าของ · Co-host {coHostCount} / {coHostMax} คน</span>
-                </div>
-
-                <div style={sx('border: 1px solid var(--neutral-200); border-radius: var(--card-radius); padding: 14px; display: flex; flex-direction: column; gap: 8px')}>
-                  <span style={sx('font-size: 13px; font-weight: 700')}>ข้อจำกัดและโควตา</span>
-                  <KeyRow label="จำนวนตึก/ห้อง">ไม่จำกัด</KeyRow>
-                  <KeyRow label="Co-host">{coHostMax} คน (รวมเจ้าของ {maxUsers})</KeyRow>
-                  <KeyRow label="Export Excel">ไม่จำกัด</KeyRow>
-                  <KeyRow label="Analytics">ไม่จำกัด</KeyRow>
-                </div>
-
-                <div style={sx('border: 1px solid var(--neutral-200); border-radius: var(--card-radius); padding: 14px; display: flex; flex-direction: column; gap: 8px')}>
                   <span style={sx('font-size: 13px; font-weight: 700')}>ช่องทางติดต่อ</span>
-                  <KeyRow label="เจ้าของ">{customer.ownerName}</KeyRow>
+                  <KeyRow label="เจ้าของบัญชี">{customer.ownerName}</KeyRow>
                   <KeyRow label="อีเมล">{customer.email}</KeyRow>
                   <KeyRow label="เบอร์โทร">{customer.phone}</KeyRow>
                   <KeyRow label="Account ID"><span style={{ fontFamily: 'monospace' }}>{customer.id}</span></KeyRow>
@@ -496,6 +479,9 @@ export default function CustomerDetailPage() {
       )}
       {memberSuspendTarget && (
         <SuspendTeamMemberModal member={memberSuspendTarget} onConfirm={confirmSuspendMember} onClose={() => setMemberSuspendTarget(null)} />
+      )}
+      {propertiesOpen && (
+        <PropertiesModal properties={properties} onClose={() => setPropertiesOpen(false)} />
       )}
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
     </AdminLayout>
