@@ -278,7 +278,7 @@ export default function CustomerDetailPage() {
                     <span style={sx('background: rgba(255,255,255,0.7); border-radius: var(--card-radius); padding: 10px 14px; font-size: 13px; color: var(--neutral-600)')}>แพ็กเกจฟรี ไม่มีรอบการต่ออายุ</span>
                   )}
                   <div style={sx('margin-top: auto; border-top: 1px solid var(--yellow-200); padding-top: 10px; display: flex; flex-direction: column; gap: 6px')}>
-                    <KeyRow label="ราคาที่ขายจริง (ปีนี้)">{latestPaidPayment ? `฿${formatMoney(latestPaidPayment.amount)} / ปี` : 'ไม่มีข้อมูล'}</KeyRow>
+                    <KeyRow label="ราคาที่ขายจริง (ปีนี้)">{latestPaidPayment ? `${formatMoney(latestPaidPayment.amount)} บาท` : 'ไม่มีข้อมูล'}</KeyRow>
                     {customer.adminNote && <KeyRow label="หมายเหตุ">{customer.adminNote}</KeyRow>}
                   </div>
                 </div>
