@@ -226,6 +226,9 @@ export function packagePriceText(pkg: Pick<PackageDef, "key" | "priceYearly" | "
   return pkg.key === "enterprise" ? "ตามสัญญา" : "ฟรี";
 }
 
+/** ราคาในตารางที่หัวคอลัมน์บอกหน่วยบาทแล้ว: "3,600 / ปี" · "ฟรี" */
+export const priceCell = (pkg: Parameters<typeof packagePriceText>[0]) => packagePriceText(pkg).replace("฿", "");
+
 /** วันหมดรอบ นับจาก from ตามระยะเวลาใช้งานของแพ็กเกจ · สิ้นวันก่อนวันครบรอบ (เริ่ม 28 ก.ย. → หมด 27 ก.ย.) */
 export function addPeriod(fromIso: string, pkg: Pick<PackageDef, "durationMonths">): string {
   const d = new Date(fromIso);

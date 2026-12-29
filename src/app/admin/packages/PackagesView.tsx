@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import * as api from "@/lib/data/api";
 import { useQuery } from "@/lib/data/useQuery";
-import type { FeatureDef, PackageDef, PackageKey, PackageStats } from "@/lib/data/types";
+import type { PackageColor, FeatureDef, PackageDef, PackageKey, PackageStats } from "@/lib/data/types";
 import { Switch } from "@/components/ui/Choice";
 import { Icon } from "@/components/ui/Icon";
+import { PackageFeatures } from "@/components/ui/PackageFeatures";
 import { Modal } from "@/components/ui/Modal";
 import Link from "next/link";
-import { Button, ButtonLink, Card, ErrorState, LoadingState, PageHeader, Pagination, SearchInput, Select } from "@/components/ui";
+import { Button, ButtonLink, Card, ErrorState, LoadingState, PageHeader, Pagination, Pill, SearchInput, Select } from "@/components/ui";
 import { Toast } from "@/components/customers-ui";
 import { PackageHistory } from "./PackageHistory";
 import { LeaveGuard } from "./LeaveGuard";
@@ -16,9 +17,9 @@ import { MoveButtons, REVEAL } from "./MoveButtons";
 import { PreviewDialog } from "./PreviewDialog";
 import { WebSchedule, scheduleError } from "./WebSchedule";
 import { ReasonField } from "./ReasonField";
-import { isAlwaysOnWeb, isOnWeb, webState, type WebWindow } from "@/lib/domain";
+import { PACKAGE_COLORS, isAlwaysOnWeb, isOnWeb, priceCell, webState, type WebWindow } from "@/lib/domain";
 import { formatThaiDate, formatThaiDateTime } from "@/lib/format";
-import { NO_EDITS, buildChanges, displayName, getNotice, getSavedDraft, listNewDrafts, previewFeatures, priceUnit, setNotice, toDrafts, webCount } from "./shared";
+import { NO_EDITS, buildChanges, displayName, getNotice, getSavedDraft, listNewDrafts, previewFeatures, setNotice, toDrafts, webCount } from "./shared";
 
 interface Data {
   pkgs: PackageDef[];
@@ -80,6 +81,17 @@ export function PackagesView() {
 const PAGE_SIZE = 15;
 /** ซ่อนปุ่มเปิดหน้าชำระเงิน (/pay/[key]) ไว้ก่อน · เปลี่ยนเป็น true เพื่อแสดง */
 const SHOW_PAY_LINK: boolean = false;
+
+/** ชื่อแพ็กเกจเป็นป้ายสี ชี้แล้วเห็นฟีเจอร์ · แบบเดียวกับหน้ารายได้และหน้าลูกค้า */
+function NameBadge({ name, pkg, features }: { name: string; pkg: { color: PackageColor; features: Record<string, boolean> }; features: { key: string; name: string }[] }) {
+  return (
+    <span className="flex max-w-62">
+      <PackageFeatures name={name} features={features.filter((f) => pkg.features[f.key])}>
+        <Pill className={`truncate ${PACKAGE_COLORS[pkg.color].badge}`}>{name}</Pill>
+      </PackageFeatures>
+    </span>
+  );
+}
 
 function PackageList({ data, onChanged }: { data: Data; onChanged: () => void }) {
   const { pkgs, features, stats } = data;
@@ -250,11 +262,11 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
               <tr>
                 <th scope="col" className={`${th} hidden md:table-cell`}>ลำดับ</th>
                 <th scope="col" className={`${th} min-w-34 md:w-68`}>แพ็กเกจ</th>
-                <th scope="col" className={`${th} text-center!`}>ราคาแพ็กเกจ</th>
-                <th scope="col" className={`${th} preview-optional hidden text-center! min-[1380px]:table-cell`}>สิทธิ์ (รวมเจ้าของ)</th>
-                <th scope="col" className={`${th} text-center!`}>จำนวน account</th>
+                <th scope="col" className={`${th} text-center! max-[1180px]:whitespace-normal!`}>ราคาแพ็กเกจ <span className="inline-block">(บาท)</span></th>
+                <th scope="col" className={`${th} preview-optional hidden text-center! min-[1420px]:table-cell`}>สิทธิ์ (รวมเจ้าของ)</th>
+                <th scope="col" className={`${th} text-center! max-[1180px]:whitespace-normal!`}>จำนวน Account <span className="inline-block">(ราย)</span></th>
                 <th scope="col" className={`${th} preview-optional text-center!`}>ลิงก์ชำระเงิน</th>
-                <th scope="col" className={`${th} preview-optional hidden text-center! min-[1500px]:table-cell`}>วันที่จัดทำ</th>
+                <th scope="col" className={`${th} preview-optional hidden text-center! min-[1510px]:table-cell`}>วันที่จัดทำ</th>
                 <th scope="col" className={`${th} preview-optional hidden text-center! md:table-cell`}>สถานะ</th>
                 <th scope="col" className={`${th} md:w-40`}>แสดงบนเว็บ</th>
                 <th scope="col" className={th}><span className="sr-only">แก้ไข</span></th>
@@ -264,7 +276,6 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
               {pageRows.map(({ d, i }) => {
                 const s = stat(d.key);
                 const def = pkgs.find((p) => p.key === d.key)!;
-                const unit = priceUnit(d.durationMonths);
                 const blocked = blockReason(d);
                 const move = !filtering && isOn(d) && { name: displayName(d), first: i === 0, last: !rows[i + 1] || !isOn(rows[i + 1]), onMove: (dir: -1 | 1) => nudge(d.key, dir) };
                 return (
@@ -313,16 +324,16 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
                     </td>
                     <td className={td}>
                       <span className="flex flex-wrap items-center gap-1.5 font-semibold">
-                        <span title={displayName(d)} className="md:line-clamp-1">{displayName(d)}</span>
+                        <NameBadge name={displayName(d)} pkg={d} features={features} />
                         {getSavedDraft(d.key) && <span className="rounded-md bg-yellow-100 px-2.5 py-0.5 text-xs font-medium text-amber-text-strong md:hidden">ยังไม่เผยแพร่</span>}
                       </span>
-                      {d.description && <span title={d.description} className={`mt-0.5 pkg-desc max-w-62 text-sm xl:w-62 text-muted-strong ${d.note ? "line-clamp-1" : "line-clamp-2"}`}>{d.description}</span>}
+                      {d.description && <span title={d.description} className={`mt-1 pkg-desc max-w-62 text-sm min-[1310px]:w-62 text-muted-strong ${d.note ? "line-clamp-1" : "line-clamp-2"}`}>{d.description}</span>}
                       {d.note && <span title={d.note} className="mt-1 line-clamp-1 max-w-62 text-xs text-muted">หมายเหตุ: {d.note}</span>}
                     </td>
                     <td className={`${td} text-center tabular-nums md:whitespace-nowrap`}>
-                      {d.priceYearly ? `${d.priceYearly.toLocaleString("en-US")} ${unit ?? "บาท"}` : "ฟรี"}
+                      {priceCell(d)}
                     </td>
-                    <td className={`${td} preview-optional hidden text-center tabular-nums min-[1380px]:table-cell`}>{d.limits.users}</td>
+                    <td className={`${td} preview-optional hidden text-center tabular-nums min-[1420px]:table-cell`}>{d.limits.users}</td>
                     <td className={`${td} text-center tabular-nums`}>{(s?.accounts ?? 0).toLocaleString("en-US")}</td>
                     <td className={`${td} preview-optional text-center`}>
                       <span className="inline-flex items-center">
@@ -334,15 +345,15 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
                         <CopyLink url={d.paymentUrl} name={displayName(d)} />
                       </span>
                     </td>
-                    <td className={`${td} preview-optional hidden text-center whitespace-nowrap min-[1500px]:table-cell`}>
+                    <td className={`${td} preview-optional hidden text-center whitespace-nowrap min-[1510px]:table-cell`}>
                       {formatThaiDate(def.createdAt)}
                       <span className="mt-0.5 block text-xs text-muted">{def.createdBy}</span>
                     </td>
                     <td className={`${td} preview-optional hidden text-center md:table-cell`}>
                       <span className="flex flex-col items-center gap-1.5">
                         {getSavedDraft(d.key)
-                          ? <span className="rounded-md bg-yellow-100 px-2.5 py-0.5 text-xs font-medium text-amber-text-strong">ยังไม่เผยแพร่</span>
-                          : <span className="rounded-md bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800">เผยแพร่แล้ว</span>}
+                          ? <span className="rounded-md bg-yellow-100 px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-amber-text-strong">ยังไม่เผยแพร่</span>
+                          : <span className="rounded-md bg-green-100 px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-green-800">เผยแพร่แล้ว</span>}
                       </span>
                     </td>
                     <td className={td}>
@@ -380,28 +391,28 @@ function PackageList({ data, onChanged }: { data: Data; onChanged: () => void })
                   </tr>
                 );
               })}
-              {pageDrafts.map(({ id, draft: newDraft }) => (
+              {pageDrafts.map(({ id, draft: newDraft, edits }) => (
                 <tr key={id} className="bg-yellow-50/60">
                   <td className={`${td} hidden md:table-cell`} />
                   <td className={td}>
                     <span className="flex flex-wrap items-center gap-1.5 font-semibold">
-                      <span title={newDraft.name} className="md:line-clamp-1">{newDraft.name || "ยังไม่ตั้งชื่อ"}</span>
+                      <NameBadge name={newDraft.name || "ยังไม่ตั้งชื่อ"} pkg={newDraft} features={previewFeatures(features, edits)} />
                       <span className="rounded-md bg-yellow-100 px-2.5 py-0.5 text-xs font-medium text-amber-text-strong md:hidden">ยังไม่เผยแพร่</span>
                     </span>
-                    {newDraft.description && <span title={newDraft.description} className={`mt-0.5 pkg-desc max-w-62 text-sm xl:w-62 text-muted-strong ${newDraft.note ? "line-clamp-1" : "line-clamp-2"}`}>{newDraft.description}</span>}
+                    {newDraft.description && <span title={newDraft.description} className={`mt-1 pkg-desc max-w-62 text-sm min-[1310px]:w-62 text-muted-strong ${newDraft.note ? "line-clamp-1" : "line-clamp-2"}`}>{newDraft.description}</span>}
                     {newDraft.note && <span title={newDraft.note} className="mt-1 line-clamp-1 max-w-62 text-xs text-muted">หมายเหตุ: {newDraft.note}</span>}
                   </td>
                   <td className={`${td} text-center tabular-nums md:whitespace-nowrap`}>
-                    {newDraft.priceYearly ? `${newDraft.priceYearly.toLocaleString("en-US")} ${priceUnit(newDraft.durationMonths) ?? "บาท"}` : "ฟรี"}
+                    {priceCell({ ...newDraft, key: id })}
                   </td>
-                  <td className={`${td} preview-optional hidden text-center tabular-nums min-[1380px]:table-cell`}>{newDraft.limits.users}</td>
+                  <td className={`${td} preview-optional hidden text-center tabular-nums min-[1420px]:table-cell`}>{newDraft.limits.users}</td>
                   <td className={`${td} text-center tabular-nums`}>0</td>
                   <td className={`${td} preview-optional text-center`}>
                     <CopyLink url={newDraft.paymentUrl} name={newDraft.name || "แพ็กเกจใหม่"} />
                   </td>
-                  <td className={`${td} preview-optional hidden text-center whitespace-nowrap min-[1500px]:table-cell`}><span className="text-muted">—</span></td>
+                  <td className={`${td} preview-optional hidden text-center whitespace-nowrap min-[1510px]:table-cell`}><span className="text-muted">—</span></td>
                   <td className={`${td} preview-optional hidden text-center md:table-cell`}>
-                    <span className="rounded-md bg-yellow-100 px-2.5 py-0.5 text-xs font-medium text-amber-text-strong">ยังไม่เผยแพร่</span>
+                    <span className="rounded-md bg-yellow-100 px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-amber-text-strong">ยังไม่เผยแพร่</span>
                   </td>
                   <td className={td}>
                     <Switch label={`แสดงบนเว็บ ${newDraft.name || "แพ็กเกจใหม่"}`} checked={false} disabled onChange={() => {}} />

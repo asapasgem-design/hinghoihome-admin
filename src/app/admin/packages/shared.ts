@@ -38,9 +38,6 @@ export type TermKey = "durationMonths" | "priceYearly" | "placeLimit";
 export const fmtDuration = (v: number | null) => (!v ? "ไม่มีกำหนด" : v % 12 === 0 ? `${v / 12} ปี` : `${v} เดือน`);
 export const fmtPrice = (v: number | null) => (v ? `${v.toLocaleString("en-US")} บาท` : "ฟรี");
 export const fmtPlace = (v: number | null) => (v ? `${v} แห่ง` : "ไม่จำกัด");
-/** หน่วยราคา ตามระยะเวลาใช้งาน */
-export const priceUnit = (m: number | null) =>
-  !m ? null : m === 12 ? "บาท/ปี" : m % 12 === 0 ? `บาท/${m / 12} ปี` : `บาท/${m} เดือน`;
 
 /** เงื่อนไขแพ็กเกจ — เว้นว่างหรือ 0 = ค่า "empty" */
 export const TERMS: { key: TermKey; name: string; hint?: string; unit: string; empty: string; fmt: (v: number | null) => string }[] = [
@@ -243,4 +240,4 @@ export const newDraftId = () => `draft_${Date.now().toString(36)}`;
 export const listNewDrafts = () =>
   [...savedDrafts.entries()]
     .filter(([k]) => k.startsWith("draft_"))
-    .map(([id, v]) => ({ id, draft: v.own, savedAt: v.savedAt }));
+    .map(([id, v]) => ({ id, draft: v.own, edits: v.edits, savedAt: v.savedAt }));

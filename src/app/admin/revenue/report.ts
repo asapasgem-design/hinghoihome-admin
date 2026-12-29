@@ -1,6 +1,6 @@
 // การคำนวณข้อมูลหน้ารายได้ — ใช้ร่วมกันระหว่างตารางบนหน้าและไฟล์ Excel ให้ตัวเลขตรงกันเสมอ
 import type { MonthlyRevenue, PackageDef, PackageKey, Payment, PaymentType } from "@/lib/data/types";
-import { activePackages, packagePriceText } from "@/lib/domain";
+import { activePackages, priceCell } from "@/lib/domain";
 import { formatThaiDate } from "@/lib/format";
 import { inPeriod, periodDates, periodLabel, type Period } from "./period";
 import type { Cell, Sheet } from "./xlsx";
@@ -90,8 +90,8 @@ export function reportSheets(part: ReportPart, i: ReportInput): Sheet[] {
     name: REPORT_PARTS.summary,
     rows: [
       ...head(REPORT_PARTS.summary),
-      ["แพ็กเกจ", "ราคาแพ็กเกจ", "ทดลองใช้งาน (ราย)", "ไม่ต่ออายุ (ราย)", "ลูกค้าที่จ่ายเงิน (ราย)", "รายได้ (บาท)", "สัดส่วนรายได้ (%)"],
-      ...s.rows.map((r) => [r.pkg.name + (r.pkg.deletedAt ? " (ลบแล้ว)" : ""), packagePriceText(r.pkg), r.trials, r.lapsed, r.payers, r.revenue, r.pct]),
+      ["แพ็กเกจ", "ราคาแพ็กเกจ (บาท)", "ทดลองใช้งาน (ราย)", "ไม่ต่ออายุ (ราย)", "ลูกค้าที่จ่ายเงิน (ราย)", "รายได้ (บาท)", "สัดส่วนรายได้ (%)"],
+      ...s.rows.map((r) => [r.pkg.name + (r.pkg.deletedAt ? " (ลบแล้ว)" : ""), priceCell(r.pkg), r.trials, r.lapsed, r.payers, r.revenue, r.pct]),
       ["รวม", "", s.trials, s.lapsed, s.payers, s.total, s.total ? 100 : 0],
       ["ลูกค้าที่ทดลองใช้งาน นับ ณ วันสุดท้ายของช่วง"],
     ],

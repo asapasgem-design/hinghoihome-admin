@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState, type CSSProperties } from "react";
+import { useId, useState } from "react";
 import { CUSTOMERS } from "@/data/customers";
 import * as api from "@/lib/data/api";
 import { useQuery } from "@/lib/data/useQuery";
 import type { DailyRevenue, FeatureDef, MonthlyRevenue, PackageDef, PackageKey, Payment } from "@/lib/data/types";
 import { formatBaht, formatThaiDate } from "@/lib/format";
-import { PACKAGE_COLORS, activePackages, packageBadge, packagePriceText } from "@/lib/domain";
+import { PACKAGE_COLORS, activePackages, packageBadge, packagePriceText, priceCell } from "@/lib/domain";
 import { Button, Card, EmptyState, ErrorState, LoadingState, PackageBadge, PageHeader, Pill } from "@/components/ui";
 import { FIXED_SERIES, RevenueChart, type MonthPoint, type Series } from "./RevenueChart";
 import { DownloadModal, type ExportFormat } from "./DownloadModal";
@@ -17,6 +17,7 @@ import { PeriodPicker } from "./PeriodPicker";
 import { inPeriod, periodDates, periodLabel, prevPeriod, type Period } from "./period";
 import { TYPE_LABEL, filterPayments, sumRecord, summarize } from "./report";
 import { Modal } from "@/components/ui/Modal";
+import { PackageFeatures } from "@/components/ui/PackageFeatures";
 
 const TZ = "Asia/Bangkok";
 const monthShort = new Intl.DateTimeFormat("th-TH", { month: "short", timeZone: "UTC" });
@@ -286,7 +287,7 @@ function Loaded({ data, period }: { data: RevenueData; period: Period }) {
 
 function PackageSummary({ range, pkgs, features, dates }: { range: MonthlyRevenue[]; pkgs: PackageDef[]; features: FeatureDef[]; dates: string }) {
   const s = summarize(range, pkgs);
-  const n = (v: number) => (v ? `${v.toLocaleString("en-US")} ราย` : "—");
+  const n = (v: number) => v.toLocaleString("en-US"); // หน่วยอยู่ที่หัวคอลัมน์ เหมือนไฟล์ Excel
 
   return (
     <Card aria-labelledby="sum-title">
@@ -298,13 +299,13 @@ function PackageSummary({ range, pkgs, features, dates }: { range: MonthlyRevenu
         <table className="ds-table ds-dense w-full min-w-180 table-fixed text-sm">
           <thead className="bg-page text-left text-xs font-semibold text-muted-strong">
             <tr className="border-b border-line">
-              <th scope="col" className="px-3 py-3 xl:px-5.5">แพ็กเกจ</th>
-              <th scope="col" className="px-2 py-3 xl:px-3 text-center">ราคาแพ็กเกจ</th>
-              <th scope="col" className="px-2 py-3 xl:px-3 text-center">ทดลองใช้งาน</th>
-              <th scope="col" className="px-2 py-3 xl:px-3 text-center">ไม่ต่ออายุ</th>
-              <th scope="col" className="px-2 py-3 xl:px-3 text-center">ลูกค้าที่จ่ายเงิน</th>
-              <th scope="col" className="px-2 py-3 xl:px-3 text-center">รายได้</th>
-              <th scope="col" className="px-3 py-3 xl:px-5.5 text-center">สัดส่วนรายได้</th>
+              <th scope="col" className="px-3 py-3 max-[1200px]:w-40 xl:px-5.5">แพ็กเกจ</th>
+              <th scope="col" className="px-2 py-3 xl:px-3 text-center">ราคาแพ็กเกจ (บาท)</th>
+              <th scope="col" className="px-2 py-3 xl:px-3 text-center">ทดลองใช้งาน (ราย)</th>
+              <th scope="col" className="px-2 py-3 xl:px-3 text-center">ไม่ต่ออายุ (ราย)</th>
+              <th scope="col" className="px-2 py-3 xl:px-3 text-center">ลูกค้าที่จ่ายเงิน (ราย)</th>
+              <th scope="col" className="px-2 py-3 xl:px-3 text-center">รายได้ (บาท)</th>
+              <th scope="col" className="px-3 py-3 xl:px-5.5 text-center">สัดส่วนรายได้ (%)</th>
             </tr>
           </thead>
           <tbody>
@@ -312,16 +313,18 @@ function PackageSummary({ range, pkgs, features, dates }: { range: MonthlyRevenu
               <tr key={r.pkg.key} className="border-b border-line-soft">
                 <td className="px-3 py-3 xl:px-5.5">
                   <span className="flex flex-wrap items-center gap-1.5">
-                    <PackageFeatures def={r.pkg} features={features} />
+                    <PackageFeatures name={r.pkg.name} features={features.filter((f) => r.pkg.features[f.key])}>
+                      <PackageBadge pkg={r.pkg.key} />
+                    </PackageFeatures>
                     {r.pkg.deletedAt && <span className="rounded-full bg-line-soft px-2 text-xs text-muted-strong">ลบแล้ว</span>}
                   </span>
                 </td>
-                <td className="px-2 py-3 xl:px-3 text-center">{packagePriceText(r.pkg)}</td>
+                <td className="px-2 py-3 xl:px-3 text-center">{priceCell(r.pkg)}</td>
                 <td className="px-2 py-3 xl:px-3 text-center">{n(r.trials)}</td>
                 <td className="px-2 py-3 xl:px-3 text-center">{n(r.lapsed)}</td>
                 <td className="px-2 py-3 xl:px-3 text-center">{n(r.payers)}</td>
-                <td className="px-2 py-3 xl:px-3 text-center font-semibold">{formatBaht(r.revenue)}</td>
-                <td className="px-3 py-3 xl:px-5.5 text-center">{r.pct}%</td>
+                <td className="px-2 py-3 xl:px-3 text-center font-semibold">{n(r.revenue)}</td>
+                <td className="px-3 py-3 xl:px-5.5 text-center">{r.pct}</td>
               </tr>
             ))}
           </tbody>
@@ -329,11 +332,11 @@ function PackageSummary({ range, pkgs, features, dates }: { range: MonthlyRevenu
             <tr className="font-bold">
               <th scope="row" className="px-3 py-3 xl:px-5.5 text-left">รวม</th>
               <td />
-              <td className="px-2 py-3 xl:px-3 text-center">{s.trials.toLocaleString("en-US")} ราย</td>
-              <td className="px-2 py-3 xl:px-3 text-center">{s.lapsed} ราย</td>
-              <td className="px-2 py-3 xl:px-3 text-center">{s.payers.toLocaleString("en-US")} ราย</td>
-              <td className="px-2 py-3 xl:px-3 text-center">{formatBaht(s.total)}</td>
-              <td className="px-3 py-3 xl:px-5.5 text-center">{s.total ? "100%" : "—"}</td>
+              <td className="px-2 py-3 xl:px-3 text-center">{n(s.trials)}</td>
+              <td className="px-2 py-3 xl:px-3 text-center">{n(s.lapsed)}</td>
+              <td className="px-2 py-3 xl:px-3 text-center">{n(s.payers)}</td>
+              <td className="px-2 py-3 xl:px-3 text-center">{n(s.total)}</td>
+              <td className="px-3 py-3 xl:px-5.5 text-center">{s.total ? 100 : 0}</td>
             </tr>
           </tfoot>
         </table>
@@ -342,42 +345,6 @@ function PackageSummary({ range, pkgs, features, dates }: { range: MonthlyRevenu
         ลูกค้าที่ทดลองใช้งาน นับ ณ วันสุดท้ายของช่วง
       </p>
     </Card>
-  );
-}
-
-/** ป้ายแพ็กเกจ · ชี้ แตะ หรือโฟกัสแล้วแสดงฟีเจอร์ที่เปิดใช้ (หน้าตาเดียวกับกล่องในหน้าลูกค้า) */
-function PackageFeatures({ def, features }: { def: PackageDef; features: FeatureDef[] }) {
-  const [at, setAt] = useState<CSSProperties | null>(null);
-  const tipId = useId();
-  const on = features.filter((f) => def.features[f.key]);
-  const show = (e: { currentTarget: HTMLElement }) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const left = Math.max(12, Math.min(r.left, window.innerWidth - 268));
-    // ครึ่งล่างของจอ: เปิดขึ้นด้านบน ไม่ให้กล่องตกขอบ
-    setAt(r.top > window.innerHeight / 2 ? { left, bottom: window.innerHeight - r.top + 8 } : { left, top: r.bottom + 8 });
-  };
-  const hide = () => setAt(null);
-  return (
-    <>
-      <button type="button" aria-describedby={at ? tipId : undefined} onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide} className="flex cursor-default rounded-md">
-        <PackageBadge pkg={def.key} />
-      </button>
-      {/* fixed: ตารางเลื่อนแนวนอนได้ ถ้าใช้ absolute กล่องจะถูกตัด */}
-      {at && (
-        <div id={tipId} role="tooltip" style={at} className="pointer-events-none fixed z-50 w-64 rounded-lg border border-line bg-surface px-3.5 py-3 text-xs text-neutral-700 shadow-md">
-          <b className="mb-1.5 block text-[13px] font-bold text-neutral-800">{def.name}</b>
-          <ul className="flex flex-col gap-1">
-            {on.length === 0 && <li className="text-muted">ไม่มีฟีเจอร์ที่เปิดใช้งาน</li>}
-            {on.map((f) => (
-              <li key={f.key} className="flex items-center gap-1.5">
-                <span aria-hidden="true" className="font-bold text-success">✓</span>
-                {f.name}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </>
   );
 }
 
